@@ -1,0 +1,49 @@
+name: Sync partnerships
+
+# This repo is public, so nothing private is written to it and the run log
+# shows only counts. All deal data lives in your private Google Sheet.
+
+on:
+  schedule:
+    - cron: "17 * * * *"   # every hour at :17 (off the top of the hour, which GitHub delays most)
+  workflow_dispatch: {}     # "Run workflow" button for a manual sync
+
+permissions:
+  contents: read
+  actions: write   # only used by the keep-alive step below
+
+concurrency:
+  group: partnership-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      - name: Run tracker
+        env:
+          GMAIL_CLIENT_ID: ${{ secrets.GMAIL_CLIENT_ID }}
+          GMAIL_CLIENT_SECRET: ${{ secrets.GMAIL_CLIENT_SECRET }}
+          GMAIL_REFRESH_TOKEN: ${{ secrets.GMAIL_REFRESH_TOKEN }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          GOOGLE_SHEET_ID: ${{ secrets.GOOGLE_SHEET_ID }}
+          CLAUDE_MODEL: ${{ vars.CLAUDE_MODEL }}
+        run: python -m tracker.main
+
+      # GitHub pauses scheduled workflows on public repos after 60 days with no
+      # repo activity. Since this workflow never commits, re-enable it each run.
+      - name: Keep schedule alive
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/sync.yml/enable" || true

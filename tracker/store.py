@@ -54,12 +54,25 @@ def now_iso() -> str:
 
 
 class Store:
-    def __init__(self, data_dir: Path):
-        self.dir = Path(data_dir)
-        self.path = self.dir / "state.json"
-        self.state = {"last_run": None, "partnerships": {}, "ignored": {}}
-        if self.path.exists():
+    """Holds tracker state.
+
+    Two ways to persist it:
+      * file mode (local runs): Store(data_dir) reads/writes data_dir/state.json
+      * external mode (GitHub Actions on a public repo): Store(state=dict) and the
+        caller saves store.to_json() somewhere private (the Google Sheet).
+    """
+
+    def __init__(self, data_dir: Path | None = None, state: dict | None = None):
+        self.dir = Path(data_dir) if data_dir else None
+        self.path = self.dir / "state.json" if self.dir else None
+        self.state = {"last_run": None, "partnerships": {}, "ignored": {}, "pending": []}
+        if state:
+            self.state.update(state)
+        elif self.path and self.path.exists():
             self.state.update(json.loads(self.path.read_text()))
+
+    def to_json(self) -> str:
+        return json.dumps(self.state, sort_keys=True, default=str, separators=(",", ":"))
 
     @property
     def partnerships(self) -> dict:
@@ -116,7 +129,18 @@ class Store:
             rows.append(["" if (v := fn(r)) is None else v for _, fn in CSV_COLUMNS])
         return rows
 
+    def change_log_rows(self, limit: int = 2000) -> list[list]:
+        rows = []
+        for r in self.partnerships.values():
+            for h in r.get("history", []):
+                for c in h["changes"]:
+                    rows.append([h["at"][:16].replace("T", " "), r.get("brand_name") or "", c["field"],
+                                 _cell(c["from"]), _cell(c["to"])])
+        rows.sort(key=lambda x: x[0], reverse=True)
+        return [["When (UTC)", "Brand", "Field", "From", "To"]] + rows[:limit]
+
     def save(self, markdown_path: Path) -> None:
+        """File mode only: write state.json, partnerships.csv and the Markdown table."""
         self.dir.mkdir(parents=True, exist_ok=True)
         self.path.write_text(json.dumps(self.state, indent=2, sort_keys=True, default=str))
         rows = self.table_rows()
@@ -163,6 +187,12 @@ class Store:
             ]
             out.append("| " + " | ".join(str(c).replace("|", "/").replace("\n", " ") for c in cells) + " |")
         return "\n".join(out) + "\n"
+
+
+def _cell(v) -> str:
+    if isinstance(v, list):
+        return "; ".join(map(str, v))
+    return "" if v is None else str(v)
 
 
 def _risky(r: dict) -> bool:

@@ -81,5 +81,6 @@ platform_domains:
 apply_gmail_labels: false
 label_prefix: Partnerships
 
-# Tab name used when GOOGLE_SHEET_ID is set.
+# Name of the main tab in your Google Sheet. The tracker also creates a
+# "Change log" tab and a hidden "_tracker_state" tab (its memory; do not edit).
 google_sheet_tab: Partnerships

@@ -2,10 +2,10 @@
 
 Usage (on your own computer, not in GitHub):
     pip install google-auth-oauthlib
-    python scripts/get_refresh_token.py path/to/client_secret.json [--sheets] [--labels]
+    python scripts/get_refresh_token.py path/to/client_secret.json [--labels]
 
---sheets  also allow writing to a Google Sheet (needed only if you set GOOGLE_SHEET_ID)
---labels  allow applying Gmail labels (needed only if apply_gmail_labels: true)
+Always requests: read Gmail, and edit Google Sheets (the tracker writes to your sheet).
+--labels  also allow applying Gmail labels (needed only if apply_gmail_labels: true)
 
 A browser window opens; sign in with the Gmail account to monitor.
 Copy the three printed values into your GitHub repo secrets.
@@ -24,9 +24,7 @@ def main() -> None:
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     if not args:
         sys.exit(__doc__)
-    scopes = [MODIFY if "--labels" in sys.argv else READ]
-    if "--sheets" in sys.argv:
-        scopes.append(SHEETS)
+    scopes = [MODIFY if "--labels" in sys.argv else READ, SHEETS]
 
     flow = InstalledAppFlow.from_client_secrets_file(args[0], scopes=scopes)
     creds = flow.run_local_server(port=0, access_type="offline", prompt="consent")

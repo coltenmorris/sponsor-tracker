@@ -172,3 +172,107 @@ def test_failed_thread_is_retried(tmp_path: Path):
 
     run(CFG, Empty({"T1": t1}), FakeExtractor(), store, check_dns=False)
     assert "T1" in store.partnerships and store.state["pending"] == []
+
+
+# ---------------------------------------------------------------- sheet storage
+class _Exec:
+    def __init__(self, fn):
+        self.fn = fn
+
+    def execute(self):
+        return self.fn()
+
+
+class FakeSheetsSvc:
+    """Minimal in-memory stand-in for spreadsheets() with one column per tab."""
+
+    def __init__(self):
+        self.tabs = {"Sheet1": []}
+        self.hidden = set()
+
+    def get(self, **kw):
+        return _Exec(lambda: {"sheets": [{"properties": {"title": t, "sheetId": i}} for i, t in enumerate(self.tabs)]})
+
+    def batchUpdate(self, spreadsheetId, body):
+        def go():
+            replies = []
+            for r in body["requests"]:
+                if "addSheet" in r:
+                    p = r["addSheet"]["properties"]
+                    self.tabs[p["title"]] = []
+                    if p.get("hidden"):
+                        self.hidden.add(p["title"])
+                    replies.append({"addSheet": {"properties": {"sheetId": len(self.tabs) - 1}}})
+            return {"replies": replies}
+        return _Exec(go)
+
+    def values(self):
+        return self
+
+    @staticmethod
+    def _parse(rng):
+        tab, _, cells = rng.partition("!")
+        tab = tab.strip("'")
+        start = int("".join(ch for ch in cells.split(":")[0] if ch.isdigit()) or 1)
+        return tab, start
+
+    def update(self, spreadsheetId, range, valueInputOption, body):
+        def go():
+            tab, start = self._parse(range)
+            rows = self.tabs[tab]
+            for i, row in enumerate(body["values"]):
+                idx = start - 1 + i
+                while len(rows) <= idx:
+                    rows.append([])
+                rows[idx] = row
+        return _Exec(go)
+
+    def clear(self, spreadsheetId, range):
+        def go():
+            tab, start = self._parse(range)
+            del self.tabs[tab][start - 1:]
+        return _Exec(go)
+
+    def get_values(self, tab):
+        return self.tabs[tab]
+
+
+def test_sheet_state_roundtrip_with_chunking(tmp_path):
+    from tracker.google_clients import Sheet
+
+    svc = FakeSheetsSvc()
+    sheet = Sheet.__new__(Sheet)
+    sheet.id, sheet._tabs, sheet.CHUNK = "x", None, 50
+
+    class Wrap:
+        def get(self, **kw):
+            if "range" in kw:
+                tab, _ = svc._parse(kw["range"])
+                return _Exec(lambda: {"values": svc.tabs[tab]})
+            return svc.get(**kw)
+
+        def __getattr__(self, n):
+            return getattr(svc, n)
+
+    sheet.svc = Wrap()
+    sheet.svc.values = lambda: sheet.svc  # values().get(range=...) goes through Wrap.get
+
+    assert sheet.read_state() is None
+    store = Store(state={"last_run": "2026-12-01T00:00:00+00:00",
+                         "partnerships": {"T1": {"thread_id": "T1", "brand_name": "Nike " * 40}}})
+    sheet.write_state(store.to_json())
+    assert len(svc.tabs[Sheet.STATE_TAB]) > 2 and Sheet.STATE_TAB in svc.hidden
+    assert Store(state=sheet.read_state()).partnerships["T1"]["brand_name"].startswith("Nike")
+
+    sheet.write_state(Store(state={"partnerships": {}}).to_json())  # shrinks: old chunks trimmed
+    assert sheet.read_state()["partnerships"] == {}
+
+
+def test_change_log_rows(tmp_path):
+    t1 = [raw_msg("m1", "T1", "Jen <jen@nike.com>", "Nike sponsored Reel, $500")]
+    gm, ex, store = FakeGmail({"T1": t1}), FakeExtractor(), Store(state={})
+    run(CFG, gm, ex, store, check_dns=False)
+    t1.append(raw_msg("m2", "T1", "Jen <jen@nike.com>", "Ok $800 works", ts=1_700_000_100_000))
+    run(CFG, gm, ex, store, check_dns=False)
+    rows = store.change_log_rows()
+    assert rows[0][0] == "When (UTC)" and any(r[2] == "compensation_amount" and r[4] == "800" for r in rows[1:])
