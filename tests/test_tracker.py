@@ -2,6 +2,8 @@ import base64
 import json
 from pathlib import Path
 
+import pytest
+
 
 from tracker.emailparse import parse_thread, strip_quoted
 from tracker.main import keyword_regex, load_config, run
@@ -276,3 +278,47 @@ def test_change_log_rows(tmp_path):
     run(CFG, gm, ex, store, check_dns=False)
     rows = store.change_log_rows()
     assert rows[0][0] == "When (UTC)" and any(r[2] == "compensation_amount" and r[4] == "800" for r in rows[1:])
+
+
+# ---------------------------------------------------------------- main() storage modes
+@pytest.mark.parametrize("in_repo", [True, False])
+def test_main_storage_modes(tmp_path, monkeypatch, in_repo):
+    import tracker.google_clients as gc
+    import tracker.main as tm
+
+    saved = {}
+
+    class FakeSheet:
+        def __init__(self, creds, sid):
+            pass
+
+        def read_state(self):
+            return saved.get("state")
+
+        def write_state(self, text):
+            saved["state"] = json.loads(text)
+
+        def write_rows(self, tab, rows, hidden=False):
+            saved[tab] = rows
+
+        def format_header(self, tab):
+            pass
+
+    t1 = [raw_msg("m1", "T1", "Jen <jen@nike.com>", "Nike sponsored Reel, $500")]
+    monkeypatch.setattr(gc, "credentials_from_env", lambda: None)
+    monkeypatch.setattr(gc, "Gmail", lambda creds: FakeGmail({"T1": t1}))
+    monkeypatch.setattr(gc, "Sheet", FakeSheet)
+    monkeypatch.setattr(tm, "Extractor", lambda model: FakeExtractor())
+    monkeypatch.setattr(tm, "ROOT", tmp_path)
+    monkeypatch.setattr(tm, "load_config", lambda p=None: {**CFG, "save_deals_to_repo": in_repo})
+    monkeypatch.setattr("tracker.verify.has_mx", lambda d: True)
+    monkeypatch.setenv("GITHUB_ACTIONS", "true")
+    monkeypatch.setenv("GOOGLE_SHEET_ID", "abc")
+
+    assert tm.main([]) == 0
+    assert (tmp_path / "PARTNERSHIPS.md").exists() == in_repo
+    assert ("state" in saved) == (not in_repo)
+    assert saved["Partnerships"][1][0] == "Nike"
+
+    monkeypatch.setenv("GOOGLE_SHEET_ID", "")
+    assert tm.main([]) == (0 if in_repo else 1)  # sheet-only mode requires the sheet

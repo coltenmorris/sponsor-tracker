@@ -158,20 +158,21 @@ def main(argv=None) -> int:
     from .google_clients import Gmail, Sheet, credentials_from_env
 
     sheet_id = os.environ.get("GOOGLE_SHEET_ID", "").strip()
+    in_repo = bool(cfg.get("save_deals_to_repo"))
     in_actions = os.environ.get("GITHUB_ACTIONS") == "true"
-    if in_actions and not sheet_id:
-        log.error("GOOGLE_SHEET_ID secret is not set. On GitHub the tracker stores everything in your "
-                  "private Google Sheet, so it cannot run without one. See README step 5.")
+    if in_actions and not in_repo and not sheet_id:
+        log.error("save_deals_to_repo is false, so deals are stored only in your Google Sheet, but the "
+                  "GOOGLE_SHEET_ID secret is not set. Add it, or set save_deals_to_repo: true.")
         return 1
 
     creds = credentials_from_env()
     gmail = Gmail(creds)
     sheet = Sheet(creds, sheet_id) if sheet_id else None
 
-    if sheet:
-        store = Store(state=sheet.read_state())  # state lives in a hidden tab of the Sheet
+    if in_repo or not sheet:
+        store = Store(ROOT / "data")  # state in data/state.json (committed when save_deals_to_repo)
     else:
-        store = Store(ROOT / "data")  # local runs without a sheet: data/ (git-ignored)
+        store = Store(state=sheet.read_state())  # state in a hidden tab of the Sheet
 
     extractor = Extractor(model=os.environ.get("CLAUDE_MODEL") or cfg["model"])
     stats = run(cfg, gmail, extractor, store, dry_run=args.dry_run)
@@ -181,17 +182,23 @@ def main(argv=None) -> int:
         print(store.markdown())
         return 0
 
-    if sheet:
-        tab = cfg.get("google_sheet_tab", "Partnerships")
-        sheet.write_state(store.to_json())  # save progress first
-        sheet.write_rows(tab, store.table_rows())
-        sheet.write_rows("Change log", store.change_log_rows())
-        sheet.format_header(tab)
-        sheet.format_header("Change log")
-        log.info("Google Sheet updated")
-    else:
-        store.save(ROOT / "PARTNERSHIPS.md")
+    if in_repo or not sheet:
+        store.save(ROOT / "PARTNERSHIPS.md")  # the workflow commits these when save_deals_to_repo
         log.info("Saved to data/ and PARTNERSHIPS.md")
+    if sheet:
+        try:
+            tab = cfg.get("google_sheet_tab", "Partnerships")
+            if not in_repo:
+                sheet.write_state(store.to_json())  # the Sheet is the only copy of progress
+            sheet.write_rows(tab, store.table_rows())
+            sheet.write_rows("Change log", store.change_log_rows())
+            sheet.format_header(tab)
+            sheet.format_header("Change log")
+            log.info("Google Sheet updated")
+        except Exception as e:  # noqa: BLE001
+            if not in_repo:
+                raise
+            log.error("Google Sheet update failed (repo files still saved): %s", type(e).__name__)
     return 1 if stats["errors"] and not (stats["new"] or stats["updated"]) and stats["llm_calls"] else 0
 
 

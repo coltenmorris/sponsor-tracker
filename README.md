@@ -2,17 +2,24 @@
 
 Watches one Gmail inbox every hour, finds sponsorship, partnership and collab emails, checks whether the sender really belongs to the brand, and keeps a running tracker that updates as each email chain continues.
 
-**Where results go:** a private Google Sheet that you own. The sheet has three tabs:
+**Where results go** (set by `save_deals_to_repo` in `config.yaml`, currently `true`):
 
-| Tab | What it is |
+| File in this repo | What it is |
 |---|---|
-| **Partnerships** | One row per deal, newest activity first, with a link to the Gmail thread |
-| **Change log** | Every update the tracker has made (e.g. compensation changed from 500 to 800) |
-| `_tracker_state` (hidden) | The tracker's memory between runs. Do not edit or delete it |
+| `PARTNERSHIPS.md` | Readable table, with a "Needs caution" section at the top |
+| `data/partnerships.csv` | Same data for Excel / Sheets |
+| `data/state.json` | Full record per thread, including a change history |
 
-**Tracked per deal:** brand, company type, industry, HQ location, deal type, status, requested deliverables, start/end dates and deadlines, compensation, sender confidence score, red flags, next step, and a link back to the Gmail thread.
+These are committed after every run that finds something new, so **anyone who can see this repo can see every deal**: brands, contacts' email addresses, deal terms, and scam flags. On a public repo that means anyone on the internet. Optionally, the same table is also written to a Google Sheet (`GOOGLE_SHEET_ID`), with a **Change log** tab.
 
-**Built to be safe as a public repo.** The repo contains only code. Deal data is never committed, and the public GitHub Actions log shows only counts (e.g. "2 new, 1 updated"), never brands, senders, or amounts. Your Gmail and API keys are stored as GitHub secrets, which are never visible to anyone.
+**Tracked per deal:** brand, company type, industry, HQ location, deal type, status, requested deliverables, start/end dates and deadlines, compensation, sender confidence score, red flags, next step, and a link back to the Gmail thread. (The Gmail link only opens for the account owner.)
+
+Your Gmail access and API keys are stored as GitHub secrets, which are never visible to anyone, whatever the repo's visibility. Run logs show only counts.
+
+### Changing who can see deals later
+
+- **Make the repo private** (Settings > Danger Zone > Change visibility) and add people under **Settings > Collaborators**. Nothing else changes; collaborators see everything.
+- **Or keep the repo public but stop publishing deals:** set `save_deals_to_repo: false` and add the `GOOGLE_SHEET_ID` secret. Deals then go only to the Sheet, then delete `PARTNERSHIPS.md` and `data/` from the repo. Note that deleted files remain in the repo's **commit history**, so anyone could still find past deals there. To truly remove them, make the repo private, or create a fresh repo from the current files.
 
 ---
 
@@ -21,7 +28,7 @@ Watches one Gmail inbox every hour, finds sponsorship, partnership and collab em
 1. **Find candidates.** Each run lists mail received since the last run (plus a 90 minute overlap). A new thread goes to Claude only if an inbound message contains a sponsorship keyword (`config.yaml`). Threads already being tracked are re-read whenever a new reply arrives, even one that just says "sounds good".
 2. **Extract.** Claude reads the thread (quoted replies stripped) along with the previous record and returns structured fields. Newer messages override older ones, so compensation, dates and status update as negotiations move. Every field change is logged in `history`.
 3. **Verify the sender.** A deterministic scoring step compares the sender's address to the brand's real domain. Claude supplies the official domain from its own knowledge for known brands, so a pitch from `nike-collabs.com` is compared against `nike.com`, not against itself.
-4. **Save.** The Google Sheet is updated. Optional: Gmail labels.
+4. **Save.** Tracker files are committed to the repo (and the Google Sheet updated, if set). Optional: Gmail labels.
 
 ### Sender confidence score
 
@@ -78,9 +85,11 @@ python scripts/get_refresh_token.py ~/Downloads/client_secret_XXXX.json
 #   add --labels  if you'll set apply_gmail_labels: true
 ```
 
-Sign in with the Gmail account to monitor and allow both Gmail and Sheets access. The script prints three values. Delete the downloaded JSON afterwards and never upload it to GitHub.
+Sign in with the Gmail account to monitor and allow access (Sheets access is requested too, so you can turn the Sheet on later without redoing this). The script prints three values. Delete the downloaded JSON afterwards and never upload it to GitHub.
 
-### 3. Create the Google Sheet
+### 3. (Optional) Create a Google Sheet
+
+Skip this unless you also want the tracker in Google Sheets. It is required only if you set `save_deals_to_repo: false`.
 
 While signed in to that **same Google account**, create a blank sheet at <https://sheets.new> and name it (e.g. "Partnership Tracker"). Copy its ID from the address bar, the long part between `/d/` and `/edit`:
 
@@ -94,21 +103,21 @@ Create one at <https://console.anthropic.com/> (Settings > API keys).
 
 ### 5. Add GitHub secrets
 
-Repo **Settings > Secrets and variables > Actions > New repository secret**. Add all five:
+Repo **Settings > Secrets and variables > Actions > New repository secret**:
 
 | Secret | Value |
 |---|---|
 | `GMAIL_CLIENT_ID` | from step 2 |
 | `GMAIL_CLIENT_SECRET` | from step 2 |
 | `GMAIL_REFRESH_TOKEN` | from step 2 |
-| `GOOGLE_SHEET_ID` | from step 3 |
+| `GOOGLE_SHEET_ID` | from step 3 (optional) |
 | `ANTHROPIC_API_KEY` | from step 4 |
 
 Optional repo **variable** (Variables tab) `CLAUDE_MODEL` overrides the model in `config.yaml` (e.g. `claude-haiku-5-5` to cut cost).
 
 ### 6. Run it
 
-**Actions > Sync partnerships > Run workflow.** If GitHub asks you to enable workflows first, click the button to allow them. The first run looks back 60 days (`initial_lookback_days`), then it runs every hour on its own. Open your Google Sheet to see results.
+**Actions > Sync partnerships > Run workflow.** If GitHub asks you to enable workflows first, click the button to allow them. The first run looks back 60 days (`initial_lookback_days`), then it runs every hour on its own. Open `PARTNERSHIPS.md` in the repo to see results.
 
 ---
 
@@ -124,11 +133,11 @@ All in `config.yaml`:
 
 **Cost:** Claude is only called for keyword-matching new threads and for tracked threads with new replies. Typical inboxes use a handful of calls per hour, often zero.
 
-**Running locally:** export the same environment variables, then `VERBOSE=1 python -m tracker.main --dry-run` to preview with full details and save nothing. Without `GOOGLE_SHEET_ID`, a local run saves to `data/` and `PARTNERSHIPS.md` instead (both are git-ignored so they cannot be pushed by accident). Tests: `pip install pytest && pytest`.
+**Running locally:** export the same environment variables, then `VERBOSE=1 python -m tracker.main --dry-run` to preview with full details and save nothing. Local runs save to `data/` and `PARTNERSHIPS.md`; these are git-ignored on your computer so a local run is never pushed by accident (the GitHub workflow adds them deliberately). Tests: `pip install pytest && pytest`.
 
 ## Limits worth knowing
 
 - GitHub's hourly schedule can start several minutes late at busy times; the lookback overlap covers this.
-- GitHub pauses schedules on public repos after 60 days without activity. The workflow re-enables itself on every run to prevent this; if it ever does pause, GitHub emails you and one click under **Actions** turns it back on.
+- GitHub pauses schedules on public repos after 60 days without activity. Weeks with no new deals mean no commits, so the workflow re-enables itself on every run to prevent this; if it ever does pause, GitHub emails you and one click under **Actions** turns it back on.
 - Company type, industry and HQ location come from the email or Claude's general knowledge (`location_source` records which). Small or brand-new companies may show as unknown.
 - The score checks *who sent it*, not whether the brand is reputable. Always confirm payment terms in a contract before delivering content.

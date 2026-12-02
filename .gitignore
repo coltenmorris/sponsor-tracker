@@ -9,6 +9,7 @@ client_secret*.json
 credentials*.json
 token*.json
 
-# Local-run output may contain deal details; keep it off the public repo
+# Tracker output from runs on your own computer. The GitHub workflow commits
+# these deliberately (git add -f) when save_deals_to_repo is true.
 data/
 PARTNERSHIPS.md

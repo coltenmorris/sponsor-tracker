@@ -1,7 +1,8 @@
 name: Sync partnerships
 
-# This repo is public, so nothing private is written to it and the run log
-# shows only counts. All deal data lives in your private Google Sheet.
+# With save_deals_to_repo: true (config.yaml), each run commits PARTNERSHIPS.md
+# and data/ to this repo. With false, deals go only to your Google Sheet and
+# nothing is committed. Run logs show only counts either way.
 
 on:
   schedule:
@@ -9,8 +10,8 @@ on:
   workflow_dispatch: {}     # "Run workflow" button for a manual sync
 
 permissions:
-  contents: read
-  actions: write   # only used by the keep-alive step below
+  contents: write  # commit the updated tracker files
+  actions: write   # keep-alive step below
 
 concurrency:
   group: partnership-sync
@@ -40,8 +41,22 @@ jobs:
           CLAUDE_MODEL: ${{ vars.CLAUDE_MODEL }}
         run: python -m tracker.main
 
+      - name: Commit updated tracker
+        run: |
+          [ -f PARTNERSHIPS.md ] || { echo "Repo saving is off; nothing to commit"; exit 0; }
+          git config user.name "partnership-bot"
+          git config user.email "partnership-bot@users.noreply.github.com"
+          git add -f data/ PARTNERSHIPS.md
+          if git diff --cached --quiet; then
+            echo "No changes"
+          else
+            git commit -m "Sync partnerships $(date -u +'%Y-%m-%d %H:%M UTC')"
+            git pull --rebase
+            git push
+          fi
+
       # GitHub pauses scheduled workflows on public repos after 60 days with no
-      # repo activity. Since this workflow never commits, re-enable it each run.
+      # repo activity (e.g. weeks with no new deals). Re-enable it each run.
       - name: Keep schedule alive
         if: always()
         env:
