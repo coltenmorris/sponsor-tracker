@@ -1,3 +1,11 @@
+# Where deal data is saved.
+#   true:  every hourly run commits PARTNERSHIPS.md and data/ to this repo, so
+#          ANYONE who can see the repo sees every deal. On a public repo that is
+#          the whole internet. The Google Sheet is optional (also updated if set).
+#   false: nothing about your deals is ever written to the repo; everything goes
+#          to your Google Sheet only (GOOGLE_SHEET_ID secret required).
+save_deals_to_repo: true
+
 # How far back to look the very first time the tracker runs.
 initial_lookback_days: 60
 
@@ -81,5 +89,6 @@ platform_domains:
 apply_gmail_labels: false
 label_prefix: Partnerships
 
-# Tab name used when GOOGLE_SHEET_ID is set.
+# Name of the main tab in your Google Sheet. The tracker also creates a
+# "Change log" tab and a hidden "_tracker_state" tab (its memory; do not edit).
 google_sheet_tab: Partnerships

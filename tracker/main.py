@@ -22,6 +22,9 @@ from .verify import verify_sender
 
 ROOT = Path(__file__).resolve().parent.parent
 log = logging.getLogger("tracker")
+# GitHub Actions logs are PUBLIC on a public repo, so by default the run prints
+# only counts. Set VERBOSE=1 when running on your own computer to see details.
+VERBOSE = os.environ.get("VERBOSE") == "1"
 
 
 def load_config(path: Path | None = None) -> dict:
@@ -51,7 +54,8 @@ def run(cfg: dict, gmail, extractor, store: Store, dry_run: bool = False, check_
     query = f"after:{int(since.timestamp())} -in:chats"
     if not cfg.get("include_spam"):
         query += " -in:spam"
-    log.info("Account %s, searching: %s", me, query)
+    if VERBOSE:
+        log.info("Account %s, searching: %s", me, query)
 
     listed = gmail.list_thread_ids(query)
     carry = store.state.get("pending", [])  # errored or capped threads from last run
@@ -114,15 +118,20 @@ def run(cfg: dict, gmail, extractor, store: Store, dry_run: bool = False, check_
             }
             changes = store.upsert(tid, data, ver, meta)
             stats["updated" if prev else "new"] += 1
-            log.info("%s %s | %s | score=%s | %d change(s)", "UPDATED" if prev else "NEW",
-                     data.get("brand_name"), data.get("status"), ver["score"], len(changes))
+            if VERBOSE:
+                log.info("%s %s | %s | score=%s | %d change(s)", "UPDATED" if prev else "NEW",
+                         data.get("brand_name"), data.get("status"), ver["score"], len(changes))
 
             if cfg.get("apply_gmail_labels") and not dry_run:
                 apply_label(gmail, tid, ver, cfg["label_prefix"])
         except Exception as e:  # keep going; one bad thread should not kill the run
             stats["errors"] += 1
             pending.append(tid)
-            log.exception("Thread %s failed: %s", tid, e)
+            # Error text can quote email content, so only print it when VERBOSE.
+            if VERBOSE:
+                log.exception("Thread %s failed: %s", tid, e)
+            else:
+                log.error("A thread failed (%s); it will be retried next run", type(e).__name__)
 
     store.state["pending"] = pending[:500]
     store.state["last_run"] = now.replace(microsecond=0).isoformat()
@@ -140,17 +149,31 @@ def apply_label(gmail, tid: str, ver: dict, prefix: str) -> None:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--dry-run", action="store_true", help="preview only; save nothing")
     ap.add_argument("--config", type=Path)
     args = ap.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
 
     cfg = load_config(args.config)
-    from .google_clients import Gmail, credentials_from_env, write_sheet
+    from .google_clients import Gmail, Sheet, credentials_from_env
+
+    sheet_id = os.environ.get("GOOGLE_SHEET_ID", "").strip()
+    in_repo = bool(cfg.get("save_deals_to_repo"))
+    in_actions = os.environ.get("GITHUB_ACTIONS") == "true"
+    if in_actions and not in_repo and not sheet_id:
+        log.error("save_deals_to_repo is false, so deals are stored only in your Google Sheet, but the "
+                  "GOOGLE_SHEET_ID secret is not set. Add it, or set save_deals_to_repo: true.")
+        return 1
 
     creds = credentials_from_env()
     gmail = Gmail(creds)
-    store = Store(ROOT / "data")
+    sheet = Sheet(creds, sheet_id) if sheet_id else None
+
+    if in_repo or not sheet:
+        store = Store(ROOT / "data")  # state in data/state.json (committed when save_deals_to_repo)
+    else:
+        store = Store(state=sheet.read_state())  # state in a hidden tab of the Sheet
+
     extractor = Extractor(model=os.environ.get("CLAUDE_MODEL") or cfg["model"])
     stats = run(cfg, gmail, extractor, store, dry_run=args.dry_run)
     log.info("Run stats: %s", stats)
@@ -158,14 +181,24 @@ def main(argv=None) -> int:
     if args.dry_run:
         print(store.markdown())
         return 0
-    store.save(ROOT / "PARTNERSHIPS.md")
-    sheet_id = os.environ.get("GOOGLE_SHEET_ID")
-    if sheet_id:
+
+    if in_repo or not sheet:
+        store.save(ROOT / "PARTNERSHIPS.md")  # the workflow commits these when save_deals_to_repo
+        log.info("Saved to data/ and PARTNERSHIPS.md")
+    if sheet:
         try:
-            write_sheet(creds, sheet_id, cfg.get("google_sheet_tab", "Partnerships"), store.table_rows())
+            tab = cfg.get("google_sheet_tab", "Partnerships")
+            if not in_repo:
+                sheet.write_state(store.to_json())  # the Sheet is the only copy of progress
+            sheet.write_rows(tab, store.table_rows())
+            sheet.write_rows("Change log", store.change_log_rows())
+            sheet.format_header(tab)
+            sheet.format_header("Change log")
             log.info("Google Sheet updated")
         except Exception as e:  # noqa: BLE001
-            log.error("Sheet update failed (tracker files still saved): %s", e)
+            if not in_repo:
+                raise
+            log.error("Google Sheet update failed (repo files still saved): %s", type(e).__name__)
     return 1 if stats["errors"] and not (stats["new"] or stats["updated"]) and stats["llm_calls"] else 0
 
 
