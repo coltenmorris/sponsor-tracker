@@ -1,0 +1,174 @@
+import base64
+import json
+from pathlib import Path
+
+
+from tracker.emailparse import parse_thread, strip_quoted
+from tracker.main import keyword_regex, load_config, run
+from tracker.store import Store
+from tracker.verify import registrable, verify_sender
+
+ME = "me@gmail.com"
+CFG = load_config()
+PLATFORMS = set(CFG["platform_domains"])
+
+
+def raw_msg(mid, tid, frm, body, subject="Collab?", ts=1_700_000_000_000, reply_to=None, auth="", html=False):
+    headers = [{"name": "From", "value": frm}, {"name": "To", "value": ME},
+               {"name": "Subject", "value": subject},
+               {"name": "Date", "value": "Mon, 30 Nov 2026 10:00:00 -0500"}]
+    if reply_to:
+        headers.append({"name": "Reply-To", "value": reply_to})
+    if auth:
+        headers.append({"name": "Authentication-Results", "value": auth})
+    data = base64.urlsafe_b64encode(body.encode()).decode()
+    return {"id": mid, "threadId": tid, "internalDate": str(ts),
+            "payload": {"mimeType": "text/html" if html else "text/plain", "headers": headers, "body": {"data": data}}}
+
+
+def msgs(*raws):
+    return parse_thread({"messages": list(raws)})
+
+
+# ---------------------------------------------------------------- verification
+def score(sender, official, brand="Nike", source="known", reply_to=None, auth="", agency=None, flags=()):
+    m = msgs(raw_msg("1", "t", sender, "hi", reply_to=reply_to, auth=auth))
+    return verify_sender(m, brand, official, source, agency, list(flags), PLATFORMS, check_dns=False)
+
+
+def test_matching_domain_with_dmarc_is_verified():
+    v = score("Jen <jen@nike.com>", "nike.com", auth="mx.google.com; dkim=pass header.i=@nike.com; spf=pass; dmarc=pass")
+    assert v.score == 95 and v.label == "Verified"
+
+
+def test_subdomain_counts_as_match():
+    assert score("a@partners.nike.com", "nike.com").score == 85
+
+
+def test_freemail_impersonation_is_low():
+    v = score("Nike Partnerships <nikecollabs@gmail.com>", "nike.com")
+    assert v.score < 20 and v.label == "Likely scam"
+
+
+def test_lookalike_and_typosquat():
+    assert "Lookalike" in " ".join(score("x@nike-creators.com", "nike.com").reasons)
+    assert "Typosquat" in " ".join(score("x@nlke.com", "nike.com").reasons)
+
+
+def test_reply_to_mismatch_and_red_flags_penalised():
+    v = score("a@nike.com", "nike.com", reply_to="pay@scam.io", flags=["asks for $50 shipping fee"])
+    assert v.score == 55
+
+
+def test_platform_and_agency():
+    assert score("a@grin.co", "gymshark.com", brand="Gymshark").score == 60
+    assert score("a@bigagency.com", "gymshark.com", brand="Gymshark", agency="bigagency.com").score == 55
+
+
+def test_na_when_brand_domain_unknown():
+    v = score("a@gmail.com", None, brand="", source="unknown")
+    assert v.score == "NA" and any("free email" in r for r in v.reasons)
+
+
+def test_registrable_multi_part_suffix():
+    assert registrable("mail.brand.co.uk") == "brand.co.uk"
+
+
+# ---------------------------------------------------------------- parsing
+def test_strip_quoted_reply():
+    t = "Sounds great, $800 works.\n\nOn Mon, Nov 30, 2026 at 9:00 AM Jen <jen@nike.com> wrote:\n> old text"
+    assert strip_quoted(t) == "Sounds great, $800 works."
+
+
+def test_html_body_and_link_domains():
+    m = msgs(raw_msg("1", "t", "a@b.com", '<p>Hi</p><a href="https://www.nike.com/x">site</a><script>bad()</script>', html=True))[0]
+    assert "Hi" in m.body and "bad" not in m.body and m.link_domains == ["nike.com"]
+
+
+def test_keyword_filter():
+    kw = keyword_regex(CFG["keywords"])
+    assert kw.search("Would love to explore a paid   partnership")
+    assert not kw.search("Your order has shipped")
+
+
+# ---------------------------------------------------------------- end to end
+class FakeGmail:
+    def __init__(self, threads):
+        self.threads = threads
+
+    def my_address(self):
+        return ME
+
+    def list_thread_ids(self, q):
+        return list(self.threads)
+
+    def get_thread(self, tid):
+        return {"messages": self.threads[tid]}
+
+
+class FakeExtractor:
+    """Pretends to be Claude: reads compensation from the latest text."""
+
+    def __init__(self):
+        self.calls = 0
+
+    def extract(self, text, previous, today):
+        self.calls += 1
+        if "Nike" not in text:
+            return {"is_partnership": False, "reason_if_not": "newsletter", "deliverables": [], "red_flags": []}
+        amt = 800 if "$800" in text else (500 if "$500" in text else None)
+        return {"is_partnership": True, "brand_name": "Nike", "official_domain": "nike.com",
+                "official_domain_source": "known", "via_agency_or_platform": False,
+                "company_type": "Public enterprise", "industry": "Athletic apparel",
+                "location": "Beaverton, OR, USA", "location_source": "known",
+                "partnership_type": "Paid sponsorship", "deliverables": ["1 Instagram Reel"],
+                "start_date": "2027-01-05", "end_date": None, "compensation_amount": amt,
+                "compensation_currency": "USD", "compensation_type": "Flat fee",
+                "status": "Agreed" if amt == 800 else "Negotiating", "red_flags": []}
+
+
+def test_end_to_end_new_then_update(tmp_path: Path):
+    t1 = [raw_msg("m1", "T1", "Jen <jen@nike.com>", "Hi! Nike would love a sponsored Reel. Budget $500.")]
+    t2 = [raw_msg("n1", "T2", "news@shop.com", "Big sale on our affiliate program")]
+    t3 = [raw_msg("x1", "T3", "friend@gmail.com", "dinner tonight?", subject="hey")]
+    gm, ex, store = FakeGmail({"T1": t1, "T2": t2, "T3": t3}), FakeExtractor(), Store(tmp_path)
+
+    stats = run(CFG, gm, ex, store, check_dns=False)
+    assert stats["new"] == 1 and stats["ignored"] == 1 and ex.calls == 2  # T3 never hits Claude
+    assert store.partnerships["T1"]["compensation_amount"] == 500
+
+    # nothing new -> no Claude calls
+    run(CFG, gm, ex, store, check_dns=False)
+    assert ex.calls == 2
+
+    # follow-up with no keywords still updates the tracked deal
+    t1.append(raw_msg("m2", "T1", ME, "Could you do $800?", ts=1_700_000_100_000))
+    t1.append(raw_msg("m3", "T1", "Jen <jen@nike.com>", "Yes, $800 works!", ts=1_700_000_200_000))
+    stats = run(CFG, gm, ex, store, check_dns=False)
+    rec = store.partnerships["T1"]
+    assert stats["updated"] == 1 and rec["compensation_amount"] == 800 and rec["status"] == "Agreed"
+    assert {c["field"] for c in rec["history"][-1]["changes"]} == {"compensation_amount", "status"}
+
+    store.save(tmp_path / "P.md")
+    md = (tmp_path / "P.md").read_text()
+    assert "Nike" in md and "USD 800" in md and "—" not in md
+    assert (tmp_path / "partnerships.csv").read_text().startswith("Brand,Company type")
+    assert json.loads((tmp_path / "state.json").read_text())["last_run"]
+
+
+def test_failed_thread_is_retried(tmp_path: Path):
+    class Boom(FakeExtractor):
+        def extract(self, *a):
+            raise RuntimeError("api down")
+
+    t1 = [raw_msg("m1", "T1", "jen@nike.com", "Nike sponsorship? $500")]
+    store = Store(tmp_path)
+    run(CFG, FakeGmail({"T1": t1}), Boom(), store, check_dns=False)
+    assert store.state["pending"] == ["T1"]
+
+    class Empty(FakeGmail):
+        def list_thread_ids(self, q):
+            return []
+
+    run(CFG, Empty({"T1": t1}), FakeExtractor(), store, check_dns=False)
+    assert "T1" in store.partnerships and store.state["pending"] == []

@@ -1,0 +1,173 @@
+"""Hourly sync: Gmail -> Claude extraction -> sender verification -> tracker files.
+
+Run locally:   python -m tracker.main
+Dry run:       python -m tracker.main --dry-run   (no files written, prints results)
+"""
+from __future__ import annotations
+
+import argparse
+import logging
+import os
+import re
+import sys
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+import yaml
+
+from .emailparse import parse_thread, render_thread_for_llm
+from .extractor import Extractor
+from .store import Store
+from .verify import verify_sender
+
+ROOT = Path(__file__).resolve().parent.parent
+log = logging.getLogger("tracker")
+
+
+def load_config(path: Path | None = None) -> dict:
+    return yaml.safe_load((path or ROOT / "config.yaml").read_text())
+
+
+def keyword_regex(words: list[str]) -> re.Pattern:
+    return re.compile(r"\b(" + "|".join(re.escape(w).replace(r"\ ", r"\s+") for w in words) + r")", re.I)
+
+
+def looks_like_partnership(msgs, me: str, kw: re.Pattern, exclude: list[str]) -> bool:
+    inbound = [m for m in msgs if m.from_email != me]
+    if not inbound:
+        return False
+    if all(any(x in m.from_email for x in exclude) for m in inbound):
+        return False
+    return any(kw.search(m.subject + "\n" + m.body[:5000]) for m in inbound)
+
+
+def run(cfg: dict, gmail, extractor, store: Store, dry_run: bool = False, check_dns: bool = True) -> dict:
+    me = gmail.my_address()
+    now = datetime.now(timezone.utc)
+    if store.state.get("last_run"):
+        since = datetime.fromisoformat(store.state["last_run"]) - timedelta(minutes=cfg["lookback_overlap_minutes"])
+    else:
+        since = now - timedelta(days=cfg["initial_lookback_days"])
+    query = f"after:{int(since.timestamp())} -in:chats"
+    if not cfg.get("include_spam"):
+        query += " -in:spam"
+    log.info("Account %s, searching: %s", me, query)
+
+    listed = gmail.list_thread_ids(query)
+    carry = store.state.get("pending", [])  # errored or capped threads from last run
+    thread_ids = list(dict.fromkeys(carry + listed))
+    pending: list[str] = []
+    # threads already tracked first, so updates never get crowded out
+    thread_ids.sort(key=lambda t: t not in store.partnerships)
+    kw = keyword_regex(cfg["keywords"])
+    platforms = set(cfg.get("platform_domains", []))
+    stats = {"seen": len(thread_ids), "llm_calls": 0, "new": 0, "updated": 0, "ignored": 0, "errors": 0}
+
+    for i, tid in enumerate(thread_ids):
+        if stats["llm_calls"] >= cfg["max_llm_calls_per_run"]:
+            log.warning("Hit max_llm_calls_per_run; %d thread(s) queued for next run", len(thread_ids) - i)
+            pending += thread_ids[i:]
+            break
+        try:
+            msgs = parse_thread(gmail.get_thread(tid))
+            if not msgs:
+                continue
+            last = msgs[-1]
+            prev = store.partnerships.get(tid)
+            if prev and prev.get("last_message_id") == last.id:
+                continue  # nothing new
+            ign = store.ignored.get(tid)
+            if ign and ign.get("last_message_id") == last.id:
+                continue
+            if not prev and not looks_like_partnership(msgs, me, kw, cfg.get("exclude_senders", [])):
+                continue
+
+            stats["llm_calls"] += 1
+            previous = {k: v for k, v in (prev or {}).items() if k not in ("history", "verification")} or None
+            data = extractor.extract(render_thread_for_llm(msgs, me), previous, now.date().isoformat())
+
+            if not data.get("is_partnership"):
+                if prev:  # once tracked, keep tracking; just refresh
+                    data["is_partnership"] = True
+                else:
+                    store.ignore(tid, last.id, data.get("reason_if_not"))
+                    stats["ignored"] += 1
+                    continue
+
+            inbound = [m for m in msgs if m.from_email != me]
+            ver = verify_sender(
+                inbound,
+                brand_name=data.get("brand_name") or "",
+                official_domain=data.get("official_domain"),
+                official_domain_source=data.get("official_domain_source", "unknown"),
+                agency_domain=data.get("agency_domain"),
+                red_flags=data.get("red_flags", []),
+                platform_domains=platforms,
+                check_dns=check_dns,
+            ).as_dict()
+            meta = {
+                "subject": msgs[0].subject,
+                "last_message_id": last.id,
+                "last_message_date": last.date_iso,
+                "message_count": len(msgs),
+                "last_from_me": last.from_email == me,
+            }
+            changes = store.upsert(tid, data, ver, meta)
+            stats["updated" if prev else "new"] += 1
+            log.info("%s %s | %s | score=%s | %d change(s)", "UPDATED" if prev else "NEW",
+                     data.get("brand_name"), data.get("status"), ver["score"], len(changes))
+
+            if cfg.get("apply_gmail_labels") and not dry_run:
+                apply_label(gmail, tid, ver, cfg["label_prefix"])
+        except Exception as e:  # keep going; one bad thread should not kill the run
+            stats["errors"] += 1
+            pending.append(tid)
+            log.exception("Thread %s failed: %s", tid, e)
+
+    store.state["pending"] = pending[:500]
+    store.state["last_run"] = now.replace(microsecond=0).isoformat()
+    store.prune_ignored()
+    return stats
+
+
+def apply_label(gmail, tid: str, ver: dict, prefix: str) -> None:
+    s = ver.get("score")
+    bucket = "Unverified sender" if s == "NA" else ("Verified sender" if s >= 60 else
+                                                    "Check sender" if s >= 40 else "Possible scam")
+    family = [f"{prefix}/{b}" for b in ("Verified sender", "Check sender", "Possible scam", "Unverified sender")]
+    gmail.set_thread_label(tid, f"{prefix}/{bucket}", family)
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--config", type=Path)
+    args = ap.parse_args(argv)
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
+
+    cfg = load_config(args.config)
+    from .google_clients import Gmail, credentials_from_env, write_sheet
+
+    creds = credentials_from_env()
+    gmail = Gmail(creds)
+    store = Store(ROOT / "data")
+    extractor = Extractor(model=os.environ.get("CLAUDE_MODEL") or cfg["model"])
+    stats = run(cfg, gmail, extractor, store, dry_run=args.dry_run)
+    log.info("Run stats: %s", stats)
+
+    if args.dry_run:
+        print(store.markdown())
+        return 0
+    store.save(ROOT / "PARTNERSHIPS.md")
+    sheet_id = os.environ.get("GOOGLE_SHEET_ID")
+    if sheet_id:
+        try:
+            write_sheet(creds, sheet_id, cfg.get("google_sheet_tab", "Partnerships"), store.table_rows())
+            log.info("Google Sheet updated")
+        except Exception as e:  # noqa: BLE001
+            log.error("Sheet update failed (tracker files still saved): %s", e)
+    return 1 if stats["errors"] and not (stats["new"] or stats["updated"]) and stats["llm_calls"] else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

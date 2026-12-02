@@ -1,0 +1,85 @@
+# How far back to look the very first time the tracker runs.
+initial_lookback_days: 60
+
+# Each run re-checks a little before the previous run, so nothing slips through
+# between scheduled runs (GitHub schedules can start a few minutes late).
+lookback_overlap_minutes: 90
+
+# Hard cap on Claude calls per run (cost guard). Extra threads queue for next run.
+max_llm_calls_per_run: 40
+
+# Claude model used for extraction. Override with the CLAUDE_MODEL repo variable.
+model: claude-sonnet-5-5
+
+# Spam folder is skipped by default. Set true if brand emails land there.
+include_spam: false
+
+# A NEW thread is only sent to Claude if an inbound message contains one of these.
+# Threads already being tracked are always re-read when new replies arrive,
+# even if the reply says nothing but "sounds good".
+keywords:
+  - sponsor
+  - sponsorship
+  - sponsored
+  - partnership
+  - partner with
+  - partnering
+  - collab
+  - collaboration
+  - collaborate
+  - brand deal
+  - ambassador
+  - paid post
+  - paid promotion
+  - paid partnership
+  - influencer
+  - creator program
+  - creator campaign
+  - UGC
+  - affiliate
+  - gifted
+  - PR package
+  - seeding
+  - rate card
+  - media kit
+  - usage rights
+  - whitelisting
+  - your rates
+
+# Skip new threads where every inbound sender address contains one of these.
+exclude_senders:
+  - no-reply
+  - noreply
+  - donotreply
+  - notifications@
+  - mailer-daemon
+
+# Creator marketplaces and influencer platforms. A pitch from these is scored as
+# "sent via platform" rather than a brand mismatch. Add any you use.
+platform_domains:
+  - grin.co
+  - aspireiq.com
+  - aspire.io
+  - creatoriq.com
+  - upfluence.com
+  - impact.com
+  - mavrck.co
+  - later.com
+  - linqia.com
+  - captiv8.io
+  - shopltk.com
+  - rewardstyle.com
+  - collabstr.com
+  - joinbrands.com
+  - insense.pro
+  - billo.app
+
+# Optional: put a Gmail label on each tracked thread based on its sender score
+#   Partnerships/Verified sender, Partnerships/Check sender,
+#   Partnerships/Possible scam, Partnerships/Unverified sender
+# Needs the gmail.modify scope when you generate the refresh token (--labels).
+apply_gmail_labels: false
+label_prefix: Partnerships
+
+# Tab name used when GOOGLE_SHEET_ID is set.
+google_sheet_tab: Partnerships

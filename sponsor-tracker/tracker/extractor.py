@@ -1,0 +1,125 @@
+"""Use Claude to decide whether a thread is a brand deal and pull out the details."""
+from __future__ import annotations
+
+import json
+import os
+import re
+
+SYSTEM = """You review email threads for a content creator and track brand sponsorship / partnership / collaboration deals.
+
+Rules:
+- Only mark is_partnership=true when a company (or an agency/platform acting for one) is proposing, negotiating, or running a paid, gifted, affiliate, ambassador, UGC, or event collaboration with the creator. Newsletters, receipts, generic marketing blasts, job applications, and platform notifications are NOT partnerships.
+- The thread may contain a PREVIOUS RECORD from earlier runs. Keep earlier facts unless newer messages change them. Newer messages win on conflicts.
+- Never invent numbers, dates, or deliverables. Use null or [] when not stated.
+- official_domain is the brand's real website domain. For a brand you know, use your own knowledge (official_domain_source="known"), even if the email uses a different domain. Only fall back to a domain shown in the email (official_domain_source="email_only") if you do not know the brand. If neither, null with source "unknown". Do not just copy the sender's domain unless it genuinely is the brand's domain.
+- red_flags: concrete scam indicators only, e.g. asks the creator to pay a fee or buy product first, crypto or gift card payment, asks to download/run a file or install software, asks for login/2FA/bank details, pressure to act within hours, compensation wildly out of line with the ask, vague or nonexistent brand, links to a different brand's domain. Short phrases.
+- Dates as ISO YYYY-MM-DD when a specific date is given; otherwise keep the wording in *_text.
+- Write plain text with no em dashes or en dashes."""
+
+TOOL = {
+    "name": "record_partnership",
+    "description": "Record the structured state of this email thread.",
+    "input_schema": {
+        "type": "object",
+        "properties": {
+            "is_partnership": {"type": "boolean"},
+            "reason_if_not": {"type": ["string", "null"], "description": "One line if is_partnership is false."},
+            "brand_name": {"type": ["string", "null"]},
+            "official_domain": {"type": ["string", "null"]},
+            "official_domain_source": {"type": "string", "enum": ["known", "email_only", "unknown"]},
+            "via_agency_or_platform": {"type": "boolean"},
+            "agency_name": {"type": ["string", "null"]},
+            "agency_domain": {"type": ["string", "null"]},
+            "company_type": {
+                "type": ["string", "null"],
+                "description": "What kind of company, e.g. 'DTC startup', 'Public enterprise', 'Mobile app / SaaS', 'Retailer', 'Marketing agency', 'Creator platform', 'Nonprofit', 'Local business'.",
+            },
+            "industry": {
+                "type": ["string", "null"],
+                "description": "e.g. 'Athletic apparel', 'Sports nutrition', 'Personal finance / fintech', 'Consumer tech', 'Beauty', 'Food & beverage'.",
+            },
+            "location": {"type": ["string", "null"], "description": "Company HQ as 'City, State/Region, Country'."},
+            "location_source": {"type": "string", "enum": ["email", "known", "unknown"]},
+            "partnership_type": {
+                "type": ["string", "null"],
+                "enum": ["Paid sponsorship", "Gifting / product seeding", "Affiliate / commission", "Ambassador",
+                         "UGC (content for brand)", "Event / appearance", "Hybrid", "Other", None],
+            },
+            "deliverables": {
+                "type": "array",
+                "items": {"type": "string"},
+                "description": "Each requested deliverable, e.g. '1 Instagram Reel (30-60s)', '3 Stories with link sticker', '90-day usage rights'.",
+            },
+            "start_date": {"type": ["string", "null"]},
+            "end_date": {"type": ["string", "null"]},
+            "deadlines_text": {"type": ["string", "null"], "description": "Any posting/draft deadlines in words."},
+            "compensation_amount": {"type": ["number", "null"]},
+            "compensation_currency": {"type": ["string", "null"]},
+            "compensation_type": {
+                "type": ["string", "null"],
+                "enum": ["Flat fee", "Per deliverable", "Commission", "Product only", "Flat fee + commission",
+                         "To be negotiated", "Not stated", None],
+            },
+            "compensation_text": {"type": ["string", "null"], "description": "Compensation in words, including product value or commission %."},
+            "status": {
+                "type": "string",
+                "enum": ["New inquiry", "Awaiting my reply", "Negotiating", "Agreed", "Contract sent",
+                         "In progress", "Completed", "Declined", "Went quiet", "Unknown"],
+            },
+            "next_step": {"type": ["string", "null"], "description": "Short next action for the creator."},
+            "summary": {"type": ["string", "null"], "description": "One or two sentence summary of the deal."},
+            "red_flags": {"type": "array", "items": {"type": "string"}},
+        },
+        "required": ["is_partnership", "official_domain_source", "via_agency_or_platform", "deliverables",
+                     "status", "red_flags", "location_source"],
+    },
+}
+
+
+class Extractor:
+    def __init__(self, model: str, client=None):
+        if client is None:
+            import anthropic
+
+            client = anthropic.Anthropic(api_key=os.environ["ANTHROPIC_API_KEY"])
+        self.client = client
+        self.model = model
+
+    def extract(self, thread_text: str, previous: dict | None, today: str) -> dict:
+        prev = json.dumps(previous, indent=1) if previous else "(none, first time seeing this thread)"
+        user = (
+            f"Today is {today}.\n\nPREVIOUS RECORD:\n{prev}\n\n"
+            f"EMAIL THREAD (oldest first; quoted replies removed):\n{thread_text}"
+        )
+        resp = self.client.messages.create(
+            model=self.model,
+            max_tokens=2000,
+            system=SYSTEM,
+            tools=[TOOL],
+            tool_choice={"type": "tool", "name": TOOL["name"]},
+            messages=[{"role": "user", "content": user}],
+        )
+        for block in resp.content:
+            if getattr(block, "type", None) == "tool_use":
+                return clean(dict(block.input))
+        raise RuntimeError("Model returned no structured output")
+
+
+_DASHES = re.compile(r"\s*[–—]\s*|\s+--\s+")
+
+
+def clean(d: dict) -> dict:
+    """Normalise model output: strip dashes, lowercase domains."""
+    out = {}
+    for k, v in d.items():
+        if isinstance(v, str):
+            v = _DASHES.sub(", ", v).strip()
+        elif isinstance(v, list):
+            v = [_DASHES.sub(", ", x).strip() if isinstance(x, str) else x for x in v]
+        out[k] = v
+    for k in ("official_domain", "agency_domain"):
+        if out.get(k):
+            out[k] = re.sub(r"^https?://", "", out[k].lower()).split("/")[0].removeprefix("www.")
+    out.setdefault("deliverables", [])
+    out.setdefault("red_flags", [])
+    return out
