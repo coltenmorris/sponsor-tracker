@@ -10,6 +10,7 @@ shown in full on hover. All email-derived text is HTML-escaped.
 """
 from __future__ import annotations
 
+import hashlib
 from datetime import datetime, timezone
 from html import escape
 from pathlib import Path
@@ -311,7 +312,16 @@ SCRIPT = """
 </script>"""
 
 
-def _page(title: str, active: str, counts: dict, last_sync: str, content: str) -> str:
+def _asset_version(out_dir: Path, name: str) -> str:
+    """Short content hash so browsers fetch the new file whenever it changes."""
+    try:
+        return hashlib.sha1((out_dir / name).read_bytes()).hexdigest()[:8]
+    except OSError:
+        return "0"
+
+
+def _page(title: str, active: str, counts: dict, last_sync: str, content: str,
+          css_v: str = "0", js_v: str = "0") -> str:
     nav = "".join(
         f'<a href="{href}"{" class=on" if key == active else ""}>{label} <span>{counts[key]}</span></a>'
         for key, href, label in (("deals", "index.html", "Deals"), ("inbox", "unanswered.html", "Unanswered"))
@@ -322,8 +332,8 @@ def _page(title: str, active: str, counts: dict, last_sync: str, content: str) -
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title} · Partnership Tracker</title>
-<link rel="stylesheet" href="style.css">
-<script src="bg.js" defer></script>
+<link rel="stylesheet" href="style.css?v={css_v}">
+<script src="bg.js?v={js_v}" defer></script>
 </head>
 <body>
 <canvas id="bg" aria-hidden="true"></canvas><div class="grain" aria-hidden="true"></div>
@@ -407,6 +417,7 @@ def build_site(records: list[dict], last_run: str | None, out_dir: Path, today: 
                       lambda r: f' data-section="{section_of[r.get("thread_id")]}"'))
 
     out_dir.mkdir(parents=True, exist_ok=True)
-    (out_dir / "index.html").write_text(_page("Deals", "deals", counts, when, page1))
-    (out_dir / "unanswered.html").write_text(_page("Unanswered", "inbox", counts, when, page2))
+    v = {"css_v": _asset_version(out_dir, "style.css"), "js_v": _asset_version(out_dir, "bg.js")}
+    (out_dir / "index.html").write_text(_page("Deals", "deals", counts, when, page1, **v))
+    (out_dir / "unanswered.html").write_text(_page("Unanswered", "inbox", counts, when, page2, **v))
     return {**n, **counts, "paid": len(paid)}
