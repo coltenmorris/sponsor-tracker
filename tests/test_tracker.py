@@ -425,7 +425,7 @@ def test_paid_out_table_and_refresh_of_accepted_deals(tmp_path):
     paid = p1[p1.index('id="paid"'):p1.index('id="discussion"')]
     assert "Hoka" in paid and "Maurten" in paid and "Whoop" not in paid and "$1,600" in paid
     assert c["paid"] == 2 and c["quiet"] == 1  # "Expired" is treated as went quiet
-    assert "Gifting" in (tmp_path / "unanswered.html").read_text() and "Gifted" not in (tmp_path / "unanswered.html").read_text().split("<tbody>")[1].split("title=")[0]
+    assert "Gifting" in (tmp_path / "unanswered.html").read_text() and "Gifted" not in (tmp_path / "unanswered.html").read_text().split("<tbody class=\"grp")[1].split("title=")[0]
 
     # an accepted deal without payment info is re-read even with no new email
     t1 = [raw_msg("m1", "T1", "jen@nike.com", "Nike sponsored Reel, $800")]
@@ -501,3 +501,64 @@ def test_replied_threads_are_rechecked_once_for_acceptance():
     ex = FakeExtractor()
     run(CFG, FakeGmail({"T1": t1}), ex, store, check_dns=False)
     assert ex.calls == 1 and store.partnerships["T1"]["status"] == "Negotiating"  # $500, not accepted
+
+
+# ---------------------------------------------------------------- repeat deals
+def _hoka_thread():
+    return {
+        "thread_id": "H1", "brand_name": "Hoka", "official_domain": "hoka.com", "industry": "Running footwear",
+        "i_replied": True, "last_message_date": "2026-11-28",
+        "deals": [
+            {"title": "Summer Reel", "status": "Completed", "creator_accepted": "Accepted",
+             "compensation_amount": 1000, "compensation_currency": "USD", "deliverables": ["1 Reel"],
+             "start_date": "2026-07-01", "payment_status": "Paid", "paid_date": "2026-08-01"},
+            {"title": "Fall Stories", "status": "Agreed", "creator_accepted": "Accepted",
+             "compensation_amount": 600, "compensation_currency": "USD", "deliverables": ["3 Stories"],
+             "start_date": "2026-12-10", "end_date": "2027-01-10", "payment_status": "Not paid"},
+            {"title": "Holiday bundle", "status": "Negotiating", "creator_accepted": "Counter-offered",
+             "compensation_amount": 2000, "compensation_currency": "USD", "deliverables": ["2 Reels"]},
+        ],
+    }
+
+
+def test_repeat_deals_in_one_thread_become_separate_rows():
+    from tracker.site import classify, deal_rows
+
+    rows = deal_rows(_hoka_thread())
+    assert [r["title"] for r in rows] == ["Summer Reel", "Fall Stories", "Holiday bundle"]
+    assert [classify(r, "2026-12-02") for r in rows] == ["past", "accepted", "discussion"]
+    assert all(r["brand_name"] == "Hoka" and r["industry"] == "Running footwear" for r in rows)
+    assert deal_rows({"thread_id": "X", "status": "Agreed"})[0]["status"] == "Agreed"  # old records still work
+
+
+def test_repeat_deals_grouped_by_brand_on_page(tmp_path):
+    from tracker.site import build_site
+
+    other_thread = {"thread_id": "H2", "brand_name": "HOKA Inc.", "official_domain": "hoka.com", "status": "Agreed",
+                    "creator_accepted": "Accepted", "i_replied": True, "compensation_amount": 800,
+                    "last_message_date": "2026-10-01", "end_date": "2027-02-01"}
+    solo = {"thread_id": "S1", "brand_name": "Maurten", "status": "Agreed", "creator_accepted": "Accepted",
+            "i_replied": True, "compensation_amount": 400, "last_message_date": "2026-11-30", "end_date": "2027-03-01"}
+    c = build_site([_hoka_thread(), other_thread, solo], None, tmp_path, today="2026-12-02")
+    p1 = (tmp_path / "index.html").read_text()
+    acc = p1[p1.index('id="deals"'):p1.index('Paid out <span')]
+    # Hoka's accepted deals (2 threads, 3 deals) sit together under one header with a total
+    assert acc.count('class="grp multi"') == 1 and "3 deals" in acc and "$2,400 total" in acc
+    hoka = acc[acc.index('class="grp multi"'):]
+    hoka = hoka[:hoka.index("</tbody>")]
+    assert "Summer Reel" in hoka and "Fall Stories" in hoka and "Holiday bundle" not in hoka
+    assert "Maurten" not in hoka and "Maurten" in acc
+    # the counter-offered Hoka deal is in discussion, not accepted
+    assert "Holiday bundle" in p1[p1.index('id="discussion"'):]
+    assert c["accepted"] == 3 and c["past"] == 1 and c["discussion"] == 1 and c["paid"] == 1
+
+
+def test_store_keeps_deals_and_logs_new_deal():
+    store = Store(state={})
+    base = {"is_partnership": True, "brand_name": "Hoka", "status": "Agreed", "creator_accepted": "Accepted",
+            "deliverables": [], "red_flags": []}
+    store.upsert("H1", {**base, "deals": [{"title": "A"}]}, {"score": 90}, {})
+    changes = store.upsert("H1", {**base, "deals": [{"title": "A"}, {"title": "B"}]}, {"score": 90}, {})
+    assert {"field": "deal_count", "from": 1, "to": 2} in changes
+    store.upsert("H1", {**base, "deals": []}, {"score": 90}, {})  # empty list never wipes known deals
+    assert len(store.partnerships["H1"]["deals"]) == 2

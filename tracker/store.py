@@ -101,6 +101,12 @@ class Store:
         for f in ("official_domain", "official_domain_source", "via_agency_or_platform", "agency_name",
                   "agency_domain", "location_source", "next_step", "summary", "red_flags", "acceptance_evidence"):
             rec[f] = extracted.get(f, rec.get(f))
+        new_deals = extracted.get("deals")
+        if new_deals:
+            old_n = len(rec.get("deals") or [])
+            if old is not None and old_n and len(new_deals) != old_n:
+                changes.append({"field": "deal_count", "from": old_n, "to": len(new_deals)})
+            rec["deals"] = new_deals
         old_score = (old or {}).get("verification", {}).get("score")
         if old is not None and old_score != verification.get("score"):
             changes.append({"field": "sender_score", "from": old_score, "to": verification.get("score")})
