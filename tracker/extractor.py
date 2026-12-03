@@ -140,8 +140,11 @@ class Extractor:
     def extract(self, thread_text: str, previous: dict | None, today: str, note: str | None = None) -> dict:
         prev = json.dumps(previous, indent=1, default=str) if previous else "(none, first time seeing this thread)"
         note_block = (
-            "NOTE FROM THE CREATOR ABOUT THIS BRAND (treat as true; use it to split and label the deals, "
-            "but take dates, amounts and deliverables from the emails):\n" + note + "\n\n"
+            "NOTE FROM THE CREATOR ABOUT THIS BRAND (treat as true). It describes the creator's whole "
+            "relationship with the brand, which may span several email threads. Use it to split and label "
+            "deals, but ONLY list deals that are actually discussed in THIS thread, and take dates, amounts "
+            "and deliverables from the emails. Never add placeholder deals for things this thread does not "
+            "mention.\n" + note + "\n\n"
         ) if note else ""
         user = (
             f"Today is {today}.\n\n{note_block}PREVIOUS RECORD:\n{prev}\n\n"
@@ -149,7 +152,7 @@ class Extractor:
         )
         resp = self.client.messages.create(
             model=self.model,
-            max_tokens=2000,
+            max_tokens=4000,
             system=SYSTEM,
             tools=[TOOL],
             tool_choice={"type": "tool", "name": TOOL["name"]},
@@ -159,6 +162,48 @@ class Extractor:
             if getattr(block, "type", None) == "tool_use":
                 return clean(dict(block.input))
         raise RuntimeError("Model returned no structured output")
+
+
+    def consolidate(self, record: dict, today: str, note: str | None = None) -> list[dict]:
+        """After a long thread was read in parts, merge duplicate deals (the same deal named
+        differently in different parts) into one entry per real deal."""
+        deals = record.get("deals") or []
+        if len(deals) < 2:
+            return deals
+        note_block = f"NOTE FROM THE CREATOR ABOUT THIS BRAND (treat as true):\n{note}\n\n" if note else ""
+        user = (
+            f"Today is {today}.\n\n{note_block}"
+            "These deals were extracted from ONE long email thread that was read in parts, so the same real "
+            "deal may appear several times under different titles. Merge duplicates into ONE entry per real "
+            "deal, oldest first, keeping the most complete and most recent details for each (amounts, "
+            "deliverables, dates, status, acceptance). Do not invent deals or details.\n\n"
+            f"THREAD SUMMARY:\n{record.get('summary') or ''}\n\n"
+            f"DEALS:\n{json.dumps(deals, indent=1, default=str)}"
+        )
+        resp = self.client.messages.create(
+            model=self.model,
+            max_tokens=4000,
+            system=SYSTEM,
+            tools=[DEALS_TOOL],
+            tool_choice={"type": "tool", "name": DEALS_TOOL["name"]},
+            messages=[{"role": "user", "content": user}],
+        )
+        for block in resp.content:
+            if getattr(block, "type", None) == "tool_use":
+                merged = clean(dict(block.input)).get("deals") or []
+                return [d for d in merged if isinstance(d, dict)] or deals
+        return deals
+
+
+DEALS_TOOL = {
+    "name": "record_deals",
+    "description": "Record the merged list of real deals, oldest first.",
+    "input_schema": {
+        "type": "object",
+        "properties": {"deals": TOOL["input_schema"]["properties"]["deals"]},
+        "required": ["deals"],
+    },
+}
 
 
 _DASHES = re.compile(r"\s*[–—]\s*|\s+--\s+")

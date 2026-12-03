@@ -134,6 +134,12 @@ table.deals tbody.multi tr.group-head > * { background: rgba(59, 63, 216, 0.07);
 table.deals tbody.multi tr.group-head .c-brand { background: rgba(236, 236, 255, 0.97); }
 table.deals tr.group-head td { color: var(--muted); font-size: 13px; }
 .g-info { color: var(--accent); font-weight: 600; }
+table.deals tr.group-head { cursor: pointer; }
+table.deals tr.group-head:hover > * { background: rgba(59, 63, 216, 0.12); }
+table.deals tr.group-head:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.chev { display: inline-block; width: 16px; margin-right: 4px; color: var(--accent); transition: transform 0.15s ease; }
+tbody.multi:not(.collapsed) .chev, tbody.multi.filter-open .chev { transform: rotate(90deg); }
+table.deals tbody.multi.collapsed:not(.filter-open) tr.child { display: none; }
 .g-sub { color: var(--muted); font-weight: 400; margin-left: 8px; }
 table.deals tbody.multi tr.child .c-brand { padding-left: 26px; font-weight: 500; }
 table.deals tbody.multi tr.child .c-brand a { color: var(--muted); }

@@ -104,10 +104,10 @@ needs_reply_unanswered_after_days: 21
 # once on the next sync. Match is on the brand name, ignoring case.
 brand_notes:
   Dr. Althea: >-
-    This conversation holds three separate deals with Dr. Althea, each with
-    its own pay and deliverables: two are completed (one posted around
-    September 30 and one posted around November 10) and a third is in
-    progress. List all three as separate deals, oldest first.
+    I have done three deals with Dr. Althea, all in the long email thread
+    with them: two are completed and were paid $1,000 each (one posted
+    around September 30, one posted around November 10), and a third is
+    in progress. Other Dr. Althea emails are only outreach.
 
 # Brands to keep off the Deals page. While a deal with one of these brands is
 # still "in discussion", it is shown on the Unanswered tab (Awaiting reply)

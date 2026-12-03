@@ -157,7 +157,12 @@ def run(cfg: dict, gmail, extractor, store: Store, dry_run: bool = False, check_
                     before = data if data is not None else previous
                     data = extractor.extract(chunk, before, now.date().isoformat(), note=note)
                     keep_earlier_deals(data, before)
+                if len(chunks) > 1 and data and len(data.get("deals") or []) > 1 and hasattr(extractor, "consolidate"):
+                    # parts can name the same deal differently; merge them into one entry per real deal
+                    stats["llm_calls"] += 1
+                    data["deals"] = extractor.consolidate(data, now.date().isoformat(), note=note)
             keep_earlier_deals(data, previous if prev and tid not in refresh else None)
+            drop_empty_deals(data)
             ensure_deals(data)
 
             enforce_acceptance(data)
@@ -239,6 +244,19 @@ def keep_earlier_deals(data: dict | None, before: dict | None) -> None:
     missing = [d for d in old if (d.get("title") or "").strip().lower() not in titles and d.get("title")]
     if missing:  # losing a real deal is worse than an occasional duplicate if the model renames one
         data["deals"] = missing + new
+
+
+def drop_empty_deals(data: dict | None) -> None:
+    """Remove deals with nothing in them (no pay, deliverables, dates or acceptance): they are
+    placeholders, not deals."""
+    if not data or not data.get("deals"):
+        return
+    def has_content(d):
+        return any(d.get(k) for k in ("compensation_amount", "compensation_text", "deliverables", "deliverable_items",
+                                       "start_date", "end_date", "draft_due_date", "post_due_date",
+                                       "acceptance_evidence", "accepted_date"))
+    kept = [d for d in data["deals"] if isinstance(d, dict) and has_content(d)]
+    data["deals"] = kept
 
 
 def ensure_deals(data: dict | None) -> None:

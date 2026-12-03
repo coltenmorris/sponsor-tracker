@@ -535,8 +535,8 @@ def test_repeat_deals_grouped_by_brand_on_page(tmp_path):
     p1 = (tmp_path / "index.html").read_text()
     acc = p1[p1.index('id="deals"'):p1.index('id="discussion"')]
     # Hoka's accepted deals (2 threads, 3 deals) sit together under one header with a total
-    assert acc.count('class="grp multi"') == 1 and "3 deals" in acc and "$2,400 total" in acc
-    hoka = acc[acc.index('class="grp multi"'):]
+    assert acc.count('class="grp multi collapsed"') == 1 and "3 deals" in acc and "$2,400 total" in acc
+    hoka = acc[acc.index('class="grp multi collapsed"'):]
     hoka = hoka[:hoka.index("</tbody>")]
     assert "Summer Reel" in hoka and "Fall Stories" in hoka and "Holiday bundle" not in hoka
     assert "Maurten" not in hoka and "Maurten" in acc
@@ -680,7 +680,7 @@ def test_long_thread_is_read_in_full_parts_in_order():
         def extract(self, text, previous, today, note=None):
             self.seen.append((text[:12], previous is not None))
             out = super().extract("Nike " + text, previous, today)
-            out["deals"] = (previous or {}).get("deals", []) + [{"title": f"part {len(self.seen)}"}]
+            out["deals"] = (previous or {}).get("deals", []) + [{"title": f"part {len(self.seen)}", "deliverables": ["1 Reel"]}]
             return out
 
     ex = Recorder()
@@ -745,7 +745,8 @@ def test_chunked_read_keeps_deals_when_a_part_returns_none():
         def extract(self, text, previous, today, note=None):
             self.n += 1
             out = super().extract("Nike " + text, previous, today)
-            out["deals"] = [{"title": "Sept Reel", "status": "Completed", "creator_accepted": "Accepted"}] if self.n == 1 else None
+            out["deals"] = ([{"title": "Sept Reel", "status": "Completed", "creator_accepted": "Accepted",
+                              "compensation_amount": 1000}] if self.n == 1 else None)
             return out
 
     store = Store(state={})
@@ -971,3 +972,72 @@ def test_industry_is_not_tracked_or_shown(tmp_path):
     assert "Industry" not in store.table_rows()[0]
     build_site(list(store.partnerships.values()), None, tmp_path, today="2026-12-02")
     assert "Industry" not in (tmp_path / "index.html").read_text() and "c-ind" not in (tmp_path / "index.html").read_text()
+
+
+def test_long_thread_duplicates_are_consolidated_and_placeholders_dropped():
+    from tracker.main import drop_empty_deals
+
+    filler = "Update on the shoot. " * 400
+    raws = [raw_msg(f"m{i}", "DA", ME if i % 2 else "mina@dralthea.com", f"Nike sponsorship part {i} " + filler,
+                    ts=1_700_000_000_000 + i) for i in range(30)]
+
+    class Renamer(FakeExtractor):
+        """Each part names the same deals differently, like the real model did."""
+        def __init__(self):
+            super().__init__(); self.n = 0; self.consolidated = None
+
+        def extract(self, text, previous, today, note=None):
+            self.n += 1
+            out = super().extract("Nike " + text, previous, today)
+            out["deals"] = [
+                {"title": f"Sept Reel (v{self.n})", "status": "Completed", "creator_accepted": "Accepted", "compensation_amount": 1000},
+                {"title": f"Nov Reel (v{self.n})", "status": "Completed", "creator_accepted": "Accepted", "compensation_amount": 1000},
+                {"title": f"New deal (v{self.n})", "status": "In progress", "creator_accepted": "Accepted", "deliverables": ["1 video"]},
+            ]
+            return out
+
+        def consolidate(self, record, today, note=None):
+            self.consolidated = len(record["deals"])
+            return [{"title": "Sept Reel", "status": "Completed", "creator_accepted": "Accepted", "compensation_amount": 1000},
+                    {"title": "Nov Reel", "status": "Completed", "creator_accepted": "Accepted", "compensation_amount": 1000},
+                    {"title": "New deal", "status": "In progress", "creator_accepted": "Accepted", "deliverables": ["1 video"]}]
+
+    ex, store = Renamer(), Store(state={})
+    run({**CFG, "max_llm_calls_per_run": 100}, FakeGmail({"DA": raws}), ex, store, check_dns=False)
+    assert ex.consolidated and ex.consolidated > 3  # duplicates piled up across parts before the merge
+    assert [d["title"] for d in store.partnerships["DA"]["deals"]] == ["Sept Reel", "Nov Reel", "New deal"]
+
+    d = {"is_partnership": True, "deals": [{"title": "Deal 2 (completed)"}, {"title": "Real", "compensation_amount": 500}]}
+    drop_empty_deals(d)
+    assert [x["title"] for x in d["deals"]] == ["Real"]
+
+
+def test_brand_groups_start_collapsed_with_summary(tmp_path):
+    from tracker.site import build_site
+
+    r = {"thread_id": "DA", "brand_name": "Dr. Althea", "i_replied": True, "last_message_date": "2026-12-02",
+         "deals": [
+             {"title": "Sept Reel", "status": "Completed", "creator_accepted": "Accepted", "compensation_amount": 1000},
+             {"title": "Nov Reel", "status": "Completed", "creator_accepted": "Accepted", "compensation_amount": 1000},
+             {"title": "Third deal", "status": "In progress", "creator_accepted": "Accepted", "end_date": "2027-01-31"},
+         ]}
+    build_site([r], None, tmp_path, today="2026-12-03")
+    p1 = (tmp_path / "index.html").read_text()
+    grp = p1[p1.index('<tbody class="grp multi collapsed">'):]
+    grp = grp[:grp.index("</tbody>")]
+    assert 'aria-expanded="false"' in grp and "3 deals · $2,000 total" in grp
+    assert "2 done · 1 in progress" in grp or "2 completed · 1 in progress" in grp
+    assert grp.count('class=child') == 3
+    assert "tbody.multi.collapsed:not(.filter-open) tr.child { display: none; }" in open("docs/style.css").read()
+
+
+def test_deals_do_not_borrow_terms_from_the_thread():
+    from tracker.site import deal_rows
+
+    rec = {"thread_id": "DA", "brand_name": "Dr. Althea", "compensation_amount": 1000, "accepted_date": "2026-09-17",
+           "status": "In progress", "location": "Seoul",
+           "deals": [{"title": "Sept Reel", "compensation_amount": 1000, "status": "Completed"},
+                     {"title": "Third deal", "status": "In progress"}]}
+    rows = deal_rows(rec)
+    assert rows[1].get("compensation_amount") is None and rows[1].get("accepted_date") is None
+    assert rows[1]["location"] == "Seoul" and rows[1]["brand_name"] == "Dr. Althea"  # brand details still shared
