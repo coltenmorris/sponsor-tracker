@@ -79,9 +79,10 @@ def run(cfg: dict, gmail, extractor, store: Store, dry_run: bool = False, check_
 
     listed = gmail.list_thread_ids(query, limit=limit) if backfill_since else gmail.list_thread_ids(query)
     carry = store.state.get("pending", [])  # errored or capped threads from last run
-    # Accepted deals saved before payment tracking existed get re-read once to fill it in.
+    # Deals saved before strict acceptance / payment tracking existed get re-read once.
     refresh = {tid for tid, r in store.partnerships.items()
-               if r.get("status") in ACCEPTED_STATUSES and "payment_status" not in r}
+               if (r.get("i_replied") or r.get("status") in ACCEPTED_STATUSES)
+               and ("creator_accepted" not in r or "payment_status" not in r)}
     thread_ids = list(dict.fromkeys(carry + sorted(refresh) + listed))
     pending: list[str] = []
     # threads already tracked first, so updates never get crowded out
@@ -112,6 +113,8 @@ def run(cfg: dict, gmail, extractor, store: Store, dry_run: bool = False, check_
             stats["llm_calls"] += 1
             previous = {k: v for k, v in (prev or {}).items() if k not in ("history", "verification")} or None
             data = extractor.extract(render_thread_for_llm(msgs, me), previous, now.date().isoformat())
+
+            enforce_acceptance(data)
 
             if not data.get("is_partnership"):
                 if prev:  # once tracked, keep tracking; just refresh
@@ -161,6 +164,17 @@ def run(cfg: dict, gmail, extractor, store: Store, dry_run: bool = False, check_
     store.state["last_run"] = now.replace(microsecond=0).isoformat()
     store.prune_ignored()
     return stats
+
+
+def enforce_acceptance(data: dict) -> None:
+    """A deal only counts as accepted when the creator really agreed to price AND deliverables."""
+    acc = data.get("creator_accepted")
+    if acc == "Declined":
+        data["status"] = "Declined"
+    elif data.get("status") in ACCEPTED_STATUSES and acc != "Accepted":
+        data["status"] = "Negotiating"
+    elif acc == "Accepted" and data.get("status") not in ACCEPTED_STATUSES | {"Declined"}:
+        data["status"] = "Agreed"
 
 
 def apply_label(gmail, tid: str, ver: dict, prefix: str) -> None:

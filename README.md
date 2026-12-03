@@ -22,10 +22,12 @@ Every sync also rebuilds a two-page deal board in `docs/`, served at **https://c
 
 | Page | What it shows |
 |---|---|
-| **Deals** (`index.html`) | Summary numbers, a **Paid out** table with a running total, and one table of **active and accepted deals** |
+| **Deals** (`index.html`) | Summary numbers; **Accepted** deals (you agreed to both the pay and the deliverables; hover the status to see your reply); **Paid out** with a running total; **In discussion** (you replied, but no final terms agreed) |
 | **Unanswered** (`unanswered.html`) | One table with filters: **Awaiting reply**, **Declined**, **Went quiet** |
 
 Click any column heading to sort. Every row is one line; hover a cell to see the full text, and click a brand to open the email thread. On phones, less important columns are hidden.
+
+**Accepted is strict.** A deal counts as accepted only when a message from your account explicitly agrees to both the compensation and the deliverables (or you proposed exact terms and the brand accepted them unchanged). Interest, questions, rate cards or a brand saying "we would love to work with you" do not count, and any later change to the terms you have not re-confirmed moves it back to In discussion.
 
 **Paid out** is filled in when a deal's own email thread confirms payment ("payment sent", an invoice marked paid, a PayPal or bank confirmation quoted in the thread). Payment notices that arrive in a separate email (for example a standalone PayPal receipt) are not linked to the deal.
 
