@@ -30,7 +30,7 @@ TYPE_SHORT = {
 }
 STATUS_TONE = {
     "Agreed": "good", "Contract sent": "good", "In progress": "good", "Completed": "good",
-    "Negotiating": "info", "Waiting on brand": "info", "Awaiting my reply": "warn", "New inquiry": "warn",
+    "Negotiating": "info", "Pending": "info", "Waiting on brand": "info", "Awaiting my reply": "warn", "New inquiry": "warn",
     "Declined": "mute", "Went quiet": "mute",
 }
 STATUS_LABEL = {"Awaiting my reply": "Needs reply", "New inquiry": "New", "Contract sent": "Contract sent"}
@@ -45,7 +45,7 @@ def norm_status(r: dict) -> str:
     s = r.get("status") or "Unknown"
     s = STATUS_ALIASES.get(s, s)
     # Whoever sent the newest email decides who the latest deal is waiting on.
-    latest = r.get("_deal_i", 0) == r.get("_deal_n", 1) - 1
+    latest = r.get("_deal_i", 0) == r.get("_deal_n", 1) - 1 and not r.get("fixed")
     if latest and s in UNANSWERED_STATUSES and r.get("last_from_me"):
         return "Waiting on brand"
     if latest and s == "Waiting on brand" and r.get("last_from_me") is False:
@@ -73,6 +73,8 @@ QUIET_AFTER_DAYS = 21
 def unanswered_counteroffer(r: dict, today: str, days: int = QUIET_AFTER_DAYS) -> bool:
     """You counter-offered, your counteroffer is still the newest email, and the brand has not
     replied for `days` days."""
+    if r.get("fixed"):
+        return False
     if r.get("creator_accepted") != "Counter-offered" or not r.get("last_from_me"):
         return False
     if r.get("_deal_i", 0) != r.get("_deal_n", 1) - 1:  # only the thread's latest deal
@@ -95,7 +97,7 @@ def _days_since_last(r: dict, today: str) -> int | None:
 
 def stale_needs_reply(r: dict, today: str, days: int = QUIET_AFTER_DAYS) -> bool:
     """The brand's email is the newest one and you have not answered it for `days` days."""
-    if r.get("last_from_me") is not False or r.get("_deal_i", 0) != r.get("_deal_n", 1) - 1:
+    if r.get("fixed") or r.get("last_from_me") is not False or r.get("_deal_i", 0) != r.get("_deal_n", 1) - 1:
         return False
     waited = _days_since_last(r, today)
     return waited is not None and waited >= days
@@ -152,6 +154,51 @@ def deal_rows(record: dict) -> list[dict]:
     return rows
 
 
+FIXED_STATUS = {"completed": ("Completed", "Accepted"), "in progress": ("In progress", "Accepted"),
+                "agreed": ("Agreed", "Accepted"), "pending": ("Pending", "Not yet"),
+                "in discussion": ("Pending", "Not yet"), "declined": ("Declined", "Declined")}
+
+
+def _name_matches(brand: str, name: str | None) -> bool:
+    words = re.findall(r"[a-z0-9]+", (brand or "").lower())
+    return bool(words) and bool(re.match(r"\W*" + r"\W*".join(map(re.escape, words)) + r"(?![a-z0-9])",
+                                         (name or "").lower()))
+
+
+def apply_fixed_deals(records: list[dict], fixed: dict | None) -> list[dict]:
+    """Replace a brand's deals with the exact ones set in config.yaml (fixed_deals). Only the
+    brand's main thread (most emails) is kept; its other threads are outreach and are dropped."""
+    if not fixed:
+        return records
+    out = list(records)
+    for brand, deals in fixed.items():
+        mine = [r for r in out if _name_matches(brand, r.get("brand_name"))]
+        if not mine or not deals:
+            continue
+        main = max(mine, key=lambda r: (r.get("message_count") or 0, r.get("last_message_date") or ""))
+        new = dict(main)
+        new_deals = []
+        for d in deals:
+            st, acc = FIXED_STATUS.get(str(d.get("status") or "").strip().lower(), ("Negotiating", "Not yet"))
+            pay = d.get("pay")
+            new_deals.append({
+                "title": d.get("title"),
+                "partnership_type": d.get("type") or "Paid sponsorship",
+                "deliverables": list(d.get("deliverables") or []),
+                "compensation_amount": float(pay) if pay is not None else None,
+                "compensation_currency": d.get("currency") or "USD",
+                "compensation_type": "Flat fee" if pay is not None else None,
+                "compensation_text": d.get("pay_note"),
+                "status": st, "creator_accepted": acc,
+                "start_date": str(d["posted"]) if d.get("posted") else None,
+                "deliverable_items": d.get("deliverable_items") or [],
+                "fixed": True,
+            })
+        new["deals"] = new_deals
+        out = [r for r in out if r not in mine] + [new]
+    return out
+
+
 def brand_key(r: dict) -> str:
     """Groups repeat deals from the same brand, even across separate email threads."""
     dom = (r.get("official_domain") or "").lower().strip()
@@ -164,6 +211,8 @@ def brand_key(r: dict) -> str:
 
 def deal_label(r: dict) -> str:
     title = (r.get("title") or "").strip()
+    if r.get("fixed") and title:
+        return title
     start = (r.get("start_date") or r.get("accepted_date") or "")[:7]
     when = ""
     if len(start) == 7:
@@ -387,8 +436,7 @@ def _brand_cell(r: dict, child: bool = False) -> str:
         return (f'<th scope="row" class="c-brand child" data-sort="{_e(name.lower())}" title="{_e(name + ": " + label)}">'
                 f'<a href="{_gmail(r)}" target="_blank" rel="noopener">{_e(label)}</a></th>')
     tag = ""
-    if r.get("_deal_n", 1) > 1:  # one of several deals in this thread; say which
-        tag = f' <span class="deal-tag">{_e(deal_label(r))}</span>'
+    if r.get("_deal_n", 1) > 1:  # one of several deals in this thread; name it on hover only
         tip = f"{name}: {deal_label(r)} | " + tip
     return (f'<th scope="row" class="c-brand" data-sort="{_e(name.lower())}" title="{_e(tip)}">'
             f'<a href="{_gmail(r)}" target="_blank" rel="noopener">{_e(name)}</a>{tag}</th>')
@@ -424,7 +472,11 @@ def _cell(r: dict, c: str, child: bool = False, today: str | None = None) -> str
     if c == "deliverables":
         d = r.get("deliverables") or [it.get("item") for it in (r.get("deliverable_items") or []) if isinstance(it, dict)]
         d = [x for x in d if x]
-        text = (d[0] + (f" +{len(d) - 1}" if len(d) > 1 else "")) if d else ""
+        joined = " + ".join(d)
+        if len(joined) <= 48:  # short lists read better spelled out: "UGC video + Instagram Reel"
+            text = joined
+        else:
+            text = (d[0] + (f" +{len(d) - 1}" if len(d) > 1 else "")) if d else ""
         return _td(text, sort=len(d), title=_deliverables_tip(r), cls="c-deliv")
     if c == "due":
         nb = next_by_kind(r, today or datetime.now(timezone.utc).date().isoformat())
@@ -463,33 +515,59 @@ CLS = {"brand": "c-brand", "type": "c-type", "status": "c-status", "pay": "c-pay
        "deliverables": "c-deliv", "dates": "c-dates", "due": "c-due", "score": "c-score num", "last": "c-last num"}
 
 
-def _group_head(rows: list[dict], cols: list[str]) -> str:
-    """Collapsible header row for a brand with more than one deal: name, deal count, a status
-    summary and total pay. Clicking it shows or hides the deals underneath."""
+def _group_head(rows: list[dict], cols: list[str], today: str | None = None) -> str:
+    """Collapsed row for a brand with more than one deal. It has the same columns as every other
+    row (totals and shared values); clicking it shows the deals underneath."""
     r0 = rows[0]
-    totals: dict[str, float] = {}
-    for x in rows:
-        amt = x.get("compensation_amount")
-        cur = (x.get("compensation_currency") or "USD").upper()
-        try:
-            if amt is not None and cur != "%":
-                totals[cur] = totals.get(cur, 0) + float(amt)
-        except (TypeError, ValueError):
-            pass
-    total = ", ".join(_money(t, c) for c, t in sorted(totals.items()))
-    statuses: dict[str, int] = {}
-    for x in rows:
-        st = STATUS_LABEL.get(norm_status(x), norm_status(x)).lower()
-        statuses[st] = statuses.get(st, 0) + 1
-    summary = " · ".join(f"{n} {st}" for st, n in sorted(statuses.items(), key=lambda kv: -kv[1]))
+    today = today or datetime.now(timezone.utc).date().isoformat()
     name = r0.get("brand_name") or "Unknown brand"
-    info = f"{len(rows)} deals" + (f" · {total} total" if total else "")
-    return (f'<tr class="group-head" tabindex="0" role="button" aria-expanded="false" '
-            f'title="Show or hide the {len(rows)} deals with {_e(name)}">'
-            f'<th scope="rowgroup" class="c-brand" data-sort="{_e(name.lower())}">'
-            f'<span class="chev" aria-hidden="true">▸</span>{_e(name)}</th>'
-            f'<td colspan="{len(cols) - 1}"><span class="g-info">{_e(info)}</span>'
-            f'{f" <span class=g-sub>{_e(summary)}</span>" if summary else ""}</td></tr>')
+    cells = []
+    for c in cols:
+        if c == "brand":
+            cells.append(f'<th scope="rowgroup" class="c-brand" data-sort="{_e(name.lower())}" title="{_e(name)}: '
+                         f'{len(rows)} deals">'
+                         f'<span class="chev" aria-hidden="true">▸</span>{_e(name)}</th>')
+        elif c == "type":
+            types = {TYPE_SHORT.get(norm_type(x), norm_type(x)) for x in rows}
+            cells.append(_td(types.pop() if len(types) == 1 else "Mixed", cls="c-type"))
+        elif c == "status":
+            sts = [norm_status(x) for x in rows]
+            if len(set(sts)) == 1:
+                cells.append(_cell(rows[0], "status"))
+            else:
+                counts: dict[str, int] = {}
+                for st in sts:
+                    counts[st] = counts.get(st, 0) + 1
+                tip = ", ".join(f"{n} {STATUS_LABEL.get(st, st).lower()}" for st, n in counts.items())
+                cells.append(_td(_pill("Mixed", "info", tip), sort="Mixed", raw=True, cls="c-status"))
+        elif c == "pay":
+            totals: dict[str, float] = {}
+            for x in rows:
+                amt, cur = x.get("compensation_amount"), (x.get("compensation_currency") or "USD").upper()
+                try:
+                    if amt is not None and cur != "%":
+                        totals[cur] = totals.get(cur, 0) + float(amt)
+                except (TypeError, ValueError):
+                    pass
+            label = ", ".join(_money(t, k) for k, t in sorted(totals.items())) or "Not stated"
+            cells.append(_td(label, sort=sum(totals.values()) if totals else -1, cls="c-pay num",
+                             title=f"Total for {len(rows)} deals"))
+        elif c == "deliverables":
+            cells.append(_td(f"{len(rows)} deals", sort=len(rows), cls="c-deliv",
+                             title="\n".join(f"{deal_label(x)}: {', '.join(x.get('deliverables') or [])}" for x in rows)))
+        elif c == "due":
+            nexts = [(nb[0], x) for x in rows for nb in [next_by_kind(x, today)] if nb]
+            if nexts:
+                (d, kind, _), x = min(nexts, key=lambda t: t[0][0])
+                cells.append(_td(_due_span(d, kind, deal_id(x)), sort=d, raw=True, cls="c-due"))
+            else:
+                cells.append(_cell(rows[0], "due", today=today))
+        elif c == "last":
+            cells.append(_cell(max(rows, key=lambda x: x.get("last_message_date") or ""), "last"))
+        else:
+            cells.append(_td(""))
+    return (f'<tr class="group-head" tabindex="0" aria-expanded="false" '
+            f'title="Click to show the {len(rows)} deals with {_e(name)}">' + "".join(cells) + "</tr>")
 
 
 def _table(rows: list[dict], cols: list[str], table_id: str, empty: str, row_attr=None,
@@ -506,7 +584,7 @@ def _table(rows: list[dict], cols: list[str], table_id: str, empty: str, row_att
     bodies = []
     for g in groups.values():
         multi = len(g) > 1
-        trs = [_group_head(g, cols)] if multi else []
+        trs = [_group_head(g, cols, today)] if multi else []
         for r in g:
             trs.append(f"<tr{row_attr(r) if row_attr else ''}{' class=child' if multi else ''}>"
                        + "".join(_cell(r, c, child=multi, today=today) for c in cols) + "</tr>")
@@ -896,12 +974,14 @@ def moved_to_unanswered(r: dict, brands: list[str] | None) -> bool:
 
 def build_site(records: list[dict], last_run: str | None, out_dir: Path, today: str | None = None,
                move_to_unanswered: list[str] | None = None, quiet_after_days: int = QUIET_AFTER_DAYS,
-               reply_after_days: int = QUIET_AFTER_DAYS) -> dict:
+               reply_after_days: int = QUIET_AFTER_DAYS, fixed_deals: dict | None = None) -> dict:
     """Write index.html and unanswered.html; return the counts."""
     groups = {k: [] for k in ("accepted", "past", "discussion", "unanswered", "declined", "quiet")}
+    records = apply_fixed_deals(records, fixed_deals)
     rows = [d for r in records for d in deal_rows(r)]
-    # newest email first; within one thread, the most recent deal first
-    rows.sort(key=lambda r: (r.get("last_message_date") or "", r.get("_deal_i", 0)), reverse=True)
+    # newest email first; within one thread, deals in order (Deal 1, Deal 2, ...)
+    rows.sort(key=lambda r: r.get("_deal_i", 0))
+    rows.sort(key=lambda r: r.get("last_message_date") or "", reverse=True)
     for r in rows:
         r["_section"] = classify(r, today, quiet_after_days, reply_after_days)
         if r["_section"] == "discussion" and moved_to_unanswered(r, move_to_unanswered):

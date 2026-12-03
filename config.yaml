@@ -104,10 +104,29 @@ needs_reply_unanswered_after_days: 21
 # once on the next sync. Match is on the brand name, ignoring case.
 brand_notes:
   Dr. Althea: >-
-    I have done three deals with Dr. Althea, all in the long email thread
-    with them: two are completed and were paid $1,000 each (one posted
-    around September 30, one posted around November 10), and a third is
-    in progress. Other Dr. Althea emails are only outreach.
+    I have three deals with Dr. Althea, all in the long email thread with
+    them, each a UGC video plus an Instagram Reel for $1,000: deal 1 and
+    deal 2 are completed, and deal 3 is pending (still being discussed).
+    Other Dr. Althea emails are only outreach.
+
+# Exact deals for a brand, when you know them. These replace whatever the
+# tracker reads from that brand's emails on the website.
+# status: Completed, In progress, Agreed (all count as accepted) or Pending
+# (still being discussed). Only the brand's main email thread is shown.
+fixed_deals:
+  Dr. Althea:
+    - title: Deal 1
+      deliverables: [UGC video, Instagram Reel]
+      pay: 1000
+      status: Completed
+    - title: Deal 2
+      deliverables: [UGC video, Instagram Reel]
+      pay: 1000
+      status: Completed
+    - title: Deal 3 (pending)
+      deliverables: [UGC video, Instagram Reel]
+      pay: 1000
+      status: Pending
 
 # Brands to keep off the Deals page. While a deal with one of these brands is
 # still "in discussion", it is shown on the Unanswered tab (Awaiting reply)
