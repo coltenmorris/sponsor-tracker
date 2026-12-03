@@ -5,13 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Privacy Policy · Partnership Tracker</title>
 <link rel="stylesheet" href="style.css">
+<script src="bg.js" defer></script>
 </head>
 <body>
+<canvas id="bg" aria-hidden="true"></canvas><div class="grain" aria-hidden="true"></div>
 <header class="site">
   <div class="wrap">
-    <a class="brand" href="./">Partnership Tracker</a>
+    <a class="brand" href="index.html">Partnership Tracker</a>
     <nav>
-      <a href="./">Home</a>
+      <a href="index.html">Deals</a>
       <a href="terms.html">Terms</a>
       <a href="https://github.com/coltenmorris/sponsor-tracker">GitHub</a>
     </nav>
@@ -47,7 +49,7 @@
   <h2>Sharing and third parties</h2>
   <ul>
     <li><strong>Anthropic (Claude API):</strong> the text of likely partnership threads is sent to Anthropic's API so Claude can extract deal details. Anthropic processes this data under its own <a href="https://www.anthropic.com/legal/privacy">privacy policy</a> and commercial terms, which do not permit using API data to train its models by default.</li>
-    <li><strong>GitHub:</strong> the app runs on GitHub Actions. The extracted tracker (brand, sender address, deal terms, status, and scam check results) is saved to the owner's GitHub repository. If that repository is public, this tracker information is publicly visible. Full email bodies are not stored in the repository.</li>
+    <li><strong>GitHub:</strong> the app runs on GitHub Actions. The extracted tracker (brand, sender address, deal terms, status, and scam check results) is saved to the owner's GitHub repository and shown on this website (GitHub Pages). If the repository is public, this tracker information is publicly visible, including on this website. Full email bodies are not stored in the repository.</li>
     <li><strong>Google Sheets:</strong> if enabled, the same tracker table is written to a spreadsheet owned by the account owner.</li>
   </ul>
   <p>The app does not sell data, does not use it for advertising, and does not share it with anyone other than the services listed above.</p>
@@ -77,7 +79,7 @@
 
 <footer>
   <div class="wrap">
-    <a href="./">Home</a>
+    <a href="index.html">Deals</a>
     <a href="terms.html">Terms of Service</a>
     <a href="https://github.com/coltenmorris/sponsor-tracker">GitHub</a>
   </div>

@@ -16,6 +16,21 @@ These are committed after every run that finds something new, so **anyone who ca
 
 Your Gmail access and API keys are stored as GitHub secrets, which are never visible to anyone, whatever the repo's visibility. Run logs show only counts.
 
+### Website (GitHub Pages)
+
+Every sync also rebuilds a two-page deal board in `docs/`, served at **https://coltenmorris.github.io/sponsor-tracker/** once Pages is on (Settings > Pages > Deploy from a branch > `main` / `/docs`):
+
+| Page | Sections |
+|---|---|
+| **Deals** (`index.html`) | **Active deals**: you've replied and the deal is being negotiated or underway. **Past accepted deals**: accepted deals that are completed or past their end date. |
+| **Unanswered & declined** (`unanswered.html`) | **Awaiting your reply**: offers you haven't responded to. **Declined**: turned down by either side. **Went quiet**: conversations that stalled after you replied. |
+
+"Replied" is detected from the thread itself (any message sent from your account), not guessed. The background is a slow animated gradient wave (`docs/bg.js`); it shows as a still image for visitors who have reduced motion turned on.
+
+### Historic sync
+
+To pull in older deals once, go to **Actions > Sync partnerships > Run workflow**, enter a date in **Historic sync** (e.g. `2026-06-15`), and click **Run workflow**. It searches Gmail from that date using the sponsorship keywords, reads up to 400 matching threads (change with **Max emails**), and anything beyond that is picked up by the following daily runs. Leave the fields blank for a normal sync.
+
 ### Changing who can see deals later
 
 - **Make the repo private** (Settings > Danger Zone > Change visibility) and add people under **Settings > Collaborators**. Nothing else changes; collaborators see everything.
