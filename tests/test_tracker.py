@@ -535,7 +535,7 @@ def test_repeat_deals_grouped_by_brand_on_page(tmp_path):
     p1 = (tmp_path / "index.html").read_text()
     acc = p1[p1.index('id="deals"'):p1.index('id="discussion"')]
     # Hoka's accepted deals (2 threads, 3 deals) sit together under one header with a total
-    assert acc.count('class="grp multi collapsed"') == 1 and "3 deals" in acc and "$2,400 total" in acc
+    assert acc.count('class="grp multi collapsed"') == 1 and ">3 deals<" in acc and ">$2,400<" in acc
     hoka = acc[acc.index('class="grp multi collapsed"'):]
     hoka = hoka[:hoka.index("</tbody>")]
     assert "Summer Reel" in hoka and "Fall Stories" in hoka and "Holiday bundle" not in hoka
@@ -1025,8 +1025,9 @@ def test_brand_groups_start_collapsed_with_summary(tmp_path):
     p1 = (tmp_path / "index.html").read_text()
     grp = p1[p1.index('<tbody class="grp multi collapsed">'):]
     grp = grp[:grp.index("</tbody>")]
-    assert 'aria-expanded="false"' in grp and "3 deals · $2,000 total" in grp
-    assert "2 done · 1 in progress" in grp or "2 completed · 1 in progress" in grp
+    head = grp[:grp.index("</tr>")]
+    assert 'aria-expanded="false"' in head and ">3 deals<" in head and ">$2,000<" in head
+    assert "2 completed" in head and "1 in progress" in head and ">Mixed<" in head  # same columns as a normal row
     assert grp.count('class=child') == 3
     assert "tbody.multi.collapsed:not(.filter-open) tr.child { display: none; }" in open("docs/style.css").read()
 
@@ -1041,3 +1042,32 @@ def test_deals_do_not_borrow_terms_from_the_thread():
     rows = deal_rows(rec)
     assert rows[1].get("compensation_amount") is None and rows[1].get("accepted_date") is None
     assert rows[1]["location"] == "Seoul" and rows[1]["brand_name"] == "Dr. Althea"  # brand details still shared
+
+
+def test_fixed_deals_for_dr_althea(tmp_path):
+    import yaml as _yaml
+    from tracker.site import build_site
+
+    fixed = _yaml.safe_load(open("config.yaml"))["fixed_deals"]
+    messy = {"thread_id": "LONG", "brand_name": "Dr. Althea", "message_count": 67, "i_replied": True,
+             "last_from_me": True, "last_message_date": "2026-12-02",
+             "deals": [{"title": f"dup {i}", "status": "Completed", "creator_accepted": "Accepted",
+                        "compensation_amount": 1000} for i in range(6)]}
+    outreach = {"thread_id": "OUT", "brand_name": "Dr. Althea", "message_count": 1, "i_replied": False,
+                "last_message_date": "2026-06-19", "status": "New inquiry"}
+    c = build_site([messy, outreach], None, tmp_path, today="2026-12-03", fixed_deals=fixed)
+    p1, p2 = (tmp_path / "index.html").read_text(), (tmp_path / "unanswered.html").read_text()
+    acc = p1[p1.index('id="deals"'):p1.index('id="discussion"')]
+    disc = p1[p1.index('id="discussion"'):]
+    # Accepted: one collapsed Dr. Althea row, Deal 1 and Deal 2 at $1,000 each, $2,000 total
+    assert acc.count('class="grp multi collapsed"') == 1 and ">2 deals<" in acc and ">$2,000<" in acc
+    assert ">Deal 1<" in acc and ">Deal 2<" in acc and "dup" not in p1
+    assert acc.count(">$1,000<") == 2 and ">UGC video + Instagram Reel<" in acc
+    # In discussion: Deal 3 as a plain Dr. Althea row, no extra tag, $1,000
+    at = disc.index(">Dr. Althea</a>")
+    row = disc[disc.rindex("<tr", 0, at):]
+    row = row[:row.index("</tr>")]
+    assert "deal-tag" not in row and ">$1,000<" in row and ">Pending<" in row
+    assert acc.index(">Deal 1<") < acc.index(">Deal 2<")  # in order
+    assert "Dr. Althea" not in p2  # outreach thread dropped
+    assert c["accepted"] + c["past"] == 2 and c["discussion"] == 1
