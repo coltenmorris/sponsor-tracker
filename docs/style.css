@@ -255,3 +255,8 @@ body > footer p { max-width: 760px; }
 @media (prefers-reduced-transparency: reduce) {
   .table-wrap, .stat, .doc { background: #fff; }
 }
+@media (max-width: 360px) {
+  table.deals th, table.deals td { padding: 0 6px; }
+  table.deals thead th { letter-spacing: 0; }
+  table.deals thead th:not([aria-sort]) button::after { display: none; }  /* keep only the active sort arrow */
+}
