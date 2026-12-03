@@ -649,3 +649,52 @@ def test_due_column_tooltip_and_coming_up(tmp_path):
     assert "Yope" not in coming  # only accepted deals are commitments
     assert 'data-date="2026-12-20" data-kind="Post"' in p1[p1.index('id="discussion"'):]
     assert p1.index('id="coming"') < p1.index('id="deals"')
+
+
+def test_long_thread_is_read_in_full_parts_in_order():
+    from tracker.emailparse import thread_chunks
+
+    filler = "Lorem ipsum update on the shoot. " * 120  # ~4k chars per email
+    raws = []
+    for i in range(40):
+        who = ME if i % 2 else "Mina <mina@drlathea.com>"
+        body = filler
+        if i == 3:
+            body = "Dr. Althea Sept campaign: 1 Reel for $1,000, posted Sept 30. " + filler
+        if i == 20:
+            body = "Dr. Althea Nov campaign: 1 Reel for $1,200, live Nov 10. " + filler
+        if i == 38:
+            body = "Dr. Althea long-term proposal: 3 pieces for $3,000. " + filler
+        raws.append(raw_msg(f"m{i}", "DA", who, body, ts=1_700_000_000_000 + i * 1000))
+    msgs = msgs_ = parse_thread({"messages": raws})
+    chunks = thread_chunks(msgs, ME)
+    assert len(chunks) >= 3 and all(len(c) <= 41000 for c in chunks)
+    joined = "".join(chunks)
+    assert all(t in joined for t in ("Sept campaign", "Nov campaign", "long-term proposal"))  # nothing dropped
+    assert chunks[0].startswith("[Part 1 of") and joined.index("Sept campaign") < joined.index("Nov campaign")
+    assert len(thread_chunks(msgs_[:3], ME)) == 1 and not thread_chunks(msgs_[:3], ME)[0].startswith("[Part")
+
+    class Recorder(FakeExtractor):
+        def __init__(self):
+            super().__init__(); self.seen = []
+
+        def extract(self, text, previous, today):
+            self.seen.append((text[:12], previous is not None))
+            out = super().extract("Nike " + text, previous, today)
+            out["deals"] = (previous or {}).get("deals", []) + [{"title": f"part {len(self.seen)}"}]
+            return out
+
+    ex = Recorder()
+    store = Store(state={})
+    run({**CFG, "max_llm_calls_per_run": 100}, FakeGmail({"DA": raws}), ex, store, check_dns=False)
+    assert len(ex.seen) == len(chunks)
+    assert ex.seen[0][1] is False and all(p for _, p in ex.seen[1:])  # each part builds on the last
+    assert [d["title"] for d in store.partnerships["DA"]["deals"]] == [f"part {i}" for i in range(1, len(chunks) + 1)]
+
+    # a plain new reply on a tracked thread is one call, not a full re-read
+    ex2 = Recorder()
+    raws.append(raw_msg("m40", "DA", "Mina <mina@drlathea.com>", "Thanks!", ts=1_700_000_100_000))
+    store.partnerships["DA"]["creator_accepted"] = "Accepted"
+    store.partnerships["DA"]["draft_due_date"] = None
+    run({**CFG, "max_llm_calls_per_run": 100}, FakeGmail({"DA": raws}), ex2, store, check_dns=False)
+    assert len(ex2.seen) == 1
