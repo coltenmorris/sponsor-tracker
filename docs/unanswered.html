@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Unanswered · Partnership Tracker</title>
-<link rel="stylesheet" href="style.css?v=756f1546">
+<link rel="stylesheet" href="style.css?v=290ff084">
 <script src="bg.js?v=4a62483e" defer></script>
 </head>
 <body>
@@ -271,17 +271,21 @@ TikTok video cross-posted to Instagram Reels (rate requested)
     else { el.classList.add('later'); return; }
     el.innerHTML = '<span class="due-k">' + k + '</span> ' + when;
   });
-  var shownCU = 0;
-  document.querySelectorAll('#coming tr.cu').forEach(function (tr) {
-    var n = days(tr.dataset.date), ok = n >= -14 && n <= 14;
-    tr.hidden = !ok; if (ok) shownCU++;
+  var WINDOW = 14;
+  function due(iso) { if (!iso) return false; var n = days(iso); return n >= -WINDOW && n <= WINDOW; }
+  var naBrands = 0;
+  document.querySelectorAll('#needs tbody.na-brand').forEach(function (b) {
+    var n = 0;
+    b.querySelectorAll('tr.na-item').forEach(function (tr) { var ok = due(tr.dataset.date); tr.hidden = !ok; if (ok) n++; });
+    b.hidden = n === 0;
+    if (n) { naBrands++; b.querySelector('.na-n').textContent = n + (n === 1 ? ' item' : ' items'); }
   });
-  var cuEmpty = document.querySelector('#coming .cu-empty');
-  if (cuEmpty) cuEmpty.hidden = shownCU > 0;
-  var cuCount = document.getElementById('cu-count'); if (cuCount) cuCount.textContent = shownCU;
+  var naEmpty = document.querySelector('#needs .na-empty-body'); if (naEmpty) naEmpty.hidden = naBrands > 0;
+  var naCount = document.getElementById('na-count'); if (naCount) naCount.textContent = naBrands;
 
   // Search box + section filter chips
-  var q = document.getElementById('q'), chips = document.querySelectorAll('.chip');
+  var q = document.getElementById('q'), chips = document.querySelectorAll('.chip[data-section]');
+  var actionOnly = false, actionChip = document.querySelector('.action-chip');
   var on = document.querySelector('.chip.on');
   var section = on ? on.dataset.section : null;
   function apply() {
@@ -296,7 +300,8 @@ TikTok video cross-posted to Instagram Reels (rate requested)
         Array.prototype.forEach.call(b.rows, function (r) {
           if (r.classList.contains('group-head')) return;
           var text = brand + ' ' + r.textContent.toLowerCase();
-          var ok = (!section || r.dataset.section === section) && (!term || text.indexOf(term) > -1);
+          var ok = (!section || r.dataset.section === section) && (!term || text.indexOf(term) > -1)
+          && (!actionOnly || due(r.dataset.next));
           r.hidden = !ok; if (ok) { inGroup++; shown++; }
         });
         if (head) head.hidden = inGroup === 0;
@@ -306,6 +311,11 @@ TikTok video cross-posted to Instagram Reels (rate requested)
     });
   }
   q.addEventListener('input', apply);
+  if (actionChip) actionChip.addEventListener('click', function () {
+    actionOnly = !actionOnly;
+    actionChip.classList.toggle('on', actionOnly); actionChip.setAttribute('aria-pressed', String(actionOnly));
+    apply();
+  });
   chips.forEach(function (c) {
     c.addEventListener('click', function () {
       chips.forEach(function (x) { x.classList.remove('on'); x.setAttribute('aria-pressed', 'false'); });

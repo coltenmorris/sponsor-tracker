@@ -451,17 +451,21 @@ SCRIPT = """
     else { el.classList.add('later'); return; }
     el.innerHTML = '<span class="due-k">' + k + '</span> ' + when;
   });
-  var shownCU = 0;
-  document.querySelectorAll('#coming tr.cu').forEach(function (tr) {
-    var n = days(tr.dataset.date), ok = n >= -14 && n <= 14;
-    tr.hidden = !ok; if (ok) shownCU++;
+  var WINDOW = 14;
+  function due(iso) { if (!iso) return false; var n = days(iso); return n >= -WINDOW && n <= WINDOW; }
+  var naBrands = 0;
+  document.querySelectorAll('#needs tbody.na-brand').forEach(function (b) {
+    var n = 0;
+    b.querySelectorAll('tr.na-item').forEach(function (tr) { var ok = due(tr.dataset.date); tr.hidden = !ok; if (ok) n++; });
+    b.hidden = n === 0;
+    if (n) { naBrands++; b.querySelector('.na-n').textContent = n + (n === 1 ? ' item' : ' items'); }
   });
-  var cuEmpty = document.querySelector('#coming .cu-empty');
-  if (cuEmpty) cuEmpty.hidden = shownCU > 0;
-  var cuCount = document.getElementById('cu-count'); if (cuCount) cuCount.textContent = shownCU;
+  var naEmpty = document.querySelector('#needs .na-empty-body'); if (naEmpty) naEmpty.hidden = naBrands > 0;
+  var naCount = document.getElementById('na-count'); if (naCount) naCount.textContent = naBrands;
 
   // Search box + section filter chips
-  var q = document.getElementById('q'), chips = document.querySelectorAll('.chip');
+  var q = document.getElementById('q'), chips = document.querySelectorAll('.chip[data-section]');
+  var actionOnly = false, actionChip = document.querySelector('.action-chip');
   var on = document.querySelector('.chip.on');
   var section = on ? on.dataset.section : null;
   function apply() {
@@ -476,7 +480,8 @@ SCRIPT = """
         Array.prototype.forEach.call(b.rows, function (r) {
           if (r.classList.contains('group-head')) return;
           var text = brand + ' ' + r.textContent.toLowerCase();
-          var ok = (!section || r.dataset.section === section) && (!term || text.indexOf(term) > -1);
+          var ok = (!section || r.dataset.section === section) && (!term || text.indexOf(term) > -1)
+          && (!actionOnly || due(r.dataset.next));
           r.hidden = !ok; if (ok) { inGroup++; shown++; }
         });
         if (head) head.hidden = inGroup === 0;
@@ -486,6 +491,11 @@ SCRIPT = """
     });
   }
   q.addEventListener('input', apply);
+  if (actionChip) actionChip.addEventListener('click', function () {
+    actionOnly = !actionOnly;
+    actionChip.classList.toggle('on', actionOnly); actionChip.setAttribute('aria-pressed', String(actionOnly));
+    apply();
+  });
   chips.forEach(function (c) {
     c.addEventListener('click', function () {
       chips.forEach(function (x) { x.classList.remove('on'); x.setAttribute('aria-pressed', 'false'); });
@@ -550,27 +560,39 @@ def _page(title: str, active: str, counts: dict, last_sync: str, content: str,
 """
 
 
-def _coming_up(accepted: list[dict], today: str) -> str:
-    """Every draft and posting deadline from accepted deals; the browser shows the ones from
-    14 days ago to 14 days ahead, so the list stays right between daily syncs."""
-    items = []
+def _needs_action(accepted: list[dict], today: str) -> str:
+    """Brands with deliverables due: each deliverable with Draft or Post and its date.
+    Built from accepted, unfinished deals. The browser keeps the ones that are late (up to
+    14 days) or due within 14 days, so it stays right between daily syncs."""
+    brands: dict[str, list] = {}
     for r in accepted:
         if norm_status(r) in ("Completed", "Declined"):
             continue
         for d, kind, what in deadlines(r):
-            items.append((d, kind, what, r))
-    items.sort(key=lambda x: (x[0], x[1] != "Draft"))
-    rows = "".join(
-        f'<tr class="cu" data-date="{_e(d)}">'
-        f'<td class="c-when">{_due_span(d, kind)}</td>'
-        f'<th scope="row" class="c-cubrand"><a href="{_gmail(r)}" target="_blank" rel="noopener">{_e(r.get("brand_name") or "Unknown brand")}</a></th>'
-        f'<td class="c-what" title="{_e(what)}">{_e(what)}</td></tr>'
-        for d, kind, what, r in items
-    )
-    empty = '<tr class="cu-empty"><td colspan="3">No drafts or posts due in the next two weeks.</td></tr>'
-    return (f'<h2>Coming up <span class="count" id="cu-count">{len(items)}</span></h2>'
-            '<p class="hint">Draft and posting deadlines for accepted deals, two weeks either side of today.</p>'
-            f'<div class="table-wrap"><table class="deals compact" id="coming"><tbody>{rows}{empty}</tbody></table></div>')
+            brands.setdefault(brand_key(r), []).append((d, kind, what, r))
+    bodies = []
+    for items in sorted(brands.values(), key=lambda v: min(x[0] for x in v)):
+        items.sort(key=lambda x: (x[0], x[1] != "Draft"))
+        r0 = items[0][3]
+        name = r0.get("brand_name") or "Unknown brand"
+        rows = "".join(
+            f'<tr class="na-item" data-date="{_e(d)}">'
+            f'<td class="c-kind"><span class="kind {kind.lower()}">{_e(kind)}</span></td>'
+            f'<td class="c-what" title="{_e(what)}">{_e(what)}</td>'
+            f'<td class="c-when num">{_due_span(d, kind)}</td></tr>'
+            for d, kind, what, _ in items
+        )
+        bodies.append(
+            f'<tbody class="na-brand"><tr class="na-head"><th scope="rowgroup" colspan="3">'
+            f'<a href="{_gmail(r0)}" target="_blank" rel="noopener">{_e(name)}</a>'
+            f'<span class="na-n"></span></th></tr>{rows}</tbody>')
+    empty = ('<tbody class="na-empty-body"><tr class="na-empty"><td colspan="3">'
+             'Nothing due in the next two weeks.</td></tr></tbody>')
+    return (f'<section class="needs-action"><h2>Needs action <span class="count" id="na-count">0</span></h2>'
+            '<p class="hint">Drafts and posts due for accepted deals: anything late, and everything due in the next 14 days.</p>'
+            '<div class="table-wrap"><table class="deals compact" id="needs">'
+            '<colgroup><col class="w-kind"><col class="w-what"><col class="w-when"></colgroup>'
+            f'{"".join(bodies)}{empty}</table></div></section>')
 
 
 def _stat(label: str, value: str, href: str | None = None) -> str:
@@ -627,14 +649,22 @@ def build_site(records: list[dict], last_run: str | None, out_dir: Path, today: 
              + _stat("Awaiting reply", str(n["unanswered"]), "unanswered.html")
              + "</div>")
     today = today or datetime.now(timezone.utc).date().isoformat()
-    page1 = (stats
-             + _coming_up(groups["accepted"], today)
+    def next_attr(r):
+        nd = next_deadline(r, today)
+        return f' data-next="{_e(nd[0])}"' if nd else ""
+
+    action_chip = ('<div class="chips"><button type="button" class="chip action-chip" aria-pressed="false">'
+                   'Needs action</button></div>')
+    page1 = (_needs_action(groups["accepted"], today)
+             + stats
+             + action_chip
              + f'<h2>Accepted <span class="count">{len(accepted)}</span></h2>'
              + '<p class="hint">You agreed to both the pay and the deliverables. Hover a status to see your reply.</p>'
-             + _table(accepted, MAIN_COLS, "deals", "No accepted deals yet.", today=today)
+             + _table(accepted, MAIN_COLS, "deals", "No accepted deals yet.", row_attr=next_attr, today=today)
              + f'<h2>In discussion <span class="count">{n["discussion"]}</span></h2>'
              + '<p class="hint">You have replied, but have not agreed to final terms yet.</p>'
-             + _table(groups["discussion"], DISCUSS_COLS, "discussion", "Nothing in discussion.", today=today))
+             + _table(groups["discussion"], DISCUSS_COLS, "discussion", "Nothing in discussion.",
+                      row_attr=next_attr, today=today))
 
     label = {"unanswered": "Awaiting reply", "declined": "Declined", "quiet": "Went quiet"}
     chips = "".join(
