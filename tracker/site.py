@@ -370,7 +370,7 @@ def _page(title: str, active: str, counts: dict, last_sync: str, content: str,
 <footer>
   <div class="wrap">
     <a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="https://github.com/coltenmorris/sponsor-tracker">GitHub</a>
-    <p>Tap a column name to sort. Hover a cell for full details. Sender: 0 to 100 confidence the sender belongs to the brand (NA means the brand's domain is unknown). Red dot means red flags.</p>
+    <p>Tap a column name to sort. Hover a cell for full details. A red dot next to a brand means the email showed signs of a possible scam; hover it to see why.</p>
   </div>
 </footer>
 {SCRIPT}
@@ -384,9 +384,9 @@ def _stat(label: str, value: str, href: str | None = None) -> str:
     return f'<a class="stat" href="{href}">{inner}</a>' if href else f'<div class="stat">{inner}</div>'
 
 
-MAIN_COLS = ["brand", "industry", "type", "status", "pay", "deliverables", "dates", "paid", "score", "last"]
-DISCUSS_COLS = ["brand", "industry", "type", "status", "pay", "deliverables", "score", "last"]
-INBOX_COLS = ["brand", "industry", "type", "pay", "deliverables", "score", "last"]
+MAIN_COLS = ["brand", "industry", "type", "status", "pay", "deliverables", "dates", "paid", "last"]
+DISCUSS_COLS = ["brand", "industry", "type", "status", "pay", "deliverables", "last"]
+INBOX_COLS = ["brand", "industry", "type", "pay", "deliverables", "last"]
 
 
 def build_site(records: list[dict], last_run: str | None, out_dir: Path, today: str | None = None) -> dict:

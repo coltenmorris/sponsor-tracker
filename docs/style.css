@@ -164,11 +164,11 @@ body > footer p { max-width: 760px; }
   table.deals .c-ind, table.deals .c-deliv, table.deals .c-dates, table.deals .c-type, table.deals .c-paid { display: none; }
   table.deals thead th { font-size: 11px; letter-spacing: 0.02em; }
   .c-brand { width: 32%; }
-  .c-brand { width: 30%; }
-  #deals .c-status { width: 32%; } #deals .c-pay { width: 20%; } #deals .c-score { width: 18%; }
+  .c-brand { width: 36%; }
+  #deals .c-status { width: 36%; } #deals .c-pay { width: 28%; }
   table.deals .pill { font-size: 11px; padding: 2px 7px; } #deals .c-last { display: none; }
-  #discussion .c-status { width: 32%; } #discussion .c-pay { width: 20%; } #discussion .c-score { width: 18%; } #discussion .c-last { display: none; }
-  #inbox .c-brand { width: 34%; } #inbox .c-pay { width: 26%; } #inbox .c-score { width: 18%; } #inbox .c-last { width: 22%; }
+  #discussion .c-status { width: 36%; } #discussion .c-pay { width: 28%; } #discussion .c-last { display: none; }
+  #inbox .c-brand { width: 42%; } #inbox .c-pay { width: 32%; } #inbox .c-last { width: 26%; }
   #paid .c-brand { width: 40%; }
   table.deals th, table.deals td { padding: 0 8px; }
   .table-wrap { max-height: none; }
