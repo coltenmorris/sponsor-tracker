@@ -33,6 +33,10 @@ STATUS_TONE = {
     "Declined": "mute", "Went quiet": "mute",
 }
 STATUS_LABEL = {"Awaiting my reply": "Needs reply", "New inquiry": "New", "Contract sent": "Contract sent"}
+# Phone-width labels
+STATUS_SHORT = {"In progress": "Active", "Awaiting my reply": "Reply", "Waiting on brand": "Waiting",
+                "Negotiating": "Talks", "Contract sent": "Contract", "Completed": "Done", "New inquiry": "New",
+                "Went quiet": "Quiet"}
 SCORE_TONE = {"Verified": "good", "Likely legit": "good", "Unverified": "warn", "Suspicious": "bad", "Likely scam": "bad"}
 
 
@@ -169,6 +173,75 @@ def _dates_short(r: dict) -> tuple[str, str]:
     return "", ""
 
 
+def _iso(v) -> str:
+    v = (v or "")[:10]
+    try:
+        datetime.strptime(v, "%Y-%m-%d")
+        return v
+    except ValueError:
+        return ""
+
+
+def deadlines(r: dict) -> list[tuple[str, str, str]]:
+    """[(YYYY-MM-DD, "Draft" | "Post", deliverable)] for a deal, earliest first."""
+    out = []
+    for it in r.get("deliverable_items") or []:
+        if not isinstance(it, dict):
+            continue
+        name = it.get("item") or "Deliverable"
+        for kind, key in (("Draft", "draft_due"), ("Post", "post_due")):
+            d = _iso(it.get(key))
+            if d:
+                out.append((d, kind, name))
+    if not out:  # deal-level dates when the deliverables have none
+        what = (r.get("deliverables") or ["Deliverables"])[0]
+        for kind, key in (("Draft", "draft_due_date"), ("Post", "post_due_date")):
+            d = _iso(r.get(key))
+            if d:
+                out.append((d, kind, what))
+    return sorted(set(out))
+
+
+def next_deadline(r: dict, today: str) -> tuple[str, str, str] | None:
+    """Next deadline that is not long past. Recently missed ones (last 14 days) still count, so
+    they can be flagged as overdue; completed or declined deals have none."""
+    if norm_status(r) in ("Completed", "Declined"):
+        return None
+    try:
+        cutoff = (datetime.strptime(today, "%Y-%m-%d").toordinal() - 14)
+    except ValueError:
+        cutoff = 0
+    for d, kind, what in deadlines(r):
+        if datetime.strptime(d, "%Y-%m-%d").toordinal() >= cutoff:
+            return d, kind, what
+    return None
+
+
+def _deliverables_tip(r: dict) -> str:
+    items = [it for it in (r.get("deliverable_items") or []) if isinstance(it, dict)]
+    if not items:
+        return "\n".join(r.get("deliverables") or [])
+    lines = []
+    for it in items:
+        bits = []
+        if _iso(it.get("draft_due")):
+            bits.append("draft " + _date(it["draft_due"]))
+        if _iso(it.get("post_due")):
+            bits.append("post by " + _date(it["post_due"]))
+        if it.get("keep_live"):
+            bits.append("keep live " + str(it["keep_live"]))
+        if it.get("notes"):
+            bits.append(str(it["notes"]))
+        lines.append(f"• {it.get('item') or 'Deliverable'}" + (": " + ", ".join(bits) if bits else ""))
+    return "\n".join(lines)
+
+
+def _due_span(d: str, kind: str) -> str:
+    short = _date(d).rsplit(",", 1)[0]
+    return (f'<span class="due" data-date="{_e(d)}" data-kind="{_e(kind)}">'
+            f'<span class="due-k">{_e(kind)}</span> {_e(short)}</span>')
+
+
 def _gmail(r: dict) -> str:
     return f"https://mail.google.com/mail/#all/{_e(r.get('thread_id'))}"
 
@@ -213,7 +286,7 @@ def _brand_cell(r: dict, child: bool = False) -> str:
             f'<a href="{_gmail(r)}" target="_blank" rel="noopener">{_e(name)}</a>{tag}</th>')
 
 
-def _cell(r: dict, c: str, child: bool = False) -> str:
+def _cell(r: dict, c: str, child: bool = False, today: str | None = None) -> str:
     if c == "brand":
         return _brand_cell(r, child)
     if c == "industry":
@@ -229,7 +302,11 @@ def _cell(r: dict, c: str, child: bool = False) -> str:
             tip = f'{st}. You agreed{" on " + _date(r.get("accepted_date")) if r.get("accepted_date") else ""}: "{r["acceptance_evidence"]}"'
         elif r.get("creator_accepted") == "Counter-offered":
             tip = f"{st}. You counter-offered; the brand has not accepted your terms yet."
-        return _td(_pill(STATUS_LABEL.get(st, st), STATUS_TONE.get(st, "info"), tip), sort=st, raw=True, cls="c-status")
+        full = STATUS_LABEL.get(st, st)
+        short = STATUS_SHORT.get(st, full)
+        label = f'<span class="full">{_e(full)}</span><span class="short">{_e(short)}</span>'
+        pill = f'<span class="pill {STATUS_TONE.get(st, "info")}" title="{_e(tip)}">{label}</span>'
+        return _td(pill, sort=st, raw=True, cls="c-status")
     if c == "pay":
         label, key = pay_short(r)
         short = {"Commission": "% only", "Fee + commission": "Fee + %", "Not stated": "n/a", "Fee TBD": "TBD"}.get(label)
@@ -238,9 +315,17 @@ def _cell(r: dict, c: str, child: bool = False) -> str:
             body = f'<span class="full">{_e(label)}</span><span class="short">{_e(label.split()[0])}</span>'
         return _td(body, sort=key, title=r.get("compensation_text") or label, raw=True, cls="c-pay num")
     if c == "deliverables":
-        d = r.get("deliverables") or []
+        d = r.get("deliverables") or [it.get("item") for it in (r.get("deliverable_items") or []) if isinstance(it, dict)]
+        d = [x for x in d if x]
         text = (d[0] + (f" +{len(d) - 1}" if len(d) > 1 else "")) if d else ""
-        return _td(text, sort=len(d), title="\n".join(d), cls="c-deliv")
+        return _td(text, sort=len(d), title=_deliverables_tip(r), cls="c-deliv")
+    if c == "due":
+        nd = next_deadline(r, today or datetime.now(timezone.utc).date().isoformat())
+        if not nd:
+            return _td("", sort="9999", cls="c-due", title=r.get("deadlines_text"))
+        d, kind, what = nd
+        tip = f"Next: {kind} due {_date(d)} for {what}\n" + _deliverables_tip(r)
+        return _td(_due_span(d, kind), sort=d, raw=True, title=tip, cls="c-due")
     if c == "dates":
         full, key = _dates_short(r)
         start = _date(key) if key else ""
@@ -259,13 +344,13 @@ def _cell(r: dict, c: str, child: bool = False) -> str:
 
 HEAD = {
     "brand": "Brand", "industry": "Industry", "type": "Type", "status": "Status", "pay": "Pay",
-    "deliverables": "Deliverables", "dates": "Starts",
+    "deliverables": "Deliverables", "dates": "Starts", "due": "Next due",
     "score": '<span class="full">Sender</span><span class="short">Score</span>',
     "last": '<span class="full">Last email</span><span class="short">Date</span>',
 }
 NUMERIC = {"pay", "score"}
 CLS = {"brand": "c-brand", "industry": "c-ind", "type": "c-type", "status": "c-status", "pay": "c-pay num",
-       "deliverables": "c-deliv", "dates": "c-dates", "score": "c-score num", "last": "c-last num"}
+       "deliverables": "c-deliv", "dates": "c-dates", "due": "c-due", "score": "c-score num", "last": "c-last num"}
 
 
 def _group_head(rows: list[dict], cols: list[str]) -> str:
@@ -296,7 +381,8 @@ def _group_head(rows: list[dict], cols: list[str]) -> str:
             f'{f" <span class=g-sub>{_e(sub)}</span>" if sub else ""}</td></tr>')
 
 
-def _table(rows: list[dict], cols: list[str], table_id: str, empty: str, row_attr=None) -> str:
+def _table(rows: list[dict], cols: list[str], table_id: str, empty: str, row_attr=None,
+           today: str | None = None) -> str:
     """Rows are grouped by brand: one <tbody> per brand, so sorting keeps a brand's deals together."""
     head = "".join(
         f'<th scope="col" class="{CLS[c]}" data-type="{"num" if c in NUMERIC else "text"}"'
@@ -312,7 +398,7 @@ def _table(rows: list[dict], cols: list[str], table_id: str, empty: str, row_att
         trs = [_group_head(g, cols)] if multi else []
         for r in g:
             trs.append(f"<tr{row_attr(r) if row_attr else ''}{' class=child' if multi else ''}>"
-                       + "".join(_cell(r, c, child=multi) for c in cols) + "</tr>")
+                       + "".join(_cell(r, c, child=multi, today=today) for c in cols) + "</tr>")
         bodies.append(f'<tbody class="grp{" multi" if multi else ""}">' + "".join(trs) + "</tbody>")
     empty_body = (f'<tbody class="empty-body"><tr class="empty-row"{" hidden" if rows else ""}>'
                   f'<td colspan="{len(cols)}">{_e(empty)}</td></tr></tbody>')
@@ -363,6 +449,27 @@ SCRIPT = """
       });
     });
   });
+  // Deadlines: label and colour by days from today (in the viewer's time zone)
+  var now = new Date(); now.setHours(0, 0, 0, 0);
+  function days(iso) { var p = iso.split('-'); return Math.round((new Date(+p[0], p[1] - 1, +p[2]) - now) / 864e5); }
+  document.querySelectorAll('.due').forEach(function (el) {
+    var n = days(el.dataset.date), k = el.dataset.kind, when;
+    if (n < 0) { el.classList.add('over'); when = (-n) + 'd late'; }
+    else if (n === 0) { el.classList.add('soon'); when = 'today'; }
+    else if (n === 1) { el.classList.add('soon'); when = 'tomorrow'; }
+    else if (n <= 7) { el.classList.add('soon'); when = 'in ' + n + ' days'; }
+    else { el.classList.add('later'); return; }
+    el.innerHTML = '<span class="due-k">' + k + '</span> ' + when;
+  });
+  var shownCU = 0;
+  document.querySelectorAll('#coming tr.cu').forEach(function (tr) {
+    var n = days(tr.dataset.date), ok = n >= -14 && n <= 14;
+    tr.hidden = !ok; if (ok) shownCU++;
+  });
+  var cuEmpty = document.querySelector('#coming .cu-empty');
+  if (cuEmpty) cuEmpty.hidden = shownCU > 0;
+  var cuCount = document.getElementById('cu-count'); if (cuCount) cuCount.textContent = shownCU;
+
   // Search box + section filter chips
   var q = document.getElementById('q'), chips = document.querySelectorAll('.chip');
   var on = document.querySelector('.chip.on');
@@ -453,13 +560,36 @@ def _page(title: str, active: str, counts: dict, last_sync: str, content: str,
 """
 
 
+def _coming_up(accepted: list[dict], today: str) -> str:
+    """Every draft and posting deadline from accepted deals; the browser shows the ones from
+    14 days ago to 14 days ahead, so the list stays right between daily syncs."""
+    items = []
+    for r in accepted:
+        if norm_status(r) in ("Completed", "Declined"):
+            continue
+        for d, kind, what in deadlines(r):
+            items.append((d, kind, what, r))
+    items.sort(key=lambda x: (x[0], x[1] != "Draft"))
+    rows = "".join(
+        f'<tr class="cu" data-date="{_e(d)}">'
+        f'<td class="c-when">{_due_span(d, kind)}</td>'
+        f'<th scope="row" class="c-cubrand"><a href="{_gmail(r)}" target="_blank" rel="noopener">{_e(r.get("brand_name") or "Unknown brand")}</a></th>'
+        f'<td class="c-what" title="{_e(what)}">{_e(what)}</td></tr>'
+        for d, kind, what, r in items
+    )
+    empty = '<tr class="cu-empty"><td colspan="3">No drafts or posts due in the next two weeks.</td></tr>'
+    return (f'<h2>Coming up <span class="count" id="cu-count">{len(items)}</span></h2>'
+            '<p class="hint">Draft and posting deadlines for accepted deals, two weeks either side of today.</p>'
+            f'<div class="table-wrap"><table class="deals compact" id="coming"><tbody>{rows}{empty}</tbody></table></div>')
+
+
 def _stat(label: str, value: str, href: str | None = None) -> str:
     inner = f'<span class="stat-v">{_e(value)}</span><span class="stat-l">{_e(label)}</span>'
     return f'<a class="stat" href="{href}">{inner}</a>' if href else f'<div class="stat">{inner}</div>'
 
 
-MAIN_COLS = ["brand", "industry", "type", "status", "pay", "deliverables", "dates", "last"]
-DISCUSS_COLS = ["brand", "industry", "type", "status", "pay", "deliverables", "last"]
+MAIN_COLS = ["brand", "industry", "type", "status", "pay", "deliverables", "due", "last"]
+DISCUSS_COLS = ["brand", "industry", "type", "status", "pay", "deliverables", "due", "last"]
 INBOX_COLS = ["brand", "industry", "type", "pay", "deliverables", "last"]
 
 
@@ -506,13 +636,15 @@ def build_site(records: list[dict], last_run: str | None, out_dir: Path, today: 
              + _stat("Accepted", str(len(accepted))) + _stat("In discussion", str(n["discussion"]))
              + _stat("Awaiting reply", str(n["unanswered"]), "unanswered.html")
              + "</div>")
+    today = today or datetime.now(timezone.utc).date().isoformat()
     page1 = (stats
+             + _coming_up(groups["accepted"], today)
              + f'<h2>Accepted <span class="count">{len(accepted)}</span></h2>'
              + '<p class="hint">You agreed to both the pay and the deliverables. Hover a status to see your reply.</p>'
-             + _table(accepted, MAIN_COLS, "deals", "No accepted deals yet.")
+             + _table(accepted, MAIN_COLS, "deals", "No accepted deals yet.", today=today)
              + f'<h2>In discussion <span class="count">{n["discussion"]}</span></h2>'
              + '<p class="hint">You have replied, but have not agreed to final terms yet.</p>'
-             + _table(groups["discussion"], DISCUSS_COLS, "discussion", "Nothing in discussion."))
+             + _table(groups["discussion"], DISCUSS_COLS, "discussion", "Nothing in discussion.", today=today))
 
     label = {"unanswered": "Awaiting reply", "declined": "Declined", "quiet": "Went quiet"}
     chips = "".join(

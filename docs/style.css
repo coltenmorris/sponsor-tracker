@@ -140,6 +140,21 @@ table.deals tbody.multi tr.child .c-brand a { color: var(--muted); }
 table.deals tbody.multi tr.child .c-brand::before { content: ""; position: absolute; left: 14px; top: 0; bottom: 50%; width: 7px; border-left: 1.5px solid rgba(59, 63, 216, 0.35); border-bottom: 1.5px solid rgba(59, 63, 216, 0.35); border-bottom-left-radius: 4px; }
 table.deals tbody.grp + tbody.multi tr:first-child > *, table.deals tbody.multi + tbody.grp tr:first-child > * { border-top: 1px solid rgba(59, 63, 216, 0.18); }
 .deal-tag { font-size: 11.5px; font-weight: 500; color: var(--muted); background: rgba(59, 63, 216, 0.08); padding: 1px 7px; border-radius: 999px; margin-left: 4px; }
+/* Deadlines */
+.c-due { width: 132px; }
+.due { display: inline-block; font-size: 12.5px; font-weight: 600; padding: 2px 9px; border-radius: 999px; background: #eef0f8; color: var(--muted); white-space: nowrap; }
+.due-k { font-weight: 500; opacity: 0.8; }
+.due.soon { background: #fff0cc; color: #7a580a; }
+.due.over { background: #fde0dc; color: #a3271b; }
+.due.later { background: #e2e6ff; color: #2f34b5; }
+#coming { min-width: 0; table-layout: auto; }
+#coming .c-when { width: 170px; }
+#coming .c-cubrand { width: 210px; font-weight: 600; position: static; background: transparent; }
+#coming .c-cubrand a { color: var(--ink); text-decoration: none; }
+#coming .c-cubrand a:hover { color: var(--accent); text-decoration: underline; }
+#coming .c-what { color: var(--muted); max-width: 0; width: auto; }
+#coming .cu-empty td { color: var(--muted); text-align: center; }
+#coming tr[hidden] { display: none; }
 .hint { margin: -6px 0 12px; font-size: 13px; color: var(--on-bg-muted); }
 .empty-row td { text-align: center; color: var(--muted); }
 .panel.note {
@@ -175,10 +190,14 @@ body > footer p { max-width: 760px; }
   table.deals .c-ind, table.deals .c-deliv, table.deals .c-dates, table.deals .c-type { display: none; }
   table.deals thead th { font-size: 11px; letter-spacing: 0.02em; }
   .c-brand { width: 32%; }
-  .c-brand { width: 36%; }
-  #deals .c-status { width: 36%; } #deals .c-pay { width: 28%; }
+  .c-brand { width: 32%; }
+  #deals .c-status { width: 24%; } #deals .c-pay { width: 20%; } #deals .c-due { width: 24%; }
+  #discussion .c-due { width: 24%; }
+  .due { font-size: 11px; padding: 2px 6px; } .due .due-k { display: none; }
+  #coming .due .due-k { display: inline; }
+  #coming .c-when { width: 40%; } #coming .c-cubrand { width: 60%; } #coming .c-what { display: none; }
   table.deals .pill { font-size: 11px; padding: 2px 7px; } #deals .c-last { display: none; }
-  #discussion .c-status { width: 36%; } #discussion .c-pay { width: 28%; } #discussion .c-last { display: none; }
+  #discussion .c-status { width: 24%; } #discussion .c-pay { width: 20%; } #discussion .c-last { display: none; }
   #inbox .c-brand { width: 42%; } #inbox .c-pay { width: 32%; } #inbox .c-last { width: 26%; }
   table.deals th, table.deals td { padding: 0 8px; }
   .table-wrap { max-height: none; }
