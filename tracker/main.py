@@ -20,6 +20,9 @@ from .extractor import Extractor
 from .store import Store
 
 ACCEPTED_STATUSES = {"Agreed", "Contract sent", "In progress", "Completed"}
+# Bump whenever extraction improves in a way that should be applied to existing deals.
+# Threads you've replied in (and accepted deals) read with an older version are re-read in full once.
+EXTRACT_VERSION = 4
 from .verify import verify_sender
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -79,10 +82,9 @@ def run(cfg: dict, gmail, extractor, store: Store, dry_run: bool = False, check_
 
     listed = gmail.list_thread_ids(query, limit=limit) if backfill_since else gmail.list_thread_ids(query)
     carry = store.state.get("pending", [])  # errored or capped threads from last run
-    # Deals saved before strict acceptance / multi-deal / deadline tracking existed get re-read once.
     refresh = {tid for tid, r in store.partnerships.items()
                if (r.get("i_replied") or r.get("status") in ACCEPTED_STATUSES)
-               and ("creator_accepted" not in r or "deals" not in r or "draft_due_date" not in r)}
+               and r.get("extract_version", 0) < EXTRACT_VERSION}
     thread_ids = list(dict.fromkeys(carry + sorted(refresh) + listed))
     pending: list[str] = []
     # threads already tracked first, so updates never get crowded out
@@ -160,6 +162,7 @@ def run(cfg: dict, gmail, extractor, store: Store, dry_run: bool = False, check_
                 "message_count": len(msgs),
                 "last_from_me": last.from_email == me,
                 "i_replied": any(m.from_email == me for m in msgs),
+                "extract_version": EXTRACT_VERSION,
             }
             changes = store.upsert(tid, data, ver, meta)
             stats["updated" if prev else "new"] += 1
