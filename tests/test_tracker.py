@@ -406,36 +406,28 @@ def test_page_one_has_active_and_past_accepted(tmp_path):
     assert 'id="bg"' in p1 and "bg.js" in p2
 
 
-def test_paid_out_table_and_refresh_of_accepted_deals(tmp_path):
+def test_no_paid_out_section_and_label_cleanup(tmp_path):
     from tracker.site import build_site
 
     recs = [
-        {"thread_id": "P1", "brand_name": "Hoka", "status": "Completed", "i_replied": True, "payment_status": "Paid",
-         "compensation_amount": 1200, "compensation_currency": "USD", "paid_date": "2026-10-03",
-         "last_message_date": "2026-10-03"},
-        {"thread_id": "P2", "brand_name": "Maurten", "status": "Agreed", "i_replied": True, "payment_status": "Paid",
-         "paid_amount": 400, "paid_currency": "USD", "paid_date": "2026-11-01", "last_message_date": "2026-11-01"},
-        {"thread_id": "P3", "brand_name": "Whoop", "status": "Agreed", "i_replied": True,
-         "payment_status": "Invoice sent", "compensation_amount": 900, "last_message_date": "2026-11-20"},
+        {"thread_id": "P1", "brand_name": "Hoka", "status": "Completed", "creator_accepted": "Accepted",
+         "i_replied": True, "payment_status": "Paid", "last_message_date": "2026-10-03"},
         {"thread_id": "P4", "brand_name": "Odd", "status": "Expired", "i_replied": True,
          "partnership_type": "Gifted / product seeding", "last_message_date": "2026-08-20"},
     ]
     c = build_site(recs, None, tmp_path, today="2026-12-02")
     p1 = (tmp_path / "index.html").read_text()
-    paid = p1[p1.index('id="paid"'):p1.index('id="discussion"')]
-    assert "Hoka" in paid and "Maurten" in paid and "Whoop" not in paid and "$1,600" in paid
-    assert c["paid"] == 2 and c["quiet"] == 1  # "Expired" is treated as went quiet
-    assert "Gifting" in (tmp_path / "unanswered.html").read_text() and "Gifted" not in (tmp_path / "unanswered.html").read_text().split("<tbody class=\"grp")[1].split("title=")[0]
+    assert "Paid out" not in p1 and 'id="paid"' not in p1 and ">Paid<" not in p1
+    assert c["quiet"] == 1  # "Expired" is treated as went quiet
+    p2 = (tmp_path / "unanswered.html").read_text()
+    assert "Gifting" in p2 and "Gifted" not in p2.split('<tbody class="grp')[1].split("title=")[0]
 
-    # an accepted deal without payment info is re-read even with no new email
+    # an accepted deal without the strict acceptance check is re-read even with no new email
     t1 = [raw_msg("m1", "T1", "jen@nike.com", "Nike sponsored Reel, $800")]
     store = Store(state={"partnerships": {"T1": {"thread_id": "T1", "status": "Agreed", "last_message_id": "m1"}}})
     ex = FakeExtractor()
     run(CFG, FakeGmail({"T1": t1}), ex, store, check_dns=False)
     assert ex.calls == 1
-    run(CFG, FakeGmail({"T1": t1}), ex, store, check_dns=False)  # FakeExtractor sets no payment_status
-    assert ex.calls == 2 or "payment_status" in store.partnerships["T1"]
-
 
 def test_extractor_clean_normalises_labels():
     from tracker.extractor import clean
@@ -486,7 +478,7 @@ def test_page_one_splits_accepted_from_discussion(tmp_path):
     ]
     c = build_site(recs, None, tmp_path, today="2026-12-02")
     p1 = (tmp_path / "index.html").read_text()
-    acc = p1[p1.index('id="deals"'):p1.index('id="paid"') if 'id="paid"' in p1 else p1.index("Paid out <span")]
+    acc = p1[p1.index('id="deals"'):p1.index('id="discussion"')]
     disc = p1[p1.index('id="discussion"'):]
     assert "AXIS-Y" in acc and "Dimple Color" not in acc and "Starface" not in acc
     assert "Dimple Color" in disc and "Starface" in disc
@@ -541,7 +533,7 @@ def test_repeat_deals_grouped_by_brand_on_page(tmp_path):
             "i_replied": True, "compensation_amount": 400, "last_message_date": "2026-11-30", "end_date": "2027-03-01"}
     c = build_site([_hoka_thread(), other_thread, solo], None, tmp_path, today="2026-12-02")
     p1 = (tmp_path / "index.html").read_text()
-    acc = p1[p1.index('id="deals"'):p1.index('Paid out <span')]
+    acc = p1[p1.index('id="deals"'):p1.index('id="discussion"')]
     # Hoka's accepted deals (2 threads, 3 deals) sit together under one header with a total
     assert acc.count('class="grp multi"') == 1 and "3 deals" in acc and "$2,400 total" in acc
     hoka = acc[acc.index('class="grp multi"'):]
@@ -550,7 +542,7 @@ def test_repeat_deals_grouped_by_brand_on_page(tmp_path):
     assert "Maurten" not in hoka and "Maurten" in acc
     # the counter-offered Hoka deal is in discussion, not accepted
     assert "Holiday bundle" in p1[p1.index('id="discussion"'):]
-    assert c["accepted"] == 3 and c["past"] == 1 and c["discussion"] == 1 and c["paid"] == 1
+    assert c["accepted"] == 3 and c["past"] == 1 and c["discussion"] == 1
 
 
 def test_store_keeps_deals_and_logs_new_deal():
@@ -562,3 +554,46 @@ def test_store_keeps_deals_and_logs_new_deal():
     assert {"field": "deal_count", "from": 1, "to": 2} in changes
     store.upsert("H1", {**base, "deals": []}, {"score": 90}, {})  # empty list never wipes known deals
     assert len(store.partnerships["H1"]["deals"]) == 2
+
+
+def test_config_moves_brands_to_unanswered_tab(tmp_path):
+    from tracker.site import build_site
+
+    def rec(tid, name, **kw):
+        return {"thread_id": tid, "brand_name": name, "i_replied": True, "status": "Awaiting my reply",
+                "creator_accepted": "Not yet", "last_message_date": "2026-11-01", **kw}
+
+    recs = [rec("1", "Oh Polly"), rec("2", "Olivia Rodrigo (TikTok music campaign)"), rec("3", "Dittofy Labs"),
+            rec("4", "Ditto"), rec("5", "Starface"),
+            rec("6", "Princess Polly", status="Agreed", creator_accepted="Accepted", end_date="2027-01-01")]
+    move = ["Oh Polly", "olivia rodrigo", "Ditto", "Princess Polly"]
+    c = build_site(recs, None, tmp_path, today="2026-12-02", move_to_unanswered=move)
+    p1, p2 = (tmp_path / "index.html").read_text(), (tmp_path / "unanswered.html").read_text()
+    for name in ("Oh Polly", "Olivia Rodrigo", ">Ditto<"):
+        assert name in p2 and name not in p1
+    assert "Starface" in p1
+    assert "Princess Polly" in p1 and "Princess Polly" not in p2  # accepted deals stay on the Deals page
+    assert "Dittofy Labs" in p1  # whole-word match only
+    assert c["discussion"] == 2 and c["unanswered"] == 3  # Starface + Dittofy stay; 3 moved
+    assert CFG["move_to_unanswered"][0] == "Edikted"
+
+
+def test_last_message_from_me_is_never_needs_reply(tmp_path):
+    from tracker.main import fix_waiting_status
+    from tracker.site import build_site, classify
+
+    d = {"status": "Awaiting my reply", "deals": [{"status": "Completed"}, {"status": "Awaiting my reply"}]}
+    fix_waiting_status(d, last_from_me=True)
+    assert d["status"] == "Waiting on brand" and d["deals"][1]["status"] == "Waiting on brand"
+    assert d["deals"][0]["status"] == "Completed"
+    d = {"status": "Awaiting my reply"}
+    fix_waiting_status(d, last_from_me=False)
+    assert d["status"] == "Awaiting my reply"
+
+    # records already saved with the wrong status are shown correctly too
+    starface = {"thread_id": "SF", "brand_name": "Starface", "status": "Awaiting my reply", "i_replied": True,
+                "last_from_me": True, "last_message_date": "2026-12-02"}
+    assert classify(starface) == "discussion"
+    build_site([starface], None, tmp_path)
+    p1 = (tmp_path / "index.html").read_text()
+    assert "Waiting on brand" in p1 and "Needs reply" not in p1

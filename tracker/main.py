@@ -79,10 +79,10 @@ def run(cfg: dict, gmail, extractor, store: Store, dry_run: bool = False, check_
 
     listed = gmail.list_thread_ids(query, limit=limit) if backfill_since else gmail.list_thread_ids(query)
     carry = store.state.get("pending", [])  # errored or capped threads from last run
-    # Deals saved before strict acceptance / payment / multi-deal tracking existed get re-read once.
+    # Deals saved before strict acceptance / multi-deal tracking existed get re-read once.
     refresh = {tid for tid, r in store.partnerships.items()
                if (r.get("i_replied") or r.get("status") in ACCEPTED_STATUSES)
-               and ("creator_accepted" not in r or "payment_status" not in r or "deals" not in r)}
+               and ("creator_accepted" not in r or "deals" not in r)}
     thread_ids = list(dict.fromkeys(carry + sorted(refresh) + listed))
     pending: list[str] = []
     # threads already tracked first, so updates never get crowded out
@@ -117,6 +117,7 @@ def run(cfg: dict, gmail, extractor, store: Store, dry_run: bool = False, check_
             enforce_acceptance(data)
             for deal in data.get("deals") or []:
                 enforce_acceptance(deal)
+            fix_waiting_status(data, last_from_me=last.from_email == me)
 
             if not data.get("is_partnership"):
                 if prev:  # once tracked, keep tracking; just refresh
@@ -179,6 +180,16 @@ def enforce_acceptance(data: dict) -> None:
         data["status"] = "Agreed"
 
 
+def fix_waiting_status(data: dict, last_from_me: bool) -> None:
+    """If the newest email is from the creator, the deal cannot be waiting on the creator."""
+    if not last_from_me:
+        return
+    deals = data.get("deals") or []
+    for d in [data] + deals[-1:]:  # top level and the most recent deal
+        if d.get("status") in ("Awaiting my reply", "New inquiry"):
+            d["status"] = "Waiting on brand"
+
+
 def apply_label(gmail, tid: str, ver: dict, prefix: str) -> None:
     s = ver.get("score")
     bucket = "Unverified sender" if s == "NA" else ("Verified sender" if s >= 60 else
@@ -235,7 +246,8 @@ def main(argv=None) -> int:
         if in_repo:
             from .site import build_site
 
-            counts = build_site(store.sorted_records(), store.state.get("last_run"), ROOT / "docs")
+            counts = build_site(store.sorted_records(), store.state.get("last_run"), ROOT / "docs",
+                                move_to_unanswered=cfg.get("move_to_unanswered"))
             log.info("Website rebuilt: %s", counts)
         log.info("Saved to data/ and PARTNERSHIPS.md")
     if sheet:

@@ -1,6 +1,6 @@
 """Build the two-page deal board for GitHub Pages (docs/).
 
-Page 1 (index.html):      summary numbers, a "Paid out" table, and one sortable table of
+Page 1 (index.html):      summary numbers, an Accepted table and an In discussion table of
                           active + past accepted deals.
 Page 2 (unanswered.html): one sortable table with filters for Awaiting reply,
                           Declined, and Went quiet.
@@ -29,7 +29,7 @@ TYPE_SHORT = {
 }
 STATUS_TONE = {
     "Agreed": "good", "Contract sent": "good", "In progress": "good", "Completed": "good",
-    "Negotiating": "info", "Awaiting my reply": "warn", "New inquiry": "warn",
+    "Negotiating": "info", "Waiting on brand": "info", "Awaiting my reply": "warn", "New inquiry": "warn",
     "Declined": "mute", "Went quiet": "mute",
 }
 STATUS_LABEL = {"Awaiting my reply": "Needs reply", "New inquiry": "New", "Contract sent": "Contract sent"}
@@ -38,7 +38,11 @@ SCORE_TONE = {"Verified": "good", "Likely legit": "good", "Unverified": "warn", 
 
 def norm_status(r: dict) -> str:
     s = r.get("status") or "Unknown"
-    return STATUS_ALIASES.get(s, s)
+    s = STATUS_ALIASES.get(s, s)
+    # A thread whose newest email is from you can't be waiting on your reply.
+    if s in UNANSWERED_STATUSES and r.get("last_from_me") and r.get("_deal_i", 0) == r.get("_deal_n", 1) - 1:
+        return "Waiting on brand"
+    return s
 
 
 def norm_type(r: dict) -> str:
@@ -242,11 +246,6 @@ def _cell(r: dict, c: str, child: bool = False) -> str:
         start = _date(key) if key else ""
         tip = " | ".join(x for x in (full, r.get("deadlines_text")) if x)
         return _td(start, sort=key, title=tip, cls="c-dates")
-    if c == "paid":
-        ps = r.get("payment_status") or ""
-        tone = {"Paid": "good", "Invoice sent": "info", "Payment pending": "warn"}.get(ps, "mute")
-        show = ps and ps not in ("Unknown", "Not applicable")
-        return _td(_pill(ps, tone) if show else "", sort=ps if show else "", raw=True, cls="c-paid")
     if c == "score":
         return _score_cell(r)
     if c == "last":
@@ -260,13 +259,13 @@ def _cell(r: dict, c: str, child: bool = False) -> str:
 
 HEAD = {
     "brand": "Brand", "industry": "Industry", "type": "Type", "status": "Status", "pay": "Pay",
-    "deliverables": "Deliverables", "dates": "Starts", "paid": "Paid",
+    "deliverables": "Deliverables", "dates": "Starts",
     "score": '<span class="full">Sender</span><span class="short">Score</span>',
     "last": '<span class="full">Last email</span><span class="short">Date</span>',
 }
 NUMERIC = {"pay", "score"}
 CLS = {"brand": "c-brand", "industry": "c-ind", "type": "c-type", "status": "c-status", "pay": "c-pay num",
-       "deliverables": "c-deliv", "dates": "c-dates", "paid": "c-paid", "score": "c-score num", "last": "c-last num"}
+       "deliverables": "c-deliv", "dates": "c-dates", "score": "c-score num", "last": "c-last num"}
 
 
 def _group_head(rows: list[dict], cols: list[str]) -> str:
@@ -321,54 +320,6 @@ def _table(rows: list[dict], cols: list[str], table_id: str, empty: str, row_att
             f"<thead><tr>{head}</tr></thead>{''.join(bodies)}{empty_body}</table></div>")
 
 
-def _paid_amount(r: dict) -> tuple[float | None, str]:
-    amt = r.get("paid_amount") if r.get("paid_amount") is not None else r.get("compensation_amount")
-    cur = (r.get("paid_currency") or r.get("compensation_currency") or "USD").upper()
-    try:
-        return (float(amt) if amt is not None else None), cur
-    except (TypeError, ValueError):
-        return None, cur
-
-
-def _paid_child_cell(r: dict) -> str:
-    name = r.get("brand_name") or "Unknown brand"
-    return (f'<th scope="row" class="c-brand" data-sort="{_e(name.lower())}" title="{_e(name + ": " + deal_label(r))}">'
-            f'<a href="{_gmail(r)}" target="_blank" rel="noopener">{_e(name)}</a>'
-            f' <span class="deal-tag">{_e(deal_label(r))}</span></th>')
-
-
-def _paid_table(paid: list[dict]) -> tuple[str, str]:
-    """(html, total label)"""
-    totals: dict[str, float] = {}
-    rows = []
-    for r in sorted(paid, key=lambda r: r.get("paid_date") or "", reverse=True):
-        amt, cur = _paid_amount(r)
-        if amt is not None and cur != "%":
-            totals[cur] = totals.get(cur, 0) + amt
-        t = norm_type(r)
-        first = _paid_child_cell(r) if r.get("_paid_child") else _brand_cell(r)
-        rows.append(
-            "<tr>" + first
-            + _td(TYPE_SHORT.get(t, t), title=t, cls="c-type")
-            + _td(_money(amt, cur) if amt is not None else "Not stated", sort=amt if amt is not None else -1, cls="num")
-            + _td(_date(r.get("paid_date")), sort=(r.get("paid_date") or "")[:10], cls="num")
-            + "</tr>"
-        )
-    total = ", ".join(_money(v, k) for k, v in sorted(totals.items())) or "$0"
-    if not paid:
-        return ('<div class="panel note">No payouts recorded yet. A deal appears here once its emails confirm '
-                'payment was sent, such as "payment sent" or a PayPal or bank confirmation in the thread.</div>'), total
-    html = (f'<div class="table-wrap"><table class="deals sortable compact" id="paid">'
-            f'<thead><tr><th scope="col" class="c-brand" data-type="text"><button type="button">Brand</button></th>'
-            f'<th scope="col" class="c-type" data-type="text"><button type="button">Type</button></th>'
-            f'<th scope="col" class="num" data-type="num"><button type="button">Amount</button></th>'
-            f'<th scope="col" class="num" data-type="text" aria-sort="descending"><button type="button">Paid on</button></th>'
-            f'</tr></thead><tbody>{"".join(rows)}</tbody>'
-            f'<tfoot><tr><th scope="row">Total</th><td></td><td class="num">{_e(total)}</td><td></td></tr></tfoot>'
-            f"</table></div>")
-    return html, total
-
-
 SCRIPT = """
 <script>
 (function () {
@@ -405,7 +356,7 @@ SCRIPT = """
           var empty = table.querySelector('.empty-body');
           groups.sort(function (a, b) { return cmp(firstDeal(a), firstDeal(b)); })
                 .forEach(function (b) { table.insertBefore(b, empty); });
-        } else if (groups[0]) { // simple table with one body (Paid out)
+        } else if (groups[0]) { // simple table with a single body
           var b = groups[0];
           Array.prototype.slice.call(b.rows).sort(cmp).forEach(function (r) { b.appendChild(r); });
         }
@@ -507,12 +458,29 @@ def _stat(label: str, value: str, href: str | None = None) -> str:
     return f'<a class="stat" href="{href}">{inner}</a>' if href else f'<div class="stat">{inner}</div>'
 
 
-MAIN_COLS = ["brand", "industry", "type", "status", "pay", "deliverables", "dates", "paid", "last"]
+MAIN_COLS = ["brand", "industry", "type", "status", "pay", "deliverables", "dates", "last"]
 DISCUSS_COLS = ["brand", "industry", "type", "status", "pay", "deliverables", "last"]
 INBOX_COLS = ["brand", "industry", "type", "pay", "deliverables", "last"]
 
 
-def build_site(records: list[dict], last_run: str | None, out_dir: Path, today: str | None = None) -> dict:
+def _norm(name: str) -> str:
+    return re.sub(r"[^a-z0-9]", "", (name or "").lower())
+
+
+def moved_to_unanswered(r: dict, brands: list[str] | None) -> bool:
+    """True if the brand name starts with a listed name as whole words, ignoring case and
+    punctuation: "Olivia Rodrigo" matches "Olivia Rodrigo (TikTok campaign)", "Ditto" does
+    not match "Dittofy"."""
+    name = (r.get("brand_name") or "").lower()
+    for b in brands or []:
+        words = re.findall(r"[a-z0-9]+", (b or "").lower())
+        if words and re.match(r"\W*" + r"\W*".join(map(re.escape, words)) + r"(?![a-z0-9])", name):
+            return True
+    return False
+
+
+def build_site(records: list[dict], last_run: str | None, out_dir: Path, today: str | None = None,
+               move_to_unanswered: list[str] | None = None) -> dict:
     """Write index.html and unanswered.html; return the counts."""
     groups = {k: [] for k in ("accepted", "past", "discussion", "unanswered", "declined", "quiet")}
     rows = [d for r in records for d in deal_rows(r)]
@@ -520,6 +488,8 @@ def build_site(records: list[dict], last_run: str | None, out_dir: Path, today: 
     rows.sort(key=lambda r: (r.get("last_message_date") or "", r.get("_deal_i", 0)), reverse=True)
     for r in rows:
         r["_section"] = classify(r, today)
+        if r["_section"] == "discussion" and moved_to_unanswered(r, move_to_unanswered):
+            r["_section"] = "unanswered"
         groups[r["_section"]].append(r)
     n = {k: len(v) for k, v in groups.items()}
     counts = {"deals": n["accepted"] + n["past"] + n["discussion"],
@@ -530,24 +500,16 @@ def build_site(records: list[dict], last_run: str | None, out_dir: Path, today: 
     except (TypeError, ValueError):
         when = "never"
 
-    paid = [r for r in rows if r.get("payment_status") == "Paid"]
-    paid_count: dict[str, int] = {}
-    for r in paid:
-        paid_count[brand_key(r)] = paid_count.get(brand_key(r), 0) + 1
-    for r in paid:
-        r["_paid_child"] = paid_count[brand_key(r)] > 1
-    paid_html, paid_total = _paid_table(paid)
     accepted = groups["accepted"] + groups["past"]
 
     stats = ('<div class="stats">'
              + _stat("Accepted", str(len(accepted))) + _stat("In discussion", str(n["discussion"]))
-             + _stat("Paid out", paid_total) + _stat("Awaiting reply", str(n["unanswered"]), "unanswered.html")
+             + _stat("Awaiting reply", str(n["unanswered"]), "unanswered.html")
              + "</div>")
     page1 = (stats
              + f'<h2>Accepted <span class="count">{len(accepted)}</span></h2>'
              + '<p class="hint">You agreed to both the pay and the deliverables. Hover a status to see your reply.</p>'
              + _table(accepted, MAIN_COLS, "deals", "No accepted deals yet.")
-             + f'<h2>Paid out <span class="count">{len(paid)}</span></h2>' + paid_html
              + f'<h2>In discussion <span class="count">{n["discussion"]}</span></h2>'
              + '<p class="hint">You have replied, but have not agreed to final terms yet.</p>'
              + _table(groups["discussion"], DISCUSS_COLS, "discussion", "Nothing in discussion."))
@@ -567,4 +529,4 @@ def build_site(records: list[dict], last_run: str | None, out_dir: Path, today: 
     v = {"css_v": _asset_version(out_dir, "style.css"), "js_v": _asset_version(out_dir, "bg.js")}
     (out_dir / "index.html").write_text(_page("Deals", "deals", counts, when, page1, **v))
     (out_dir / "unanswered.html").write_text(_page("Unanswered", "inbox", counts, when, page2, **v))
-    return {**n, **counts, "paid": len(paid)}
+    return {**n, **counts}

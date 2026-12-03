@@ -22,7 +22,7 @@ Every sync also rebuilds a two-page deal board in `docs/`, served at **https://c
 
 | Page | What it shows |
 |---|---|
-| **Deals** (`index.html`) | Summary numbers; **Accepted** deals (you agreed to both the pay and the deliverables; hover the status to see your reply); **Paid out** with a running total; **In discussion** (you replied, but no final terms agreed) |
+| **Deals** (`index.html`) | Summary numbers; **Accepted** deals (you agreed to both the pay and the deliverables; hover the status to see your reply); **In discussion** (you replied, but no final terms agreed) |
 | **Unanswered** (`unanswered.html`) | One table with filters: **Awaiting reply**, **Declined**, **Went quiet** |
 
 Click any column heading to sort. Every row is one line; hover a cell to see the full text, and click a brand to open the email thread. A red dot next to a brand marks a possible scam (hover it for the reasons). The full sender confidence score is still kept in `data/partnerships.csv` and `PARTNERSHIPS.md`. On phones, less important columns are hidden.
@@ -30,8 +30,6 @@ Click any column heading to sort. Every row is one line; hover a cell to see the
 **Accepted is strict.** A deal counts as accepted only when a message from your account explicitly agrees to both the compensation and the deliverables (or you proposed exact terms and the brand accepted them unchanged). Interest, questions, rate cards or a brand saying "we would love to work with you" do not count, and any later change to the terms you have not re-confirmed moves it back to In discussion.
 
 **Repeat deals.** A brand can do several deals with you, at different prices and with different deliverables. Each deal is tracked separately, even when they happen in the same email thread (a new campaign after an earlier one becomes a new deal; renegotiating a campaign updates it). On the page, a brand with more than one deal gets a header row with the deal count and total, and each deal sits on its own line underneath. Sorting keeps a brand's deals together. Each deal appears in the table that fits it, so a finished deal can be under Accepted while the same brand's new pitch is under In discussion.
-
-**Paid out** is filled in when a deal's own email thread confirms payment ("payment sent", an invoice marked paid, a PayPal or bank confirmation quoted in the thread). Payment notices that arrive in a separate email (for example a standalone PayPal receipt) are not linked to the deal.
 
 "Replied" is detected from the thread itself (any message sent from your account), not guessed. The background is a slow animated gradient wave (`docs/bg.js`); it shows as a still image for visitors who have reduced motion turned on.
 

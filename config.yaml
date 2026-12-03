@@ -89,6 +89,18 @@ platform_domains:
 apply_gmail_labels: false
 label_prefix: Partnerships
 
+# Brands to keep off the Deals page. While a deal with one of these brands is
+# still "in discussion", it is shown on the Unanswered tab (Awaiting reply)
+# instead. If a deal with them is ever accepted, it shows on the Deals page again.
+# Match is on the start of the brand name, ignoring case, spaces and punctuation.
+move_to_unanswered:
+  - Edikted
+  - Oh Polly
+  - Olivia Rodrigo
+  - Ditto
+  - Frankies Bikinis
+  - Princess Polly
+
 # Name of the main tab in your Google Sheet. The tracker also creates a
 # "Change log" tab and a hidden "_tracker_state" tab (its memory; do not edit).
 google_sheet_tab: Partnerships
