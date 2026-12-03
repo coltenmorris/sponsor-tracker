@@ -644,11 +644,10 @@ def test_due_column_tooltip_and_coming_up(tmp_path):
     deals = p1[p1.index('id="deals"'):p1.index('id="discussion"')]
     assert 'data-date="2026-12-05" data-kind="Draft"' in deals and "Next due" in deals
     assert "draft Dec 5, 2026, post by Dec 12, 2026, keep live 30 days" in deals  # deliverable tooltip
-    coming = p1[p1.index('id="coming"'):p1.index('id="deals"')]
-    assert coming.count('class="cu"') == 4  # KNOCK draft + 2 posts, Laka post (browser trims to the window)
-    assert "Yope" not in coming  # only accepted deals are commitments
+    needs = p1[p1.index('id="needs"'):p1.index('class="stats"')]
+    assert needs.count('class="na-item"') == 4  # KNOCK draft + 2 posts, Laka post (browser trims to the window)
+    assert "Yope" not in needs  # only accepted deals are commitments
     assert 'data-date="2026-12-20" data-kind="Post"' in p1[p1.index('id="discussion"'):]
-    assert p1.index('id="coming"') < p1.index('id="deals"')
 
 
 def test_long_thread_is_read_in_full_parts_in_order():
@@ -711,3 +710,60 @@ def test_older_extraction_versions_are_rechecked_once():
     assert ex.calls == 1 and store.partnerships["T1"]["extract_version"] == EXTRACT_VERSION
     run(CFG, FakeGmail({"T1": t1}), ex, store, check_dns=False)
     assert ex.calls == 1  # not again
+
+
+def test_deals_survive_answers_that_leave_them_out():
+    from tracker.main import ensure_deals, keep_earlier_deals
+
+    before = {"deals": [{"title": "Sept Reel", "status": "Completed"}, {"title": "Nov Reel", "status": "Completed"}]}
+    d = {"is_partnership": True, "deals": None}
+    keep_earlier_deals(d, before)
+    assert [x["title"] for x in d["deals"]] == ["Sept Reel", "Nov Reel"]
+    d = {"is_partnership": True, "deals": [{"title": "Nov Reel", "status": "Completed"}, {"title": "Long-term deal"}]}
+    keep_earlier_deals(d, before)  # model dropped Sept but kept Nov and added a new one
+    assert [x["title"] for x in d["deals"]] == ["Sept Reel", "Nov Reel", "Long-term deal"]
+    d = {"is_partnership": True, "deals": [{"title": "Sept Reel"}, {"title": "Nov Reel"}, {"title": "New"}]}
+    keep_earlier_deals(d, before)
+    assert len(d["deals"]) == 3  # nothing lost, nothing duplicated
+
+    d = {"is_partnership": True, "deals": None, "status": "Negotiating", "compensation_amount": 3000,
+         "creator_accepted": "Counter-offered", "partnership_type": "Paid sponsorship"}
+    ensure_deals(d)
+    assert d["deals"] == [{"status": "Negotiating", "compensation_amount": 3000, "creator_accepted": "Counter-offered",
+                           "partnership_type": "Paid sponsorship", "title": "Paid sponsorship"}]
+
+
+def test_chunked_read_keeps_deals_when_a_part_returns_none():
+    filler = "Update on the shoot. " * 400
+    raws = [raw_msg(f"m{i}", "DA", ME if i % 2 else "mina@drlathea.com", f"Nike part {i} " + filler,
+                    ts=1_700_000_000_000 + i) for i in range(30)]
+
+    class Forgetful(FakeExtractor):
+        def __init__(self):
+            super().__init__(); self.n = 0
+
+        def extract(self, text, previous, today):
+            self.n += 1
+            out = super().extract("Nike " + text, previous, today)
+            out["deals"] = [{"title": "Sept Reel", "status": "Completed", "creator_accepted": "Accepted"}] if self.n == 1 else None
+            return out
+
+    store = Store(state={})
+    run({**CFG, "max_llm_calls_per_run": 100}, FakeGmail({"DA": raws}), Forgetful(), store, check_dns=False)
+    assert [d["title"] for d in store.partnerships["DA"]["deals"]] == ["Sept Reel"]
+
+
+def test_needs_action_at_top_grouped_by_brand(tmp_path):
+    from tracker.site import build_site
+
+    build_site([_knock()], None, tmp_path, today="2026-12-02")
+    p1 = (tmp_path / "index.html").read_text()
+    body = p1[p1.index("<main"):]
+    assert body.index("Needs action") < body.index('class="stats"') < body.index('id="deals"')  # very top
+    needs = p1[p1.index('id="needs"'):p1.index('class="stats"')]
+    assert needs.count('class="na-brand"') == 1 and ">KNOCK<" in needs  # one brand header
+    # each line says Draft or Post and names the actual deliverable
+    assert '<span class="kind draft">Draft</span></td><td class="c-what" title="1 dedicated Instagram Reel">' in needs
+    assert '<span class="kind post">Post</span></td><td class="c-what" title="3 Stories">' in needs
+    # filter button, and deal rows carry their next deadline for it
+    assert 'class="chip action-chip"' in p1 and 'data-next="2026-12-05"' in p1

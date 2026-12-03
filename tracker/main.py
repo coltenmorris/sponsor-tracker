@@ -22,7 +22,7 @@ from .store import Store
 ACCEPTED_STATUSES = {"Agreed", "Contract sent", "In progress", "Completed"}
 # Bump whenever extraction improves in a way that should be applied to existing deals.
 # Threads you've replied in (and accepted deals) read with an older version are re-read in full once.
-EXTRACT_VERSION = 4
+EXTRACT_VERSION = 5
 from .verify import verify_sender
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -129,7 +129,11 @@ def run(cfg: dict, gmail, extractor, store: Store, dry_run: bool = False, check_
                 data = None
                 for chunk in chunks:
                     stats["llm_calls"] += 1
-                    data = extractor.extract(chunk, data if data is not None else previous, now.date().isoformat())
+                    before = data if data is not None else previous
+                    data = extractor.extract(chunk, before, now.date().isoformat())
+                    keep_earlier_deals(data, before)
+            keep_earlier_deals(data, previous if prev and tid not in refresh else None)
+            ensure_deals(data)
 
             enforce_acceptance(data)
             for deal in data.get("deals") or []:
@@ -185,6 +189,39 @@ def run(cfg: dict, gmail, extractor, store: Store, dry_run: bool = False, check_
     store.state["last_run"] = now.replace(microsecond=0).isoformat()
     store.prune_ignored()
     return stats
+
+
+DEAL_KEYS = ["partnership_type", "deliverables", "deliverable_items", "draft_due_date", "post_due_date",
+             "start_date", "end_date", "deadlines_text", "compensation_amount", "compensation_currency",
+             "compensation_type", "compensation_text", "status", "creator_accepted", "acceptance_evidence",
+             "accepted_date"]
+
+
+def keep_earlier_deals(data: dict | None, before: dict | None) -> None:
+    """If an answer leaves out deals that were already known, keep them: append any earlier deals
+    whose titles are missing, ahead of the new ones (deals are oldest first)."""
+    if not data or not before:
+        return
+    old = [d for d in (before.get("deals") or []) if isinstance(d, dict)]
+    new = [d for d in (data.get("deals") or []) if isinstance(d, dict)]
+    if not old:
+        return
+    if not new:
+        data["deals"] = old
+        return
+    titles = {(d.get("title") or "").strip().lower() for d in new}
+    missing = [d for d in old if (d.get("title") or "").strip().lower() not in titles and d.get("title")]
+    if missing:  # losing a real deal is worse than an occasional duplicate if the model renames one
+        data["deals"] = missing + new
+
+
+def ensure_deals(data: dict | None) -> None:
+    """Never leave a partnership without a deals list: build one deal from the top-level fields."""
+    if not data or not data.get("is_partnership") or data.get("deals"):
+        return
+    deal = {k: data.get(k) for k in DEAL_KEYS if k in data}
+    deal["title"] = data.get("partnership_type") or "Deal"
+    data["deals"] = [deal]
 
 
 def enforce_acceptance(data: dict) -> None:
