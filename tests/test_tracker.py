@@ -898,3 +898,23 @@ def test_needs_reply_moves_to_unanswered_after_three_weeks(tmp_path):
     p2 = (tmp_path / "unanswered.html").read_text()
     assert c["unanswered"] == 1 and 'data-section="unanswered"' in p2 and "en route Jewelry" in p2
     assert CFG["needs_reply_unanswered_after_days"] == 21
+
+
+def test_week_calendar_under_needs_action(tmp_path):
+    import json as _json
+    import re as _re
+    from tracker.site import build_site
+
+    knock = _knock(brand_name="KNOCK <b>")
+    done = _knock(thread_id="K9", brand_name="Old", status="Completed")
+    build_site([knock, done], None, tmp_path, today="2026-12-02")
+    p1 = (tmp_path / "index.html").read_text()
+    body = p1[p1.index("<main"):]
+    assert body.index('id="needs"') < body.index('class="cal"') < body.index('class="stats"')
+    assert 'cal-nav cal-prev' in p1 and 'cal-nav cal-next' in p1 and 'class="cal-today"' in p1
+    raw = _re.search(r'<script type="application/json" id="cal-json">(.*?)</script>', p1, _re.S).group(1)
+    assert "<" not in raw
+    ev = _json.loads(raw)
+    assert [(e["date"], e["kind"]) for e in ev] == [("2026-12-05", "Draft"), ("2026-12-12", "Post"), ("2026-12-12", "Post")]
+    assert {e["brand"] for e in ev} == {"KNOCK <b>"} and ev[0]["deal"] == "K1-0"  # completed deals left out
+    assert "1 dedicated Instagram Reel" in ev[0]["what"]

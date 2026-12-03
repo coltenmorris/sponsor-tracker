@@ -574,6 +574,60 @@ SCRIPT = """
   var naEmpty = document.querySelector('#needs .na-empty-body'); if (naEmpty) naEmpty.hidden = naBrands > 0;
   var naCount = document.getElementById('na-count'); if (naCount) naCount.textContent = naBrands;
 
+  // Week calendar (Sunday to Saturday), like Google Calendar's week view
+  (function () {
+    var root = document.querySelector('.cal'); if (!root) return;
+    var events = [];
+    try { events = JSON.parse(document.getElementById('cal-json').textContent || '[]'); } catch (e) {}
+    var byDay = {};
+    events.forEach(function (ev) { (byDay[ev.date] = byDay[ev.date] || []).push(ev); });
+    var MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    var DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+    function iso(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+    function addDays(d, n) { var x = new Date(d); x.setDate(x.getDate() + n); return x; }
+    var today = new Date(); today.setHours(0, 0, 0, 0);
+    var thisWeek = addDays(today, -today.getDay());
+    var start = thisWeek;
+    var grid = root.querySelector('.cal-grid'), title = root.querySelector('.cal-title');
+    function mk(tag, cls, text) { var x = document.createElement(tag); if (cls) x.className = cls; if (text != null) x.textContent = text; return x; }
+    function draw() {
+      var end = addDays(start, 6);
+      title.textContent = start.getMonth() === end.getMonth()
+        ? MONTHS[start.getMonth()] + ' ' + start.getDate() + ' to ' + end.getDate() + ', ' + end.getFullYear()
+        : MONTHS[start.getMonth()] + ' ' + start.getDate() + (start.getFullYear() !== end.getFullYear() ? ', ' + start.getFullYear() : '')
+          + ' to ' + MONTHS[end.getMonth()] + ' ' + end.getDate() + ', ' + end.getFullYear();
+      grid.textContent = '';
+      for (var i = 0; i < 7; i++) {
+        var day = addDays(start, i), key = iso(day), evs = byDay[key] || [];
+        var col = mk('div', 'cal-day' + (key === iso(today) ? ' is-today' : '') + (day < today ? ' is-past' : '')
+                            + (i === 0 || i === 6 ? ' is-weekend' : ''));
+        col.setAttribute('role', 'gridcell');
+        var head = mk('div', 'cal-head');
+        head.appendChild(mk('span', 'cal-dow', DAYS[i]));
+        head.appendChild(mk('span', 'cal-num', String(day.getDate())));
+        head.appendChild(mk('span', 'cal-mon', MONTHS[day.getMonth()]));
+        col.appendChild(head);
+        var list = mk('div', 'cal-events');
+        evs.forEach(function (ev) {
+          var b = mk('button', 'cal-ev ' + ev.kind.toLowerCase());
+          b.type = 'button'; b.dataset.deal = ev.deal; b.setAttribute('aria-haspopup', 'dialog');
+          b.title = ev.kind + ': ' + ev.brand + ', ' + ev.what;
+          var top = mk('span', 'ev-top'); top.appendChild(mk('span', 'ev-kind', ev.kind)); top.appendChild(mk('span', 'ev-brand', ev.brand));
+          b.appendChild(top); b.appendChild(mk('span', 'ev-what', ev.what));
+          list.appendChild(b);
+        });
+        if (!evs.length) list.appendChild(mk('span', 'cal-none', 'Nothing due'));
+        col.appendChild(list);
+        grid.appendChild(col);
+      }
+      root.querySelector('.cal-today').disabled = start.getTime() === thisWeek.getTime();
+    }
+    root.querySelector('.cal-prev').addEventListener('click', function () { start = addDays(start, -7); draw(); });
+    root.querySelector('.cal-next').addEventListener('click', function () { start = addDays(start, 7); draw(); });
+    root.querySelector('.cal-today').addEventListener('click', function () { start = thisWeek; draw(); });
+    draw();
+  })();
+
   // Deal details pop-up (all text is inserted with textContent)
   var data = {};
   try { data = JSON.parse(document.getElementById('deal-json').textContent || '{}'); } catch (e) {}
@@ -670,11 +724,16 @@ def _asset_version(out_dir: Path, name: str) -> str:
         return "0"
 
 
+def _safe_json(obj) -> str:
+    """JSON for a <script type="application/json"> block. Email text goes inside it, so encode
+    <, > and & (JSON.parse restores them) and nothing can break out of the block."""
+    return (json.dumps(obj, ensure_ascii=False)
+            .replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026"))
+
+
 def _page(title: str, active: str, counts: dict, last_sync: str, content: str,
           css_v: str = "0", js_v: str = "0", details: dict | None = None) -> str:
-    # Email text goes inside a <script> block, so encode <, > and & (JSON.parse restores them).
-    payload = (json.dumps(details or {}, ensure_ascii=False)
-               .replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026"))
+    payload = _safe_json(details or {})
     nav = "".join(
         f'<a href="{href}"{" class=on" if key == active else ""}>{label} <span>{counts[key]}</span></a>'
         for key, href, label in (("deals", "index.html", "Deals"), ("inbox", "unanswered.html", "Unanswered"))
@@ -759,6 +818,30 @@ def _needs_action(accepted: list[dict], today: str) -> str:
             f'{"".join(bodies)}{empty}</table></div></section>')
 
 
+def _calendar(accepted: list[dict]) -> str:
+    """Week calendar of the Needs action deliverables (accepted, unfinished deals). The browser
+    draws it, starting at the current week, with buttons to move a week back or forward."""
+    events = []
+    for r in accepted:
+        if norm_status(r) in ("Completed", "Declined"):
+            continue
+        for d, kind, what in deadlines(r):
+            events.append({"date": d, "kind": kind, "what": what,
+                           "brand": r.get("brand_name") or "Unknown brand", "deal": deal_id(r)})
+    events.sort(key=lambda e: (e["date"], e["kind"] != "Draft", e["brand"].lower()))
+    return ('<section class="cal" aria-label="Week calendar">'
+            '<div class="cal-bar">'
+            '<button type="button" class="cal-today">Today</button>'
+            '<button type="button" class="cal-nav cal-prev" aria-label="Previous week">‹</button>'
+            '<button type="button" class="cal-nav cal-next" aria-label="Next week">›</button>'
+            '<h3 class="cal-title" aria-live="polite"></h3>'
+            '<span class="cal-legend"><i class="lg draft"></i>Draft <i class="lg post"></i>Post</span>'
+            '</div>'
+            '<div class="cal-grid" role="grid"></div>'
+            f'<script type="application/json" id="cal-json">{_safe_json(events)}</script>'
+            '</section>')
+
+
 def _stat(label: str, value: str, href: str | None = None) -> str:
     inner = f'<span class="stat-v">{_e(value)}</span><span class="stat-l">{_e(label)}</span>'
     return f'<a class="stat" href="{href}">{inner}</a>' if href else f'<div class="stat">{inner}</div>'
@@ -821,6 +904,7 @@ def build_site(records: list[dict], last_run: str | None, out_dir: Path, today: 
     action_chip = ('<div class="chips"><button type="button" class="chip action-chip" aria-pressed="false">'
                    'Needs action</button></div>')
     page1 = (_needs_action(groups["accepted"], today)
+             + _calendar(groups["accepted"])
              + stats
              + action_chip
              + f'<h2>Accepted <span class="count">{len(accepted)}</span></h2>'
