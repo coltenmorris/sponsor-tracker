@@ -98,6 +98,17 @@ counteroffer_quiet_after_days: 21
 # the Unanswered tab. Replying moves it back.
 needs_reply_unanswered_after_days: 21
 
+# Notes about specific brands, in your own words. Claude treats them as true
+# when reading that brand's emails (it still takes dates, pay and deliverables
+# from the emails). Adding or changing a note re-reads that brand's threads
+# once on the next sync. Match is on the brand name, ignoring case.
+brand_notes:
+  Dr. Althea: >-
+    This conversation holds three separate deals with Dr. Althea, each with
+    its own pay and deliverables: two are completed (one posted around
+    September 30 and one posted around November 10) and a third is in
+    progress. List all three as separate deals, oldest first.
+
 # Brands to keep off the Deals page. While a deal with one of these brands is
 # still "in discussion", it is shown on the Unanswered tab (Awaiting reply)
 # instead. If a deal with them is ever accepted, it shows on the Deals page again.

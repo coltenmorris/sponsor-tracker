@@ -12,7 +12,7 @@ Watches one Gmail inbox once a day, finds sponsorship, partnership and collab em
 
 These are committed after every run that finds something new, so **anyone who can see this repo can see every deal**: brands, contacts' email addresses, deal terms, and scam flags. On a public repo that means anyone on the internet. Optionally, the same table is also written to a Google Sheet (`GOOGLE_SHEET_ID`), with a **Change log** tab.
 
-**Tracked per deal:** brand, company type, industry, HQ location, deal type, status, requested deliverables, start/end dates and deadlines, compensation, sender confidence score, red flags, next step, and a link back to the Gmail thread. (The Gmail link only opens for the account owner.)
+**Tracked per deal:** brand, company type, HQ location, deal type, status, requested deliverables, start/end dates and deadlines, compensation, sender confidence score, red flags, next step, and a link back to the Gmail thread. (The Gmail link only opens for the account owner.)
 
 Your Gmail access and API keys are stored as GitHub secrets, which are never visible to anyone, whatever the repo's visibility. Run logs show only counts.
 
@@ -34,6 +34,8 @@ Click any column heading to sort. Every row is one line; hover a cell to see the
 **Unanswered counteroffers.** If you counter-offer and the brand has not replied for 3 weeks (your counteroffer is still the newest email), the deal moves to **Went quiet** on the Unanswered tab. If the brand replies, it moves back on the next sync. Change the wait with `counteroffer_quiet_after_days` in `config.yaml`.
 
 **Unanswered brand emails.** If a brand's email has been waiting on your reply for 3 weeks, the deal moves to **Awaiting reply** on the Unanswered tab, even in a conversation you already replied in. Replying moves it back. Change the wait with `needs_reply_unanswered_after_days`. The label always follows whoever sent the newest email: yours means **Waiting on brand**, theirs means **Needs reply**.
+
+**Brand notes.** If the tracker gets a brand wrong, add a note under `brand_notes` in `config.yaml` in your own words (for example how many deals there really are). Claude treats the note as true when reading that brand's emails, while still taking dates, pay and deliverables from the emails. Adding or changing a note re-reads that brand's threads once on the next sync.
 
 **Repeat deals.** A brand can do several deals with you, at different prices and with different deliverables. Each deal is tracked separately, even when they happen in the same email thread (a new campaign after an earlier one becomes a new deal; renegotiating a campaign updates it). On the page, a brand with more than one deal gets a header row with the deal count and total, and each deal sits on its own line underneath. Sorting keeps a brand's deals together. Each deal appears in the table that fits it, so a finished deal can be under Accepted while the same brand's new pitch is under In discussion.
 

@@ -7,7 +7,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 TRACKED_FIELDS = [
-    "brand_name", "company_type", "industry", "location", "partnership_type", "deliverables",
+    "brand_name", "company_type", "location", "partnership_type", "deliverables",
     "start_date", "end_date", "deadlines_text", "compensation_amount", "compensation_currency",
     "compensation_type", "compensation_text", "status", "creator_accepted", "accepted_date", "draft_due_date", "post_due_date",
 ]
@@ -15,7 +15,6 @@ TRACKED_FIELDS = [
 CSV_COLUMNS = [
     ("Brand", lambda r: r.get("brand_name")),
     ("Company type", lambda r: r.get("company_type")),
-    ("Industry", lambda r: r.get("industry")),
     ("Location", lambda r: r.get("location")),
     ("Deal type", lambda r: r.get("partnership_type")),
     ("Status", lambda r: r.get("status")),
@@ -70,6 +69,8 @@ class Store:
             self.state.update(state)
         elif self.path and self.path.exists():
             self.state.update(json.loads(self.path.read_text()))
+        for r in self.state.get("partnerships", {}).values():  # industry is no longer tracked
+            r.pop("industry", None)
 
     def to_json(self) -> str:
         return json.dumps(self.state, sort_keys=True, default=str, separators=(",", ":"))
@@ -175,14 +176,14 @@ class Store:
                            + " ".join(v.get("reasons", [])[:3]))
             out.append("")
         out += ["## All partnerships", "",
-                "| Brand | Type / Industry | Location | Deal | Status | Deliverables | Dates | Compensation | Sender check | Last email |",
+                "| Brand | Company type | Location | Deal | Status | Deliverables | Dates | Compensation | Sender check | Last email |",
                 "|---|---|---|---|---|---|---|---|---|---|"]
         for r in recs:
             v = r.get("verification", {})
             dates = " to ".join(x for x in (r.get("start_date"), r.get("end_date")) if x) or (r.get("deadlines_text") or "")
             cells = [
                 f"[{r.get('brand_name') or 'Unknown'}](https://mail.google.com/mail/#all/{r['thread_id']})",
-                f"{r.get('company_type') or ''} / {r.get('industry') or ''}",
+                r.get('company_type') or '',
                 r.get("location") or "",
                 r.get("partnership_type") or "",
                 r.get("status") or "",

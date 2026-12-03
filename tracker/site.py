@@ -388,9 +388,6 @@ def _brand_cell(r: dict, child: bool = False) -> str:
 def _cell(r: dict, c: str, child: bool = False, today: str | None = None) -> str:
     if c == "brand":
         return _brand_cell(r, child)
-    if c == "industry":
-        tip = " · ".join(x for x in (r.get("company_type"), r.get("industry"), r.get("location")) if x)
-        return _td(r.get("industry") or "", title=tip, cls="c-ind")
     if c == "type":
         t = norm_type(r)
         return _td(TYPE_SHORT.get(t, t), title=t, cls="c-type")
@@ -446,14 +443,14 @@ def _cell(r: dict, c: str, child: bool = False, today: str | None = None) -> str
 
 
 HEAD = {
-    "brand": "Brand", "industry": "Industry", "type": "Type", "status": "Status", "pay": "Pay",
+    "brand": "Brand", "type": "Type", "status": "Status", "pay": "Pay",
     "deliverables": "Deliverables", "dates": "Starts",
     "due": '<span class="full">Next due</span><span class="short">Due</span>',
     "score": '<span class="full">Sender</span><span class="short">Score</span>',
     "last": '<span class="full">Last email</span><span class="short">Date</span>',
 }
 NUMERIC = {"pay", "score"}
-CLS = {"brand": "c-brand", "industry": "c-ind", "type": "c-type", "status": "c-status", "pay": "c-pay num",
+CLS = {"brand": "c-brand", "type": "c-type", "status": "c-status", "pay": "c-pay num",
        "deliverables": "c-deliv", "dates": "c-dates", "due": "c-due", "score": "c-score num", "last": "c-last num"}
 
 
@@ -472,7 +469,7 @@ def _group_head(rows: list[dict], cols: list[str]) -> str:
     total = ", ".join(_money(t, c) for c, t in sorted(totals.items()))
     name = r0.get("brand_name") or "Unknown brand"
     info = f"{len(rows)} deals" + (f" · {total} total" if total else "")
-    sub = " · ".join(x for x in (r0.get("industry"), r0.get("location")) if x)
+    sub = r0.get("location") or ""
     return (f'<tr class="group-head"><th scope="rowgroup" class="c-brand" data-sort="{_e(name.lower())}" '
             f'title="{_e(name)}">{_e(name)}</th>'
             f'<td colspan="{len(cols) - 1}"><span class="g-info">{_e(info)}</span>'
@@ -847,9 +844,9 @@ def _stat(label: str, value: str, href: str | None = None) -> str:
     return f'<a class="stat" href="{href}">{inner}</a>' if href else f'<div class="stat">{inner}</div>'
 
 
-MAIN_COLS = ["brand", "industry", "type", "status", "pay", "deliverables", "due", "last"]
-DISCUSS_COLS = ["brand", "industry", "type", "status", "pay", "deliverables", "due", "last"]
-INBOX_COLS = ["brand", "industry", "type", "pay", "deliverables", "last"]
+MAIN_COLS = ["brand", "type", "status", "pay", "deliverables", "due", "last"]
+DISCUSS_COLS = ["brand", "type", "status", "pay", "deliverables", "due", "last"]
+INBOX_COLS = ["brand", "type", "pay", "deliverables", "last"]
 
 
 def _norm(name: str) -> str:
