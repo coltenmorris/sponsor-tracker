@@ -447,7 +447,8 @@ def _cell(r: dict, c: str, child: bool = False, today: str | None = None) -> str
 
 HEAD = {
     "brand": "Brand", "industry": "Industry", "type": "Type", "status": "Status", "pay": "Pay",
-    "deliverables": "Deliverables", "dates": "Starts", "due": "Next due",
+    "deliverables": "Deliverables", "dates": "Starts",
+    "due": '<span class="full">Next due</span><span class="short">Due</span>',
     "score": '<span class="full">Sender</span><span class="short">Score</span>',
     "last": '<span class="full">Last email</span><span class="short">Date</span>',
 }
