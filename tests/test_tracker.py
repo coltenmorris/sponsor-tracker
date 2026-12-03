@@ -694,7 +694,20 @@ def test_long_thread_is_read_in_full_parts_in_order():
     # a plain new reply on a tracked thread is one call, not a full re-read
     ex2 = Recorder()
     raws.append(raw_msg("m40", "DA", "Mina <mina@drlathea.com>", "Thanks!", ts=1_700_000_100_000))
-    store.partnerships["DA"]["creator_accepted"] = "Accepted"
-    store.partnerships["DA"]["draft_due_date"] = None
     run({**CFG, "max_llm_calls_per_run": 100}, FakeGmail({"DA": raws}), ex2, store, check_dns=False)
     assert len(ex2.seen) == 1
+
+
+def test_older_extraction_versions_are_rechecked_once():
+    from tracker.main import EXTRACT_VERSION
+
+    t1 = [raw_msg("m1", "T1", "jen@nike.com", "Nike sponsored Reel, $500"), raw_msg("m2", "T1", ME, "Sure", ts=1_700_000_100_000)]
+    # already has every field, but was read by an older version: re-read once
+    store = Store(state={"partnerships": {"T1": {"thread_id": "T1", "i_replied": True, "last_message_id": "m2",
+                                                  "creator_accepted": "Not yet", "deals": [], "draft_due_date": None,
+                                                  "extract_version": EXTRACT_VERSION - 1}}})
+    ex = FakeExtractor()
+    run(CFG, FakeGmail({"T1": t1}), ex, store, check_dns=False)
+    assert ex.calls == 1 and store.partnerships["T1"]["extract_version"] == EXTRACT_VERSION
+    run(CFG, FakeGmail({"T1": t1}), ex, store, check_dns=False)
+    assert ex.calls == 1  # not again
