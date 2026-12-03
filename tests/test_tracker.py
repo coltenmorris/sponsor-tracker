@@ -853,3 +853,28 @@ def test_counteroffer_goes_quiet_after_three_weeks(tmp_path):
     assert "has not replied to your counteroffer since Sep 14, 2026" in p2
     assert c["quiet"] == 1 and c["discussion"] == 1
     assert CFG["counteroffer_quiet_after_days"] == 21
+
+
+def test_brand_email_last_is_never_waiting_on_brand(tmp_path):
+    from tracker.main import fix_waiting_status
+    from tracker.site import build_site, norm_status
+
+    d = {"status": "Waiting on brand", "deals": [{"status": "Completed"}, {"status": "Waiting on brand"}]}
+    fix_waiting_status(d, last_from_me=False)
+    assert d["status"] == "Awaiting my reply" and d["deals"][1]["status"] == "Awaiting my reply"
+    assert d["deals"][0]["status"] == "Completed"
+    d = {"status": "Agreed"}
+    fix_waiting_status(d, last_from_me=False)
+    assert d["status"] == "Agreed"  # accepted deals are left alone
+
+    # records already saved with the wrong label are shown correctly
+    en_route = {"thread_id": "ER", "brand_name": "en route Jewelry", "status": "Waiting on brand",
+                "creator_accepted": "Counter-offered", "i_replied": True, "last_from_me": False,
+                "last_message_date": "2026-10-15"}
+    assert norm_status(en_route) == "Awaiting my reply"
+    assert norm_status({**en_route, "last_from_me": None}) == "Waiting on brand"  # unknown sender: leave it
+    build_site([en_route], None, tmp_path, today="2026-12-02")
+    p1 = (tmp_path / "index.html").read_text()
+    row = p1[p1.index(">en route Jewelry<"):]
+    row = row[:row.index("</tr>")]
+    assert "Needs reply" in row and "Waiting on brand" not in row

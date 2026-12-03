@@ -44,9 +44,12 @@ SCORE_TONE = {"Verified": "good", "Likely legit": "good", "Unverified": "warn", 
 def norm_status(r: dict) -> str:
     s = r.get("status") or "Unknown"
     s = STATUS_ALIASES.get(s, s)
-    # A thread whose newest email is from you can't be waiting on your reply.
-    if s in UNANSWERED_STATUSES and r.get("last_from_me") and r.get("_deal_i", 0) == r.get("_deal_n", 1) - 1:
+    # Whoever sent the newest email decides who the latest deal is waiting on.
+    latest = r.get("_deal_i", 0) == r.get("_deal_n", 1) - 1
+    if latest and s in UNANSWERED_STATUSES and r.get("last_from_me"):
         return "Waiting on brand"
+    if latest and s == "Waiting on brand" and r.get("last_from_me") is False:
+        return "Awaiting my reply"
     return s
 
 
