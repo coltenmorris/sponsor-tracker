@@ -18,6 +18,8 @@ import yaml
 from .emailparse import parse_thread, render_thread_for_llm
 from .extractor import Extractor
 from .store import Store
+
+ACCEPTED_STATUSES = {"Agreed", "Contract sent", "In progress", "Completed"}
 from .verify import verify_sender
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -77,7 +79,10 @@ def run(cfg: dict, gmail, extractor, store: Store, dry_run: bool = False, check_
 
     listed = gmail.list_thread_ids(query, limit=limit) if backfill_since else gmail.list_thread_ids(query)
     carry = store.state.get("pending", [])  # errored or capped threads from last run
-    thread_ids = list(dict.fromkeys(carry + listed))
+    # Accepted deals saved before payment tracking existed get re-read once to fill it in.
+    refresh = {tid for tid, r in store.partnerships.items()
+               if r.get("status") in ACCEPTED_STATUSES and "payment_status" not in r}
+    thread_ids = list(dict.fromkeys(carry + sorted(refresh) + listed))
     pending: list[str] = []
     # threads already tracked first, so updates never get crowded out
     thread_ids.sort(key=lambda t: t not in store.partnerships)
@@ -96,7 +101,7 @@ def run(cfg: dict, gmail, extractor, store: Store, dry_run: bool = False, check_
                 continue
             last = msgs[-1]
             prev = store.partnerships.get(tid)
-            if prev and prev.get("last_message_id") == last.id:
+            if prev and prev.get("last_message_id") == last.id and tid not in refresh:
                 continue  # nothing new
             ign = store.ignored.get(tid)
             if ign and ign.get("last_message_id") == last.id:

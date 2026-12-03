@@ -1,8 +1,12 @@
 """Build the two-page deal board for GitHub Pages (docs/).
 
-Page 1 (index.html):      Active deals (you've replied; still being negotiated or underway)
-                          and Past accepted deals (completed, or accepted and past their end date).
-Page 2 (unanswered.html): Awaiting your reply, Declined, and Went quiet (conversations that stalled).
+Page 1 (index.html):      summary numbers, a "Paid out" table, and one sortable table of
+                          active + past accepted deals.
+Page 2 (unanswered.html): one sortable table with filters for Awaiting reply,
+                          Declined, and Went quiet.
+
+Every row is a single line of fixed height; long text is cut with an ellipsis and
+shown in full on hover. All email-derived text is HTML-escaped.
 """
 from __future__ import annotations
 
@@ -10,23 +14,39 @@ from datetime import datetime, timezone
 from html import escape
 from pathlib import Path
 
-from .store import fmt_comp
-
 UNANSWERED_STATUSES = {"New inquiry", "Awaiting my reply"}
 ACCEPTED_STATUSES = {"Agreed", "Contract sent", "In progress", "Completed"}
-
-BADGE = {
-    "Verified": "good",
-    "Likely legit": "good",
-    "Unverified": "warn",
-    "Suspicious": "bad",
-    "Likely scam": "bad",
+# Labels the model sometimes invents, mapped onto the ones the site understands.
+STATUS_ALIASES = {"Expired": "Went quiet", "Stalled": "Went quiet", "No response": "Went quiet",
+                  "Rejected": "Declined", "Accepted": "Agreed", "Done": "Completed"}
+TYPE_ALIASES = {"Gifted / product seeding": "Gifting / product seeding", "Gifting": "Gifting / product seeding"}
+TYPE_SHORT = {
+    "Paid sponsorship": "Paid", "Gifting / product seeding": "Gifting", "Affiliate / commission": "Affiliate",
+    "UGC (content for brand)": "UGC", "Event / appearance": "Event", "Ambassador": "Ambassador",
+    "Hybrid": "Hybrid", "Other": "Other",
 }
+STATUS_TONE = {
+    "Agreed": "good", "Contract sent": "good", "In progress": "good", "Completed": "good",
+    "Negotiating": "info", "Awaiting my reply": "warn", "New inquiry": "warn",
+    "Declined": "mute", "Went quiet": "mute",
+}
+STATUS_LABEL = {"Awaiting my reply": "Needs reply", "New inquiry": "New", "Contract sent": "Contract sent"}
+SCORE_TONE = {"Verified": "good", "Likely legit": "good", "Unverified": "warn", "Suspicious": "bad", "Likely scam": "bad"}
+
+
+def norm_status(r: dict) -> str:
+    s = r.get("status") or "Unknown"
+    return STATUS_ALIASES.get(s, s)
+
+
+def norm_type(r: dict) -> str:
+    t = r.get("partnership_type") or ""
+    return TYPE_ALIASES.get(t, t)
 
 
 def classify(r: dict, today: str | None = None) -> str:
     """One of: 'active', 'past', 'unanswered', 'declined', 'quiet'."""
-    status = r.get("status")
+    status = norm_status(r)
     today = today or datetime.now(timezone.utc).date().isoformat()
     if status == "Declined":
         return "declined"
@@ -42,70 +62,259 @@ def classify(r: dict, today: str | None = None) -> str:
     return "quiet" if status == "Went quiet" else "active"
 
 
+# ---------------------------------------------------------------- formatting
 def _e(v) -> str:
     return escape("" if v is None else str(v))
 
 
-def _score_badge(r: dict) -> str:
+def _money(amount, currency) -> str:
+    cur = (currency or "USD").upper()
+    if cur == "%":
+        return f"{amount:g}% commission"
+    sym = {"USD": "$", "EUR": "€", "GBP": "£", "CAD": "CA$", "AUD": "A$"}.get(cur)
+    num = f"{amount:,.0f}" if float(amount).is_integer() else f"{amount:,.2f}"
+    return f"{sym}{num}" if sym else f"{num} {cur}"
+
+
+def pay_short(r: dict) -> tuple[str, float]:
+    """(short label, numeric sort key) for the Pay column."""
+    amt = r.get("compensation_amount")
+    if amt is not None:
+        try:
+            amt = float(amt)
+            pct = (r.get("compensation_currency") or "") == "%"
+            return _money(amt, r.get("compensation_currency")), (0 if pct else amt)
+        except (TypeError, ValueError):
+            pass
+    t = r.get("compensation_type") or ""
+    label = {"Product only": "Product", "Commission": "Commission", "To be negotiated": "TBD",
+             "Flat fee": "Fee TBD", "Per deliverable": "Fee TBD",
+             "Flat fee + commission": "Fee + commission"}.get(t, "Not stated")
+    return label, -1
+
+
+def _date(v) -> str:
+    v = (v or "")[:10]
+    try:
+        d = datetime.strptime(v, "%Y-%m-%d")
+        return f"{d:%b} {d.day}, {d.year}"
+    except ValueError:
+        return v
+
+
+def _dates_short(r: dict) -> tuple[str, str]:
+    s, e = (r.get("start_date") or "")[:10], (r.get("end_date") or "")[:10]
+    if s and e:
+        return f"{_date(s)} to {_date(e)}", s
+    if s or e:
+        return _date(s or e), s or e
+    return "", ""
+
+
+def _gmail(r: dict) -> str:
+    return f"https://mail.google.com/mail/#all/{_e(r.get('thread_id'))}"
+
+
+def _td(text, sort=None, title=None, cls="", raw=False) -> str:
+    sort_attr = f' data-sort="{_e(sort)}"' if sort is not None else ""
+    title_attr = f' title="{_e(title)}"' if title else ""
+    body = text if raw else _e(text)
+    return f'<td class="{cls}"{sort_attr}{title_attr}>{body}</td>'
+
+
+def _pill(text: str, tone: str, title: str | None = None) -> str:
+    t = f' title="{_e(title)}"' if title else ""
+    return f'<span class="pill {tone}"{t}>{_e(text)}</span>'
+
+
+def _score_cell(r: dict) -> str:
     v = r.get("verification", {})
-    score, label = v.get("score"), v.get("label") or ""
-    cls = "na" if score == "NA" else BADGE.get(label, "warn")
-    text = "NA" if score == "NA" else f"{score}"
-    title = " ".join(v.get("reasons", []))
-    short = "Sender unverified" if score == "NA" else label
-    return f'<span class="badge {cls}" title="{_e(title)}">{_e(text)} · {_e(short)}</span>'
+    s, label = v.get("score"), v.get("label") or ""
+    tip = f"{label}. {' '.join(v.get('reasons', []))}".strip()
+    if s == "NA" or s is None:
+        return _td(_pill("NA", "mute", tip), sort=-1, raw=True, cls="c-score num")
+    return _td(_pill(str(s), SCORE_TONE.get(label, "warn"), tip), sort=s, raw=True, cls="c-score num")
 
 
-def _dates(r: dict) -> str:
-    span = " to ".join(x for x in (r.get("start_date"), r.get("end_date")) if x)
-    return span or (r.get("deadlines_text") or "")
+def _brand_cell(r: dict) -> str:
+    v = r.get("verification", {})
+    risky = (isinstance(v.get("score"), int) and v["score"] < 40) or bool(r.get("red_flags"))
+    flags = "; ".join(r.get("red_flags") or []) or "low sender score"
+    dot = f'<i class="dot" title="Red flags: {_e(flags)}"></i>' if risky else ""
+    name = r.get("brand_name") or "Unknown brand"
+    tip = " | ".join(x for x in (name, r.get("summary"), r.get("next_step") and f"Next: {r['next_step']}") if x)
+    return (f'<th scope="row" class="c-brand" data-sort="{_e(name.lower())}" title="{_e(tip)}">{dot}'
+            f'<a href="{_gmail(r)}" target="_blank" rel="noopener">{_e(name)}</a></th>')
 
 
-def _card(r: dict) -> str:
-    sub = " · ".join(x for x in (r.get("company_type"), r.get("industry"), r.get("location")) if x)
-    rows = [
-        ("Deal", r.get("partnership_type")),
-        ("Status", r.get("status")),
-        ("Deliverables", "<br>".join(_e(d) for d in r.get("deliverables") or []) or None),
-        ("Dates", _dates(r)),
-        ("Pay", fmt_comp(r)),
-    ]
-    body = "".join(
-        f"<dt>{k}</dt><dd>{v if k == 'Deliverables' else _e(v)}</dd>" for k, v in rows if v
+def _cell(r: dict, c: str) -> str:
+    if c == "brand":
+        return _brand_cell(r)
+    if c == "industry":
+        tip = " · ".join(x for x in (r.get("company_type"), r.get("industry"), r.get("location")) if x)
+        return _td(r.get("industry") or "", title=tip, cls="c-ind")
+    if c == "type":
+        t = norm_type(r)
+        return _td(TYPE_SHORT.get(t, t), title=t, cls="c-type")
+    if c == "status":
+        st = norm_status(r)
+        return _td(_pill(STATUS_LABEL.get(st, st), STATUS_TONE.get(st, "info"), st), sort=st, raw=True, cls="c-status")
+    if c == "pay":
+        label, key = pay_short(r)
+        short = {"Commission": "% only", "Fee + commission": "Fee + %", "Not stated": "n/a", "Fee TBD": "TBD"}.get(label)
+        body = (f'<span class="full">{_e(label)}</span><span class="short">{_e(short)}</span>' if short else _e(label))
+        if label.endswith("% commission"):
+            body = f'<span class="full">{_e(label)}</span><span class="short">{_e(label.split()[0])}</span>'
+        return _td(body, sort=key, title=r.get("compensation_text") or label, raw=True, cls="c-pay num")
+    if c == "deliverables":
+        d = r.get("deliverables") or []
+        text = (d[0] + (f" +{len(d) - 1}" if len(d) > 1 else "")) if d else ""
+        return _td(text, sort=len(d), title="\n".join(d), cls="c-deliv")
+    if c == "dates":
+        full, key = _dates_short(r)
+        start = _date(key) if key else ""
+        tip = " | ".join(x for x in (full, r.get("deadlines_text")) if x)
+        return _td(start, sort=key, title=tip, cls="c-dates")
+    if c == "paid":
+        ps = r.get("payment_status") or ""
+        tone = {"Paid": "good", "Invoice sent": "info", "Payment pending": "warn"}.get(ps, "mute")
+        show = ps and ps not in ("Unknown", "Not applicable")
+        return _td(_pill(ps, tone) if show else "", sort=ps if show else "", raw=True, cls="c-paid")
+    if c == "score":
+        return _score_cell(r)
+    if c == "last":
+        d = (r.get("last_message_date") or "")[:10]
+        full = _date(d)
+        short = full.rsplit(",", 1)[0]
+        body = f'<span class="full">{_e(full)}</span><span class="short">{_e(short)}</span>'
+        return _td(body, sort=d, raw=True, cls="c-last num")
+    raise KeyError(c)
+
+
+HEAD = {
+    "brand": "Brand", "industry": "Industry", "type": "Type", "status": "Status", "pay": "Pay",
+    "deliverables": "Deliverables", "dates": "Starts", "paid": "Paid",
+    "score": '<span class="full">Sender</span><span class="short">Score</span>',
+    "last": '<span class="full">Last email</span><span class="short">Date</span>',
+}
+NUMERIC = {"pay", "score"}
+CLS = {"brand": "c-brand", "industry": "c-ind", "type": "c-type", "status": "c-status", "pay": "c-pay num",
+       "deliverables": "c-deliv", "dates": "c-dates", "paid": "c-paid", "score": "c-score num", "last": "c-last num"}
+
+
+def _table(rows: list[dict], cols: list[str], table_id: str, empty: str, row_attr=None) -> str:
+    head = "".join(
+        f'<th scope="col" class="{CLS[c]}" data-type="{"num" if c in NUMERIC else "text"}"'
+        f'{" aria-sort=descending" if c == "last" else ""}><button type="button">{HEAD[c]}</button></th>'
+        for c in cols
     )
-    flags = r.get("red_flags") or []
-    flag_html = (f'<p class="flags"><strong>Red flags:</strong> {_e("; ".join(flags))}</p>' if flags else "")
-    summary = f'<p class="summary">{_e(r.get("summary"))}</p>' if r.get("summary") else ""
-    nxt = f'<p class="next"><strong>Next:</strong> {_e(r.get("next_step"))}</p>' if r.get("next_step") else ""
-    v = r.get("verification", {})
-    last = (r.get("last_message_date") or "")[:10]
-    search = " ".join(str(x) for x in (r.get("brand_name"), sub, r.get("status"), r.get("partnership_type")) if x).lower()
-    risky = isinstance(v.get("score"), int) and v["score"] < 40 or bool(flags)
-    return f"""
-<article class="deal{' risky' if risky else ''}" data-search="{_e(search)}">
-  <header><h3>{_e(r.get('brand_name') or 'Unknown brand')}</h3>{_score_badge(r)}</header>
-  <p class="sub">{_e(sub)}</p>
-  {summary}
-  <dl>{body}</dl>
-  {flag_html}{nxt}
-  <footer><span>From {_e(v.get('sender'))}</span><span>Last email {_e(last)}</span>
-  <a href="https://mail.google.com/mail/#all/{_e(r.get('thread_id'))}" target="_blank" rel="noopener">Open in Gmail</a></footer>
-</article>"""
+    body = "".join(
+        f"<tr{row_attr(r) if row_attr else ''}>" + "".join(_cell(r, c) for c in cols) + "</tr>" for r in rows
+    )
+    empty_row = f'<tr class="empty-row"{" hidden" if rows else ""}><td colspan="{len(cols)}">{_e(empty)}</td></tr>'
+    return (f'<div class="table-wrap"><table class="deals sortable filterable" id="{table_id}">'
+            f"<thead><tr>{head}</tr></thead><tbody>{body}{empty_row}</tbody></table></div>")
 
 
-def _grid(recs: list[dict], empty: str) -> str:
-    if not recs:
-        return f'<p class="empty">{_e(empty)}</p>'
-    return '<div class="deals">' + "".join(_card(r) for r in recs) + "</div>"
+def _paid_amount(r: dict) -> tuple[float | None, str]:
+    amt = r.get("paid_amount") if r.get("paid_amount") is not None else r.get("compensation_amount")
+    cur = (r.get("paid_currency") or r.get("compensation_currency") or "USD").upper()
+    try:
+        return (float(amt) if amt is not None else None), cur
+    except (TypeError, ValueError):
+        return None, cur
+
+
+def _paid_table(paid: list[dict]) -> tuple[str, str]:
+    """(html, total label)"""
+    totals: dict[str, float] = {}
+    rows = []
+    for r in sorted(paid, key=lambda r: r.get("paid_date") or "", reverse=True):
+        amt, cur = _paid_amount(r)
+        if amt is not None and cur != "%":
+            totals[cur] = totals.get(cur, 0) + amt
+        t = norm_type(r)
+        rows.append(
+            "<tr>" + _brand_cell(r)
+            + _td(TYPE_SHORT.get(t, t), title=t, cls="c-type")
+            + _td(_money(amt, cur) if amt is not None else "Not stated", sort=amt if amt is not None else -1, cls="num")
+            + _td(_date(r.get("paid_date")), sort=(r.get("paid_date") or "")[:10], cls="num")
+            + "</tr>"
+        )
+    total = ", ".join(_money(v, k) for k, v in sorted(totals.items())) or "$0"
+    if not paid:
+        return ('<div class="panel note">No payouts recorded yet. A deal appears here once its emails confirm '
+                'payment was sent, such as "payment sent" or a PayPal or bank confirmation in the thread.</div>'), total
+    html = (f'<div class="table-wrap"><table class="deals sortable compact" id="paid">'
+            f'<thead><tr><th scope="col" class="c-brand" data-type="text"><button type="button">Brand</button></th>'
+            f'<th scope="col" class="c-type" data-type="text"><button type="button">Type</button></th>'
+            f'<th scope="col" class="num" data-type="num"><button type="button">Amount</button></th>'
+            f'<th scope="col" class="num" data-type="text" aria-sort="descending"><button type="button">Paid on</button></th>'
+            f'</tr></thead><tbody>{"".join(rows)}</tbody>'
+            f'<tfoot><tr><th scope="row">Total</th><td></td><td class="num">{_e(total)}</td><td></td></tr></tfoot>'
+            f"</table></div>")
+    return html, total
+
+
+SCRIPT = """
+<script>
+(function () {
+  // Sorting: click a column header. Numbers sort numerically, everything else as text.
+  document.querySelectorAll('table.sortable').forEach(function (table) {
+    var heads = table.querySelectorAll('thead th');
+    heads.forEach(function (th, i) {
+      th.querySelector('button').addEventListener('click', function () {
+        var dir = th.getAttribute('aria-sort') === 'descending' ? 'ascending' : 'descending';
+        heads.forEach(function (h) { h.removeAttribute('aria-sort'); });
+        th.setAttribute('aria-sort', dir);
+        var num = th.dataset.type === 'num';
+        var body = table.tBodies[0];
+        var rows = Array.prototype.filter.call(body.rows, function (r) { return !r.classList.contains('empty-row'); });
+        rows.sort(function (a, b) {
+          var x = a.cells[i], y = b.cells[i];
+          var av = x.dataset.sort !== undefined ? x.dataset.sort : x.textContent.trim().toLowerCase();
+          var bv = y.dataset.sort !== undefined ? y.dataset.sort : y.textContent.trim().toLowerCase();
+          if (num) { av = parseFloat(av); bv = parseFloat(bv); if (isNaN(av)) av = -Infinity; if (isNaN(bv)) bv = -Infinity; }
+          var c = av < bv ? -1 : av > bv ? 1 : 0;
+          return dir === 'ascending' ? c : -c;
+        });
+        var empty = body.querySelector('.empty-row');
+        rows.forEach(function (r) { body.insertBefore(r, empty); });
+      });
+    });
+  });
+  // Search box + section filter chips
+  var q = document.getElementById('q'), chips = document.querySelectorAll('.chip');
+  var on = document.querySelector('.chip.on');
+  var section = on ? on.dataset.section : null;
+  function apply() {
+    var term = (q.value || '').toLowerCase().trim();
+    document.querySelectorAll('table.filterable').forEach(function (t) {
+      var shown = 0;
+      Array.prototype.forEach.call(t.tBodies[0].rows, function (r) {
+        if (r.classList.contains('empty-row')) return;
+        var ok = (!section || r.dataset.section === section) && (!term || r.textContent.toLowerCase().indexOf(term) > -1);
+        r.hidden = !ok; if (ok) shown++;
+      });
+      var empty = t.querySelector('.empty-row'); if (empty) empty.hidden = shown > 0;
+    });
+  }
+  q.addEventListener('input', apply);
+  chips.forEach(function (c) {
+    c.addEventListener('click', function () {
+      chips.forEach(function (x) { x.classList.remove('on'); x.setAttribute('aria-pressed', 'false'); });
+      c.classList.add('on'); c.setAttribute('aria-pressed', 'true'); section = c.dataset.section; apply();
+    });
+  });
+  apply();
+})();
+</script>"""
 
 
 def _page(title: str, active: str, counts: dict, last_sync: str, content: str) -> str:
     nav = "".join(
         f'<a href="{href}"{" class=on" if key == active else ""}>{label} <span>{counts[key]}</span></a>'
-        for key, href, label in (
-            ("deals", "index.html", "Deals"),
-            ("inbox", "unanswered.html", "Unanswered &amp; declined"),
-        )
+        for key, href, label in (("deals", "index.html", "Deals"), ("inbox", "unanswered.html", "Unanswered"))
     )
     return f"""<!DOCTYPE html>
 <html lang="en">
@@ -128,35 +337,31 @@ def _page(title: str, active: str, counts: dict, last_sync: str, content: str) -
   <div class="board-head">
     <div>
       <h1>{title}</h1>
-      <p class="muted">Last synced {_e(last_sync)}. Hover a sender score to see why it was scored that way.</p>
+      <p class="muted">Synced {_e(last_sync)}</p>
     </div>
-    <input id="q" type="search" placeholder="Filter by brand, industry, status..." aria-label="Filter deals">
+    <input id="q" type="search" placeholder="Search" aria-label="Search deals">
   </div>
   {content}
 </main>
 <footer>
   <div class="wrap">
-    <a href="privacy.html">Privacy Policy</a>
-    <a href="terms.html">Terms of Service</a>
-    <a href="https://github.com/coltenmorris/sponsor-tracker">GitHub</a>
-    <p>Partnership Tracker scans one Gmail inbox daily for brand sponsorship and collaboration offers, checks that senders really belong to the brand, and keeps deal terms up to date. Sender score: 0 to 100 confidence that the sender's address belongs to the brand; NA when the brand's real domain is unknown.</p>
+    <a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="https://github.com/coltenmorris/sponsor-tracker">GitHub</a>
+    <p>Tap a column name to sort. Hover a cell for full details. Sender: 0 to 100 confidence the sender belongs to the brand (NA means the brand's domain is unknown). Red dot means red flags.</p>
   </div>
 </footer>
-<script>
-document.getElementById('q').addEventListener('input', function (e) {{
-  var q = e.target.value.toLowerCase().trim();
-  document.querySelectorAll('.deal').forEach(function (el) {{
-    el.style.display = !q || el.dataset.search.indexOf(q) > -1 ? '' : 'none';
-  }});
-}});
-</script>
+{SCRIPT}
 </body>
 </html>
 """
 
 
-def _section(title: str, recs: list[dict], empty: str) -> str:
-    return f'<h2>{title} <span class="count">{len(recs)}</span></h2>' + _grid(recs, empty)
+def _stat(label: str, value: str, href: str | None = None) -> str:
+    inner = f'<span class="stat-v">{_e(value)}</span><span class="stat-l">{_e(label)}</span>'
+    return f'<a class="stat" href="{href}">{inner}</a>' if href else f'<div class="stat">{inner}</div>'
+
+
+MAIN_COLS = ["brand", "industry", "type", "status", "pay", "deliverables", "dates", "paid", "score", "last"]
+INBOX_COLS = ["brand", "industry", "type", "pay", "deliverables", "score", "last"]
 
 
 def build_site(records: list[dict], last_run: str | None, out_dir: Path, today: str | None = None) -> dict:
@@ -167,16 +372,41 @@ def build_site(records: list[dict], last_run: str | None, out_dir: Path, today: 
     n = {k: len(v) for k, v in groups.items()}
     counts = {"deals": n["active"] + n["past"], "inbox": n["unanswered"] + n["declined"] + n["quiet"]}
     try:
-        when = datetime.fromisoformat(last_run).astimezone(timezone.utc).strftime("%b %d, %Y at %H:%M UTC")
+        d = datetime.fromisoformat(last_run).astimezone(timezone.utc)
+        when = f"{d:%b} {d.day}, {d.year}, {d:%H:%M} UTC"
     except (TypeError, ValueError):
         when = "never"
 
-    page1 = (_section("Active deals", groups["active"], "No active deals right now.")
-             + _section("Past accepted deals", groups["past"], "No completed deals yet."))
-    page2 = (_section("Awaiting your reply", groups["unanswered"], "You're all caught up.")
-             + _section("Declined", groups["declined"], "No declined deals.")
-             + _section("Went quiet", groups["quiet"], "No stalled conversations."))
+    paid = [r for r in records if r.get("payment_status") == "Paid"]
+    paid_html, paid_total = _paid_table(paid)
+    accepted = sum(1 for r in records if norm_status(r) in ACCEPTED_STATUSES)
+    deals = groups["active"] + groups["past"]
+
+    stats = ('<div class="stats">'
+             + _stat("Active", str(n["active"])) + _stat("Accepted", str(accepted))
+             + _stat("Paid out", paid_total) + _stat("Awaiting reply", str(n["unanswered"]), "unanswered.html")
+             + "</div>")
+    page1 = (stats
+             + f'<h2>Paid out <span class="count">{len(paid)}</span></h2>' + paid_html
+             + f'<h2>Active &amp; accepted <span class="count">{len(deals)}</span></h2>'
+             + _table(deals, MAIN_COLS, "deals", "No deals match."))
+
+    label = {"unanswered": "Awaiting reply", "declined": "Declined", "quiet": "Went quiet"}
+    chips = "".join(
+        f'<button type="button" class="chip{" on" if k == "unanswered" else ""}" data-section="{k}" '
+        f'aria-pressed="{"true" if k == "unanswered" else "false"}">{label[k]} <span>{n[k]}</span></button>'
+        for k in ("unanswered", "declined", "quiet")
+    )
+    section_of = {}
+    for k in ("unanswered", "declined", "quiet"):
+        for r in groups[k]:
+            section_of[r.get("thread_id")] = k
+    inbox = groups["unanswered"] + groups["declined"] + groups["quiet"]
+    page2 = (f'<div class="chips" role="group" aria-label="Show">{chips}</div>'
+             + _table(inbox, INBOX_COLS, "inbox", "Nothing here.",
+                      lambda r: f' data-section="{section_of[r.get("thread_id")]}"'))
+
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / "index.html").write_text(_page("Deals", "deals", counts, when, page1))
-    (out_dir / "unanswered.html").write_text(_page("Unanswered &amp; declined", "inbox", counts, when, page2))
-    return {**n, **counts}
+    (out_dir / "unanswered.html").write_text(_page("Unanswered", "inbox", counts, when, page2))
+    return {**n, **counts, "paid": len(paid)}

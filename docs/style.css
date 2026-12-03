@@ -45,7 +45,7 @@ header.site .wrap { display: flex; align-items: center; justify-content: space-b
 header.site .brand { font-weight: 700; text-decoration: none; color: var(--on-bg); letter-spacing: -0.01em; font-size: 17px; }
 header.site nav a { margin-left: 22px; text-decoration: none; color: var(--on-bg-muted); font-size: 15px; }
 header.site nav a:hover { color: #fff; }
-.wrap { max-width: 1180px; margin: 0 auto; padding: 0 24px; }
+.wrap { max-width: 1320px; margin: 0 auto; padding: 0 24px; }
 
 /* ---------- Deal board ---------- */
 nav.tabs a { margin-left: 8px; padding: 7px 14px; border-radius: 999px; }
@@ -63,32 +63,76 @@ nav.tabs a.on span { background: var(--accent-soft); color: var(--accent); }
 #q:focus { outline: 2px solid rgba(255, 255, 255, 0.9); outline-offset: 2px; }
 .board h2 { font-size: 20px; margin: 32px 0 14px; color: #fff; text-shadow: 0 1px 12px rgba(10, 8, 50, 0.35); }
 .board h2 .count { font-size: 13px; background: rgba(255, 255, 255, 0.2); color: #fff; border-radius: 999px; padding: 2px 10px; vertical-align: middle; text-shadow: none; }
-.deals { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 18px; align-items: start; }
-.deal {
-  background: var(--glass); border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px;
-  backdrop-filter: blur(16px) saturate(130%); -webkit-backdrop-filter: blur(16px) saturate(130%);
+/* Summary numbers */
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 18px 0 6px; }
+.stat {
+  background: var(--glass); border: 1px solid var(--line); border-radius: 14px; padding: 14px 18px;
+  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); text-decoration: none; color: var(--ink);
+  display: flex; flex-direction: column; min-height: 78px; justify-content: center;
+}
+a.stat:hover { background: var(--glass-strong); }
+.stat-v { font-size: 24px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stat-l { font-size: 13px; color: var(--muted); }
+
+/* Section filter chips */
+.chips { display: flex; gap: 8px; flex-wrap: wrap; margin: 18px 0 14px; }
+.chip {
+  font: inherit; font-size: 14px; padding: 7px 14px; border-radius: 999px; cursor: pointer;
+  border: 1px solid rgba(255, 255, 255, 0.45); background: rgba(255, 255, 255, 0.14); color: var(--on-bg);
+}
+.chip span { opacity: 0.8; margin-left: 4px; }
+.chip.on { background: rgba(255, 255, 255, 0.92); color: var(--accent); font-weight: 600; }
+
+/* Tables */
+.table-wrap {
+  background: var(--glass); border: 1px solid var(--line); border-radius: 14px; overflow: auto;
+  max-height: 72vh; backdrop-filter: blur(16px) saturate(130%); -webkit-backdrop-filter: blur(16px) saturate(130%);
   box-shadow: 0 10px 30px rgba(12, 10, 60, 0.18);
 }
-.deal.risky { box-shadow: inset 4px 0 0 #e0473c, 0 10px 30px rgba(12, 10, 60, 0.18); }
-.deal header { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
-.deal h3 { margin: 0; font-size: 18px; letter-spacing: -0.01em; }
-.deal .sub { margin: 2px 0 10px; color: var(--muted); font-size: 14px; }
-.deal .summary { margin: 0 0 10px; font-size: 14px; }
-.deal dl { display: grid; grid-template-columns: 96px 1fr; gap: 5px 10px; margin: 0 0 10px; font-size: 14px; }
-.deal dt { color: var(--muted); }
-.deal dd { margin: 0; }
-.deal .flags { background: rgba(253, 227, 224, 0.92); color: #8a2b22; border-radius: 10px; padding: 8px 10px; font-size: 13px; margin: 0 0 8px; }
-.deal .next { font-size: 13px; margin: 0 0 8px; }
-.deal footer { padding-top: 10px; border-top: 1px solid var(--soft-line); display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12.5px; color: var(--muted); }
-.deal footer a { margin-left: auto; font-weight: 600; }
-.badge { white-space: nowrap; font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; cursor: help; }
-.badge.good { background: #dcf3e6; color: #17603a; }
-.badge.warn { background: #fff0cc; color: #7a580a; }
-.badge.bad { background: #fde0dc; color: #a3271b; }
-.badge.na { background: #e8e8f3; color: var(--muted); }
-.empty {
-  color: var(--on-bg); background: rgba(255, 255, 255, 0.12); border: 1px dashed rgba(255, 255, 255, 0.45);
-  border-radius: 16px; padding: 22px; text-align: center;
+table.deals { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 14px; table-layout: fixed; min-width: 1100px; }
+.short { display: none; }
+table.compact { min-width: 520px; }
+table.deals th, table.deals td {
+  height: 44px; padding: 0 12px; text-align: left; vertical-align: middle; border-bottom: 1px solid var(--soft-line);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+table.deals thead th {
+  position: sticky; top: 0; z-index: 2; height: 40px; background: rgba(246, 245, 255, 0.97);
+  font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted);
+}
+table.deals thead th button {
+  all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; width: 100%;
+}
+table.deals thead th.num button { justify-content: flex-end; }
+table.deals thead th button::after { content: "↕"; opacity: 0.35; font-size: 11px; }
+table.deals thead th[aria-sort="descending"] button::after { content: "↓"; opacity: 1; color: var(--accent); }
+table.deals thead th[aria-sort="ascending"] button::after { content: "↑"; opacity: 1; color: var(--accent); }
+table.deals thead th button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+table.deals tbody tr:hover > * { background: rgba(255, 255, 255, 0.6); }
+table.deals tbody tr:last-child > * { border-bottom: 0; }
+table.deals tr[hidden] { display: none; }
+table.deals .num { text-align: right; font-variant-numeric: tabular-nums; }
+table.deals tfoot th, table.deals tfoot td { font-weight: 700; background: rgba(246, 245, 255, 0.9); border-bottom: 0; border-top: 1px solid var(--soft-line); }
+.c-brand { width: 170px; font-weight: 600; position: sticky; left: 0; z-index: 1; background: rgba(255, 255, 255, 0.94); }
+thead .c-brand { z-index: 3; }
+.c-brand a { color: var(--ink); text-decoration: none; }
+.c-brand a:hover { color: var(--accent); text-decoration: underline; }
+/* Industry and Deliverables share whatever width is left */
+.c-type { width: 92px; } .c-status { width: 124px; } .c-pay { width: 118px; }
+.c-dates { width: 116px; } .c-paid { width: 104px; } .c-score { width: 78px; } .c-last { width: 124px; }
+table.compact .c-type { width: 120px; }
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #e0473c; margin-right: 7px; vertical-align: 1px; }
+.pill { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; vertical-align: middle;
+  font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px; line-height: 1.4; }
+.pill.good { background: #dcf3e6; color: #17603a; }
+.pill.info { background: #e2e6ff; color: #2f34b5; }
+.pill.warn { background: #fff0cc; color: #7a580a; }
+.pill.bad { background: #fde0dc; color: #a3271b; }
+.pill.mute { background: #e8e8f3; color: var(--muted); }
+.empty-row td { text-align: center; color: var(--muted); }
+.panel.note {
+  background: var(--glass); border: 1px solid var(--line); border-radius: 14px; padding: 14px 18px; font-size: 14px; color: var(--muted);
+  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
 }
 
 /* ---------- Policy pages ---------- */
@@ -111,10 +155,25 @@ body > footer p { max-width: 760px; }
 @media (max-width: 700px) {
   header.site .wrap { flex-direction: column; align-items: flex-start; gap: 10px; }
   nav.tabs a { margin: 0 6px 0 0; }
-  .deals { grid-template-columns: 1fr; }
+  .stats { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .stat { min-height: 66px; padding: 10px 14px; }
+  .stat-v { font-size: 20px; }
+  table.deals, table.compact { min-width: 0; font-size: 13px; }
+  .full { display: none; } .short { display: inline; }
+  table.deals .c-ind, table.deals .c-deliv, table.deals .c-dates, table.deals .c-type, table.deals .c-paid { display: none; }
+  table.deals thead th { font-size: 11px; letter-spacing: 0.02em; }
+  .c-brand { width: 32%; }
+  .c-brand { width: 30%; }
+  #deals .c-status { width: 32%; } #deals .c-pay { width: 20%; } #deals .c-score { width: 18%; }
+  table.deals .pill { font-size: 11px; padding: 2px 7px; } #deals .c-last { display: none; }
+  #inbox .c-brand { width: 34%; } #inbox .c-pay { width: 26%; } #inbox .c-score { width: 18%; } #inbox .c-last { width: 22%; }
+  #paid .c-brand { width: 40%; }
+  table.deals th, table.deals td { padding: 0 8px; }
+  .table-wrap { max-height: none; }
+  #q { width: 100%; }
   .doc { margin: 20px 12px; padding: 28px 22px; }
   .board-head h1 { font-size: 28px; }
 }
 @media (prefers-reduced-transparency: reduce) {
-  .deal, .doc { background: #fff; }
+  .table-wrap, .stat, .doc { background: #fff; }
 }
