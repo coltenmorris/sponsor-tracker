@@ -21,7 +21,7 @@ Rules:
   * acceptance_evidence: when Accepted, quote ME's (or the brand's, if accepting ME's terms) agreeing words, max 15 words. accepted_date: date of that message.
   * Use "Completed" once every deliverable has been delivered and approved or posted, even if payment is still outstanding. "In progress" means agreed but content still being made, reviewed or scheduled.
   * status must be consistent: only use Agreed, Contract sent, In progress or Completed when creator_accepted is "Accepted".
-- deals: a thread can hold more than one deal with the same brand (e.g. a second campaign months later with a new price or new deliverables). List EVERY separate deal in "deals", oldest first. Renegotiating the same campaign updates that deal; a new campaign after an earlier one was agreed, delivered, declined or abandoned is a NEW deal. Keep deals from the PREVIOUS RECORD in the same order and update them. Give each a short title (e.g. "Fall Reel campaign", "Holiday gifting"). The top-level deal fields (status, deliverables, dates, compensation, creator_accepted) must describe the MOST RECENT deal.
+- deals: a thread can hold more than one deal with the same brand (e.g. a second campaign months later with a new price or new deliverables). List EVERY separate deal in "deals", oldest first. Renegotiating the same campaign updates that deal; a new campaign after an earlier one was agreed, delivered, declined or abandoned is a NEW deal. Keep every deal from the PREVIOUS RECORD in the same order and update them; never drop a deal just because this part of the thread does not mention it. Always return "deals" with at least one entry. Give each a short title (e.g. "Fall Reel campaign", "Holiday gifting"). The top-level deal fields (status, deliverables, dates, compensation, creator_accepted) must describe the MOST RECENT deal.
 - status "Awaiting my reply" means the LAST message is from the brand and needs an answer from ME. If the last message is from ME, never use it: use "Waiting on brand" for an unagreed deal, or the right accepted status (e.g. "In progress" when work is delivered and an invoice is outstanding).
 - Deadlines: for each deliverable, record when a DRAFT is due to the brand for review (draft_due) and when the final content must be POSTED or go live (post_due), plus how long it must stay up (keep_live, e.g. "30 days") if stated. draft_due_date / post_due_date on the deal are the earliest outstanding ones. Convert dates like "7/5" or "by 6th July" to YYYY-MM-DD using the email's year (or the next occurrence after the email date). If only a window is given ("go live 7/26 to 8/10"), post_due is the last day of the window and put the window in notes. Use null when a date is not stated; never guess.
 - Dates as ISO YYYY-MM-DD when a specific date is given; otherwise keep the wording in *_text.
@@ -119,7 +119,10 @@ _props = TOOL["input_schema"]["properties"]
 _props["title"] = {"type": ["string", "null"], "description": "Short name for this deal, e.g. 'Fall Reel campaign'."}
 TOOL["input_schema"]["properties"]["deals"] = {
     "type": "array",
-    "description": "Every separate deal in this thread, oldest first. Usually one.",
+    "minItems": 1,
+    "description": ("ALWAYS fill this, with at least one entry. Every separate deal in this thread, oldest first, "
+                    "including earlier campaigns that are finished or only mentioned in passing "
+                    "(e.g. 'the first Reel was delivered')."),
     "items": {
         "type": "object",
         "properties": {k: _props[k] for k in DEAL_FIELDS},

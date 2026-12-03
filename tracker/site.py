@@ -268,10 +268,6 @@ def _score_cell(r: dict) -> str:
 
 
 def _brand_cell(r: dict, child: bool = False) -> str:
-    v = r.get("verification", {})
-    risky = (isinstance(v.get("score"), int) and v["score"] < 40) or bool(r.get("red_flags"))
-    flags = "; ".join(r.get("red_flags") or []) or "low sender score"
-    dot = f'<i class="dot" title="Red flags: {_e(flags)}"></i>' if risky else ""
     name = r.get("brand_name") or "Unknown brand"
     tip = " | ".join(x for x in (name, r.get("summary"), r.get("next_step") and f"Next: {r['next_step']}") if x)
     if child:  # a repeat deal under its brand's group header
@@ -282,7 +278,7 @@ def _brand_cell(r: dict, child: bool = False) -> str:
     if r.get("_deal_n", 1) > 1:  # one of several deals in this thread; say which
         tag = f' <span class="deal-tag">{_e(deal_label(r))}</span>'
         tip = f"{name}: {deal_label(r)} | " + tip
-    return (f'<th scope="row" class="c-brand" data-sort="{_e(name.lower())}" title="{_e(tip)}">{dot}'
+    return (f'<th scope="row" class="c-brand" data-sort="{_e(name.lower())}" title="{_e(tip)}">'
             f'<a href="{_gmail(r)}" target="_blank" rel="noopener">{_e(name)}</a>{tag}</th>')
 
 
@@ -356,11 +352,6 @@ CLS = {"brand": "c-brand", "industry": "c-ind", "type": "c-type", "status": "c-s
 def _group_head(rows: list[dict], cols: list[str]) -> str:
     """Header row for a brand with more than one deal: name, deal count, total pay."""
     r0 = rows[0]
-    v = r0.get("verification", {})
-    risky = any((isinstance(x.get("verification", {}).get("score"), int) and x["verification"]["score"] < 40)
-                or x.get("red_flags") for x in rows)
-    flags = "; ".join(sorted({f for x in rows for f in (x.get("red_flags") or [])})) or "low sender score"
-    dot = f'<i class="dot" title="Red flags: {_e(flags)}"></i>' if risky else ""
     totals: dict[str, float] = {}
     for x in rows:
         amt = x.get("compensation_amount")
@@ -374,9 +365,8 @@ def _group_head(rows: list[dict], cols: list[str]) -> str:
     name = r0.get("brand_name") or "Unknown brand"
     info = f"{len(rows)} deals" + (f" · {total} total" if total else "")
     sub = " · ".join(x for x in (r0.get("industry"), r0.get("location")) if x)
-    del v
     return (f'<tr class="group-head"><th scope="rowgroup" class="c-brand" data-sort="{_e(name.lower())}" '
-            f'title="{_e(name)}">{dot}{_e(name)}</th>'
+            f'title="{_e(name)}">{_e(name)}</th>'
             f'<td colspan="{len(cols) - 1}"><span class="g-info">{_e(info)}</span>'
             f'{f" <span class=g-sub>{_e(sub)}</span>" if sub else ""}</td></tr>')
 
@@ -551,7 +541,7 @@ def _page(title: str, active: str, counts: dict, last_sync: str, content: str,
 <footer>
   <div class="wrap">
     <a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="https://github.com/coltenmorris/sponsor-tracker">GitHub</a>
-    <p>Tap a column name to sort. Hover a cell for full details. A red dot next to a brand means the email showed signs of a possible scam; hover it to see why.</p>
+    <p>Tap a column name to sort. Hover a cell for full details.</p>
   </div>
 </footer>
 {SCRIPT}
