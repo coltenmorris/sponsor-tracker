@@ -826,3 +826,30 @@ def test_popup_details_are_complete_and_safe(tmp_path):
     # deals with no dates get a Details button
     build_site([{**r, "deliverable_items": [], "thread_id": "X2"}], None, tmp_path, today="2026-12-02")
     assert 'class="due details" data-deal="X2-0"' in (tmp_path / "index.html").read_text()
+
+
+def test_counteroffer_goes_quiet_after_three_weeks(tmp_path):
+    from tracker.site import build_site, classify
+
+    def counter(last, **kw):
+        return {"thread_id": kw.pop("tid", "C"), "brand_name": kw.pop("name", "Yope"), "status": "Waiting on brand",
+                "creator_accepted": "Counter-offered", "i_replied": True, "last_from_me": True,
+                "last_message_date": last, **kw}
+
+    today = "2026-12-02"
+    assert classify(counter("2026-11-11"), today) == "quiet"       # exactly 21 days
+    assert classify(counter("2026-11-12"), today) == "discussion"  # 20 days: still waiting
+    assert classify(counter("2026-09-14", last_from_me=False), today) == "discussion"  # brand replied since
+    assert classify({**counter("2026-09-14"), "creator_accepted": "Not yet"}, today) == "discussion"  # not a counter
+    assert classify(counter("2026-11-25"), today, quiet_after_days=7) == "quiet"  # setting is respected
+    # in a thread with several deals, only the latest deal can go quiet
+    assert classify({**counter("2026-09-01"), "_deal_i": 0, "_deal_n": 2}, today) == "discussion"
+
+    c = build_site([counter("2026-09-14", tid="Y", name="Yope"), counter("2026-12-02", tid="M", name="MizuMi")],
+                   None, tmp_path, today=today)
+    p1, p2 = (tmp_path / "index.html").read_text(), (tmp_path / "unanswered.html").read_text()
+    assert "Yope" not in p1 and 'data-section="quiet"' in p2 and ">Yope<" in p2
+    assert "MizuMi" in p1
+    assert "has not replied to your counteroffer since Sep 14, 2026" in p2
+    assert c["quiet"] == 1 and c["discussion"] == 1
+    assert CFG["counteroffer_quiet_after_days"] == 21

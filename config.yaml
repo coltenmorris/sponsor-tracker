@@ -89,6 +89,10 @@ platform_domains:
 apply_gmail_labels: false
 label_prefix: Partnerships
 
+# If you counter-offer and the brand has not replied after this many days, the
+# deal moves to "Went quiet" on the Unanswered tab. A reply moves it back.
+counteroffer_quiet_after_days: 21
+
 # Brands to keep off the Deals page. While a deal with one of these brands is
 # still "in discussion", it is shown on the Unanswered tab (Awaiting reply)
 # instead. If a deal with them is ever accepted, it shows on the Deals page again.

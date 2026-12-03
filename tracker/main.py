@@ -302,7 +302,8 @@ def main(argv=None) -> int:
             from .site import build_site
 
             counts = build_site(store.sorted_records(), store.state.get("last_run"), ROOT / "docs",
-                                move_to_unanswered=cfg.get("move_to_unanswered"))
+                                move_to_unanswered=cfg.get("move_to_unanswered"),
+                                quiet_after_days=int(cfg.get("counteroffer_quiet_after_days", 21)))
             log.info("Website rebuilt: %s", counts)
         log.info("Saved to data/ and PARTNERSHIPS.md")
     if sheet:
