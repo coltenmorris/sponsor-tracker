@@ -127,7 +127,8 @@ class FakeExtractor:
                 "partnership_type": "Paid sponsorship", "deliverables": ["1 Instagram Reel"],
                 "start_date": "2027-01-05", "end_date": None, "compensation_amount": amt,
                 "compensation_currency": "USD", "compensation_type": "Flat fee",
-                "status": "Agreed" if amt == 800 else "Negotiating", "red_flags": []}
+                "status": "Agreed" if amt == 800 else "Negotiating", "red_flags": [],
+                "creator_accepted": "Accepted" if amt == 800 else "Not yet"}
 
 
 def test_end_to_end_new_then_update(tmp_path: Path):
@@ -150,7 +151,7 @@ def test_end_to_end_new_then_update(tmp_path: Path):
     stats = run(CFG, gm, ex, store, check_dns=False)
     rec = store.partnerships["T1"]
     assert stats["updated"] == 1 and rec["compensation_amount"] == 800 and rec["status"] == "Agreed"
-    assert {c["field"] for c in rec["history"][-1]["changes"]} == {"compensation_amount", "status"}
+    assert {c["field"] for c in rec["history"][-1]["changes"]} == {"compensation_amount", "status", "creator_accepted"}
 
     store.save(tmp_path / "P.md")
     md = (tmp_path / "P.md").read_text()
@@ -350,15 +351,18 @@ def test_replied_flag_and_classification():
     store = Store(state={})
     run(CFG, FakeGmail({"T1": t1, "T2": t2}), FakeExtractor(), store, check_dns=False)
     assert store.partnerships["T1"]["i_replied"] is False and classify(store.partnerships["T1"]) == "unanswered"
-    assert store.partnerships["T2"]["i_replied"] is True and classify(store.partnerships["T2"]) == "active"
+    assert store.partnerships["T2"]["i_replied"] is True and classify(store.partnerships["T2"]) == "discussion"
     assert classify({"status": "Declined", "i_replied": True}) == "declined"
     assert classify({"status": "New inquiry"}) == "unanswered"  # older records without the flag
-    assert classify({"status": "Negotiating"}) == "active"
+    assert classify({"status": "Negotiating"}) == "discussion"
     today = "2026-12-02"
-    assert classify({"status": "Agreed", "end_date": "2027-01-10"}, today) == "active"
+    assert classify({"status": "Agreed", "end_date": "2027-01-10"}, today) == "accepted"
     assert classify({"status": "Agreed", "end_date": "2026-08-01"}, today) == "past"
     assert classify({"status": "Completed"}, today) == "past"
-    assert classify({"status": "In progress"}, today) == "active"
+    assert classify({"status": "In progress"}, today) == "accepted"
+    # strict check wins once a record has it
+    assert classify({"status": "In progress", "creator_accepted": "Counter-offered", "i_replied": True}, today) == "discussion"
+    assert classify({"status": "Agreed", "creator_accepted": "Accepted"}, today) == "accepted"
     assert classify({"status": "Went quiet", "i_replied": True}, today) == "quiet"
     assert classify({"status": "Went quiet", "i_replied": False}, today) == "unanswered"
 
@@ -398,7 +402,7 @@ def test_page_one_has_active_and_past_accepted(tmp_path):
     p1, p2 = (tmp_path / "index.html").read_text(), (tmp_path / "unanswered.html").read_text()
     assert "Hoka" in p1 and "Maurten" in p1 and "Whoop" not in p1
     assert 'data-section="quiet"' in p2 and "Whoop" in p2
-    assert c["deals"] == 2 and c["active"] == 1 and c["past"] == 1 and c["inbox"] == 1
+    assert c["deals"] == 2 and c["discussion"] == 1 and c["past"] == 1 and c["inbox"] == 1
     assert 'id="bg"' in p1 and "bg.js" in p2
 
 
@@ -418,7 +422,7 @@ def test_paid_out_table_and_refresh_of_accepted_deals(tmp_path):
     ]
     c = build_site(recs, None, tmp_path, today="2026-12-02")
     p1 = (tmp_path / "index.html").read_text()
-    paid = p1[p1.index('id="paid"'):p1.index('id="deals"')]
+    paid = p1[p1.index('id="paid"'):p1.index('id="discussion"')]
     assert "Hoka" in paid and "Maurten" in paid and "Whoop" not in paid and "$1,600" in paid
     assert c["paid"] == 2 and c["quiet"] == 1  # "Expired" is treated as went quiet
     assert "Gifting" in (tmp_path / "unanswered.html").read_text() and "Gifted" not in (tmp_path / "unanswered.html").read_text().split("<tbody>")[1].split("title=")[0]
@@ -451,3 +455,49 @@ def test_assets_are_cache_busted(tmp_path):
     (tmp_path / "style.css").write_text("a{color:red}")
     build_site([], None, tmp_path)
     assert (tmp_path / "index.html").read_text() != first  # new CSS gives a new link
+
+
+def test_enforce_acceptance_rules():
+    from tracker.main import enforce_acceptance
+
+    d = {"status": "In progress", "creator_accepted": "Not yet"}
+    enforce_acceptance(d); assert d["status"] == "Negotiating"
+    d = {"status": "Agreed", "creator_accepted": "Counter-offered"}
+    enforce_acceptance(d); assert d["status"] == "Negotiating"
+    d = {"status": "Negotiating", "creator_accepted": "Accepted"}
+    enforce_acceptance(d); assert d["status"] == "Agreed"
+    d = {"status": "Completed", "creator_accepted": "Accepted"}
+    enforce_acceptance(d); assert d["status"] == "Completed"
+    d = {"status": "Awaiting my reply", "creator_accepted": "Declined"}
+    enforce_acceptance(d); assert d["status"] == "Declined"
+
+
+def test_page_one_splits_accepted_from_discussion(tmp_path):
+    from tracker.site import build_site
+
+    recs = [
+        {"thread_id": "A", "brand_name": "AXIS-Y", "status": "Agreed", "creator_accepted": "Accepted", "i_replied": True,
+         "acceptance_evidence": "Sounds good, $1,000 for the Reel works", "accepted_date": "2026-12-02",
+         "last_message_date": "2026-12-02"},
+        {"thread_id": "B", "brand_name": "Dimple Color", "status": "Negotiating", "creator_accepted": "Counter-offered",
+         "i_replied": True, "last_message_date": "2026-11-01"},
+        {"thread_id": "C", "brand_name": "Starface", "status": "Awaiting my reply", "creator_accepted": "Not yet",
+         "i_replied": True, "last_message_date": "2026-11-02"},
+    ]
+    c = build_site(recs, None, tmp_path, today="2026-12-02")
+    p1 = (tmp_path / "index.html").read_text()
+    acc = p1[p1.index('id="deals"'):p1.index('id="paid"') if 'id="paid"' in p1 else p1.index("Paid out <span")]
+    disc = p1[p1.index('id="discussion"'):]
+    assert "AXIS-Y" in acc and "Dimple Color" not in acc and "Starface" not in acc
+    assert "Dimple Color" in disc and "Starface" in disc
+    assert "You agreed on Dec 2, 2026" in p1 and "counter-offered" in p1
+    assert c["accepted"] == 1 and c["discussion"] == 2 and c["deals"] == 3
+
+
+def test_replied_threads_are_rechecked_once_for_acceptance():
+    t1 = [raw_msg("m1", "T1", "jen@nike.com", "Nike sponsored Reel, $500"), raw_msg("m2", "T1", ME, "Interested", ts=1_700_000_100_000)]
+    store = Store(state={"partnerships": {"T1": {"thread_id": "T1", "status": "In progress", "i_replied": True,
+                                                  "last_message_id": "m2"}}})
+    ex = FakeExtractor()
+    run(CFG, FakeGmail({"T1": t1}), ex, store, check_dns=False)
+    assert ex.calls == 1 and store.partnerships["T1"]["status"] == "Negotiating"  # $500, not accepted

@@ -45,22 +45,31 @@ def norm_type(r: dict) -> str:
     return TYPE_ALIASES.get(t, t)
 
 
+def is_accepted(r: dict) -> bool:
+    """Creator really agreed to price and deliverables (strict check from the extractor).
+
+    Records from before that check existed fall back to their status until re-read."""
+    if "creator_accepted" in r:
+        return r.get("creator_accepted") == "Accepted" and norm_status(r) != "Declined"
+    return norm_status(r) in ACCEPTED_STATUSES
+
+
 def classify(r: dict, today: str | None = None) -> str:
-    """One of: 'active', 'past', 'unanswered', 'declined', 'quiet'."""
+    """One of: 'accepted', 'past', 'discussion', 'unanswered', 'declined', 'quiet'."""
     status = norm_status(r)
     today = today or datetime.now(timezone.utc).date().isoformat()
-    if status == "Declined":
+    if status == "Declined" or r.get("creator_accepted") == "Declined":
         return "declined"
-    if status in ACCEPTED_STATUSES:
+    if is_accepted(r):
         end = (r.get("end_date") or "")[:10]
         ended = status == "Completed" or (len(end) == 10 and end < today)
-        return "past" if ended else "active"
+        return "past" if ended else "accepted"
     replied = r.get("i_replied")
     if replied is None:  # records saved before i_replied existed
         replied = status not in UNANSWERED_STATUSES
     if not replied:
         return "unanswered"
-    return "quiet" if status == "Went quiet" else "active"
+    return "quiet" if status == "Went quiet" else "discussion"
 
 
 # ---------------------------------------------------------------- formatting
@@ -159,7 +168,12 @@ def _cell(r: dict, c: str) -> str:
         return _td(TYPE_SHORT.get(t, t), title=t, cls="c-type")
     if c == "status":
         st = norm_status(r)
-        return _td(_pill(STATUS_LABEL.get(st, st), STATUS_TONE.get(st, "info"), st), sort=st, raw=True, cls="c-status")
+        tip = st
+        if r.get("acceptance_evidence"):
+            tip = f'{st}. You agreed{" on " + _date(r.get("accepted_date")) if r.get("accepted_date") else ""}: "{r["acceptance_evidence"]}"'
+        elif r.get("creator_accepted") == "Counter-offered":
+            tip = f"{st}. You counter-offered; the brand has not accepted your terms yet."
+        return _td(_pill(STATUS_LABEL.get(st, st), STATUS_TONE.get(st, "info"), tip), sort=st, raw=True, cls="c-status")
     if c == "pay":
         label, key = pay_short(r)
         short = {"Commission": "% only", "Fee + commission": "Fee + %", "Not stated": "n/a", "Fee TBD": "TBD"}.get(label)
@@ -356,7 +370,7 @@ def _page(title: str, active: str, counts: dict, last_sync: str, content: str,
 <footer>
   <div class="wrap">
     <a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="https://github.com/coltenmorris/sponsor-tracker">GitHub</a>
-    <p>Tap a column name to sort. Hover a cell for full details. Sender: 0 to 100 confidence the sender belongs to the brand (NA means the brand's domain is unknown). Red dot means red flags.</p>
+    <p>Tap a column name to sort. Hover a cell for full details. A red dot next to a brand means the email showed signs of a possible scam; hover it to see why.</p>
   </div>
 </footer>
 {SCRIPT}
@@ -370,17 +384,19 @@ def _stat(label: str, value: str, href: str | None = None) -> str:
     return f'<a class="stat" href="{href}">{inner}</a>' if href else f'<div class="stat">{inner}</div>'
 
 
-MAIN_COLS = ["brand", "industry", "type", "status", "pay", "deliverables", "dates", "paid", "score", "last"]
-INBOX_COLS = ["brand", "industry", "type", "pay", "deliverables", "score", "last"]
+MAIN_COLS = ["brand", "industry", "type", "status", "pay", "deliverables", "dates", "paid", "last"]
+DISCUSS_COLS = ["brand", "industry", "type", "status", "pay", "deliverables", "last"]
+INBOX_COLS = ["brand", "industry", "type", "pay", "deliverables", "last"]
 
 
 def build_site(records: list[dict], last_run: str | None, out_dir: Path, today: str | None = None) -> dict:
     """Write index.html and unanswered.html; return the counts."""
-    groups = {k: [] for k in ("active", "past", "unanswered", "declined", "quiet")}
+    groups = {k: [] for k in ("accepted", "past", "discussion", "unanswered", "declined", "quiet")}
     for r in sorted(records, key=lambda r: r.get("last_message_date") or "", reverse=True):
         groups[classify(r, today)].append(r)
     n = {k: len(v) for k, v in groups.items()}
-    counts = {"deals": n["active"] + n["past"], "inbox": n["unanswered"] + n["declined"] + n["quiet"]}
+    counts = {"deals": n["accepted"] + n["past"] + n["discussion"],
+              "inbox": n["unanswered"] + n["declined"] + n["quiet"]}
     try:
         d = datetime.fromisoformat(last_run).astimezone(timezone.utc)
         when = f"{d:%b} {d.day}, {d.year}, {d:%H:%M} UTC"
@@ -389,17 +405,20 @@ def build_site(records: list[dict], last_run: str | None, out_dir: Path, today: 
 
     paid = [r for r in records if r.get("payment_status") == "Paid"]
     paid_html, paid_total = _paid_table(paid)
-    accepted = sum(1 for r in records if norm_status(r) in ACCEPTED_STATUSES)
-    deals = groups["active"] + groups["past"]
+    accepted = groups["accepted"] + groups["past"]
 
     stats = ('<div class="stats">'
-             + _stat("Active", str(n["active"])) + _stat("Accepted", str(accepted))
+             + _stat("Accepted", str(len(accepted))) + _stat("In discussion", str(n["discussion"]))
              + _stat("Paid out", paid_total) + _stat("Awaiting reply", str(n["unanswered"]), "unanswered.html")
              + "</div>")
     page1 = (stats
+             + f'<h2>Accepted <span class="count">{len(accepted)}</span></h2>'
+             + '<p class="hint">You agreed to both the pay and the deliverables. Hover a status to see your reply.</p>'
+             + _table(accepted, MAIN_COLS, "deals", "No accepted deals yet.")
              + f'<h2>Paid out <span class="count">{len(paid)}</span></h2>' + paid_html
-             + f'<h2>Active &amp; accepted <span class="count">{len(deals)}</span></h2>'
-             + _table(deals, MAIN_COLS, "deals", "No deals match."))
+             + f'<h2>In discussion <span class="count">{n["discussion"]}</span></h2>'
+             + '<p class="hint">You have replied, but have not agreed to final terms yet.</p>'
+             + _table(groups["discussion"], DISCUSS_COLS, "discussion", "Nothing in discussion."))
 
     label = {"unanswered": "Awaiting reply", "declined": "Declined", "quiet": "Went quiet"}
     chips = "".join(

@@ -129,6 +129,7 @@ table.compact .c-type { width: 120px; }
 .pill.warn { background: #fff0cc; color: #7a580a; }
 .pill.bad { background: #fde0dc; color: #a3271b; }
 .pill.mute { background: #e8e8f3; color: var(--muted); }
+.hint { margin: -6px 0 12px; font-size: 13px; color: var(--on-bg-muted); }
 .empty-row td { text-align: center; color: var(--muted); }
 .panel.note {
   background: var(--glass); border: 1px solid var(--line); border-radius: 14px; padding: 14px 18px; font-size: 14px; color: var(--muted);
@@ -163,10 +164,11 @@ body > footer p { max-width: 760px; }
   table.deals .c-ind, table.deals .c-deliv, table.deals .c-dates, table.deals .c-type, table.deals .c-paid { display: none; }
   table.deals thead th { font-size: 11px; letter-spacing: 0.02em; }
   .c-brand { width: 32%; }
-  .c-brand { width: 30%; }
-  #deals .c-status { width: 32%; } #deals .c-pay { width: 20%; } #deals .c-score { width: 18%; }
+  .c-brand { width: 36%; }
+  #deals .c-status { width: 36%; } #deals .c-pay { width: 28%; }
   table.deals .pill { font-size: 11px; padding: 2px 7px; } #deals .c-last { display: none; }
-  #inbox .c-brand { width: 34%; } #inbox .c-pay { width: 26%; } #inbox .c-score { width: 18%; } #inbox .c-last { width: 22%; }
+  #discussion .c-status { width: 36%; } #discussion .c-pay { width: 28%; } #discussion .c-last { display: none; }
+  #inbox .c-brand { width: 42%; } #inbox .c-pay { width: 32%; } #inbox .c-last { width: 26%; }
   #paid .c-brand { width: 40%; }
   table.deals th, table.deals td { padding: 0 8px; }
   .table-wrap { max-height: none; }

@@ -9,7 +9,7 @@ from pathlib import Path
 TRACKED_FIELDS = [
     "brand_name", "company_type", "industry", "location", "partnership_type", "deliverables",
     "start_date", "end_date", "deadlines_text", "compensation_amount", "compensation_currency",
-    "compensation_type", "compensation_text", "status", "payment_status", "paid_amount", "paid_currency",
+    "compensation_type", "compensation_text", "status", "creator_accepted", "accepted_date", "payment_status", "paid_amount", "paid_currency",
     "paid_date",
 ]
 
@@ -99,7 +99,7 @@ class Store:
                 continue
             rec[f] = new
         for f in ("official_domain", "official_domain_source", "via_agency_or_platform", "agency_name",
-                  "agency_domain", "location_source", "next_step", "summary", "red_flags"):
+                  "agency_domain", "location_source", "next_step", "summary", "red_flags", "acceptance_evidence"):
             rec[f] = extracted.get(f, rec.get(f))
         old_score = (old or {}).get("verification", {}).get("score")
         if old is not None and old_score != verification.get("score"):
