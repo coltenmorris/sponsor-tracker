@@ -29,7 +29,7 @@ TYPE_SHORT = {
 }
 STATUS_TONE = {
     "Agreed": "good", "Contract sent": "good", "In progress": "good", "Completed": "good",
-    "Negotiating": "info", "Awaiting my reply": "warn", "New inquiry": "warn",
+    "Negotiating": "info", "Waiting on brand": "info", "Awaiting my reply": "warn", "New inquiry": "warn",
     "Declined": "mute", "Went quiet": "mute",
 }
 STATUS_LABEL = {"Awaiting my reply": "Needs reply", "New inquiry": "New", "Contract sent": "Contract sent"}
@@ -38,7 +38,11 @@ SCORE_TONE = {"Verified": "good", "Likely legit": "good", "Unverified": "warn", 
 
 def norm_status(r: dict) -> str:
     s = r.get("status") or "Unknown"
-    return STATUS_ALIASES.get(s, s)
+    s = STATUS_ALIASES.get(s, s)
+    # A thread whose newest email is from you can't be waiting on your reply.
+    if s in UNANSWERED_STATUSES and r.get("last_from_me") and r.get("_deal_i", 0) == r.get("_deal_n", 1) - 1:
+        return "Waiting on brand"
+    return s
 
 
 def norm_type(r: dict) -> str:
@@ -512,7 +516,24 @@ DISCUSS_COLS = ["brand", "industry", "type", "status", "pay", "deliverables", "l
 INBOX_COLS = ["brand", "industry", "type", "pay", "deliverables", "last"]
 
 
-def build_site(records: list[dict], last_run: str | None, out_dir: Path, today: str | None = None) -> dict:
+def _norm(name: str) -> str:
+    return re.sub(r"[^a-z0-9]", "", (name or "").lower())
+
+
+def moved_to_unanswered(r: dict, brands: list[str] | None) -> bool:
+    """True if the brand name starts with a listed name as whole words, ignoring case and
+    punctuation: "Olivia Rodrigo" matches "Olivia Rodrigo (TikTok campaign)", "Ditto" does
+    not match "Dittofy"."""
+    name = (r.get("brand_name") or "").lower()
+    for b in brands or []:
+        words = re.findall(r"[a-z0-9]+", (b or "").lower())
+        if words and re.match(r"\W*" + r"\W*".join(map(re.escape, words)) + r"(?![a-z0-9])", name):
+            return True
+    return False
+
+
+def build_site(records: list[dict], last_run: str | None, out_dir: Path, today: str | None = None,
+               move_to_unanswered: list[str] | None = None) -> dict:
     """Write index.html and unanswered.html; return the counts."""
     groups = {k: [] for k in ("accepted", "past", "discussion", "unanswered", "declined", "quiet")}
     rows = [d for r in records for d in deal_rows(r)]
@@ -520,6 +541,8 @@ def build_site(records: list[dict], last_run: str | None, out_dir: Path, today: 
     rows.sort(key=lambda r: (r.get("last_message_date") or "", r.get("_deal_i", 0)), reverse=True)
     for r in rows:
         r["_section"] = classify(r, today)
+        if r["_section"] == "discussion" and moved_to_unanswered(r, move_to_unanswered):
+            r["_section"] = "unanswered"
         groups[r["_section"]].append(r)
     n = {k: len(v) for k, v in groups.items()}
     counts = {"deals": n["accepted"] + n["past"] + n["discussion"],

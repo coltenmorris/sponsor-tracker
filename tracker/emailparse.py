@@ -165,8 +165,8 @@ def parse_thread(raw_thread: dict) -> list[Message]:
     return sorted(msgs, key=lambda m: m.epoch_ms)
 
 
-def render_thread_for_llm(msgs: list[Message], me: str, max_chars: int = 24000,
-                          per_message: int = 6000) -> str:
+def render_thread_for_llm(msgs: list[Message], me: str, max_chars: int = 40000,
+                          per_message: int = 5000) -> str:
     blocks = []
     for m in msgs:
         who = "ME (the creator)" if m.from_email == me else f"{m.from_name} <{m.from_email}>"

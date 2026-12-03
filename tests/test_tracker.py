@@ -562,3 +562,46 @@ def test_store_keeps_deals_and_logs_new_deal():
     assert {"field": "deal_count", "from": 1, "to": 2} in changes
     store.upsert("H1", {**base, "deals": []}, {"score": 90}, {})  # empty list never wipes known deals
     assert len(store.partnerships["H1"]["deals"]) == 2
+
+
+def test_config_moves_brands_to_unanswered_tab(tmp_path):
+    from tracker.site import build_site
+
+    def rec(tid, name, **kw):
+        return {"thread_id": tid, "brand_name": name, "i_replied": True, "status": "Awaiting my reply",
+                "creator_accepted": "Not yet", "last_message_date": "2026-11-01", **kw}
+
+    recs = [rec("1", "Oh Polly"), rec("2", "Olivia Rodrigo (TikTok music campaign)"), rec("3", "Dittofy Labs"),
+            rec("4", "Ditto"), rec("5", "Starface"),
+            rec("6", "Princess Polly", status="Agreed", creator_accepted="Accepted", end_date="2027-01-01")]
+    move = ["Oh Polly", "olivia rodrigo", "Ditto", "Princess Polly"]
+    c = build_site(recs, None, tmp_path, today="2026-12-02", move_to_unanswered=move)
+    p1, p2 = (tmp_path / "index.html").read_text(), (tmp_path / "unanswered.html").read_text()
+    for name in ("Oh Polly", "Olivia Rodrigo", ">Ditto<"):
+        assert name in p2 and name not in p1
+    assert "Starface" in p1
+    assert "Princess Polly" in p1 and "Princess Polly" not in p2  # accepted deals stay on the Deals page
+    assert "Dittofy Labs" in p1  # whole-word match only
+    assert c["discussion"] == 2 and c["unanswered"] == 3  # Starface + Dittofy stay; 3 moved
+    assert CFG["move_to_unanswered"][0] == "Edikted"
+
+
+def test_last_message_from_me_is_never_needs_reply(tmp_path):
+    from tracker.main import fix_waiting_status
+    from tracker.site import build_site, classify
+
+    d = {"status": "Awaiting my reply", "deals": [{"status": "Completed"}, {"status": "Awaiting my reply"}]}
+    fix_waiting_status(d, last_from_me=True)
+    assert d["status"] == "Waiting on brand" and d["deals"][1]["status"] == "Waiting on brand"
+    assert d["deals"][0]["status"] == "Completed"
+    d = {"status": "Awaiting my reply"}
+    fix_waiting_status(d, last_from_me=False)
+    assert d["status"] == "Awaiting my reply"
+
+    # records already saved with the wrong status are shown correctly too
+    starface = {"thread_id": "SF", "brand_name": "Starface", "status": "Awaiting my reply", "i_replied": True,
+                "last_from_me": True, "last_message_date": "2026-12-02"}
+    assert classify(starface) == "discussion"
+    build_site([starface], None, tmp_path)
+    p1 = (tmp_path / "index.html").read_text()
+    assert "Waiting on brand" in p1 and "Needs reply" not in p1
