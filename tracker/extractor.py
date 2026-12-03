@@ -13,6 +13,7 @@ Rules:
 - Never invent numbers, dates, or deliverables. Use null or [] when not stated.
 - official_domain is the brand's real website domain. For a brand you know, use your own knowledge (official_domain_source="known"), even if the email uses a different domain. Only fall back to a domain shown in the email (official_domain_source="email_only") if you do not know the brand. If neither, null with source "unknown". Do not just copy the sender's domain unless it genuinely is the brand's domain.
 - red_flags: concrete scam indicators only, e.g. asks the creator to pay a fee or buy product first, crypto or gift card payment, asks to download/run a file or install software, asks for login/2FA/bank details, pressure to act within hours, compensation wildly out of line with the ask, vague or nonexistent brand, links to a different brand's domain. Short phrases.
+- payment_status tracks whether the creator has actually been paid. Use "Paid" ONLY when the thread explicitly confirms payment was sent or received (e.g. "payment sent", "we've paid your invoice", a PayPal/Stripe/bank confirmation quoted in the thread); then fill paid_amount, paid_currency and paid_date if stated. Use "Invoice sent" if the creator sent an invoice, "Payment pending" if payment is promised or scheduled, "Not paid" if the deal is agreed but no payment is mentioned, "Not applicable" for product-only or declined deals, else "Unknown".
 - Dates as ISO YYYY-MM-DD when a specific date is given; otherwise keep the wording in *_text.
 - Write plain text with no em dashes or en dashes."""
 
@@ -69,9 +70,16 @@ TOOL = {
             "next_step": {"type": ["string", "null"], "description": "Short next action for the creator."},
             "summary": {"type": ["string", "null"], "description": "One or two sentence summary of the deal."},
             "red_flags": {"type": "array", "items": {"type": "string"}},
+            "payment_status": {
+                "type": "string",
+                "enum": ["Paid", "Invoice sent", "Payment pending", "Not paid", "Not applicable", "Unknown"],
+            },
+            "paid_amount": {"type": ["number", "null"]},
+            "paid_currency": {"type": ["string", "null"]},
+            "paid_date": {"type": ["string", "null"], "description": "YYYY-MM-DD the payment was sent or received."},
         },
         "required": ["is_partnership", "official_domain_source", "via_agency_or_platform", "deliverables",
-                     "status", "red_flags", "location_source"],
+                     "status", "red_flags", "location_source", "payment_status"],
     },
 }
 
@@ -120,6 +128,13 @@ def clean(d: dict) -> dict:
     for k in ("official_domain", "agency_domain"):
         if out.get(k):
             out[k] = re.sub(r"^https?://", "", out[k].lower()).split("/")[0].removeprefix("www.")
+    # Keep labels on the fixed lists even if the model improvises.
+    status_alias = {"Expired": "Went quiet", "Stalled": "Went quiet", "Rejected": "Declined", "Accepted": "Agreed"}
+    type_alias = {"Gifted / product seeding": "Gifting / product seeding", "Gifting": "Gifting / product seeding"}
+    if out.get("status") in status_alias:
+        out["status"] = status_alias[out["status"]]
+    if out.get("partnership_type") in type_alias:
+        out["partnership_type"] = type_alias[out["partnership_type"]]
     out.setdefault("deliverables", [])
     out.setdefault("red_flags", [])
     return out

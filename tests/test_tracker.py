@@ -380,9 +380,10 @@ def test_build_site_pages_and_escaping(tmp_path):
     p1, p2 = (tmp_path / "index.html").read_text(), (tmp_path / "unanswered.html").read_text()
     assert "<script>alert" not in p1 and "&lt;script&gt;" in p1 and 'x" onmouseover' not in p1
     assert "Gymshark" in p2 and "Oura" in p2 and "Gymshark" not in p1
-    assert p2.index("Awaiting your reply") < p2.index("Gymshark") < p2.index("Declined") < p2.index("Oura")
+    assert p2.index("Gymshark") < p2.index("Oura")  # awaiting reply rows come before declined
+    assert 'data-section="unanswered"' in p2 and 'data-section="declined"' in p2
     assert 'href="unanswered.html"' in p1 and 'href="index.html"' in p2 and "privacy.html" in p1
-    assert "Dec 02, 2026" in p1 and "\u2014" not in p1 + p2
+    assert "Dec 2, 2026" in p1 and "\u2014" not in p1 + p2
 
 
 def test_page_one_has_active_and_past_accepted(tmp_path):
@@ -395,6 +396,45 @@ def test_page_one_has_active_and_past_accepted(tmp_path):
     ]
     c = build_site(recs, None, tmp_path, today="2026-12-02")
     p1, p2 = (tmp_path / "index.html").read_text(), (tmp_path / "unanswered.html").read_text()
-    assert p1.index("Active deals") < p1.index("Hoka") < p1.index("Past accepted deals") < p1.index("Maurten")
-    assert "Whoop" in p2 and "Went quiet" in p2 and c["deals"] == 2 and c["active"] == 1 and c["past"] == 1 and c["inbox"] == 1
+    assert "Hoka" in p1 and "Maurten" in p1 and "Whoop" not in p1
+    assert 'data-section="quiet"' in p2 and "Whoop" in p2
+    assert c["deals"] == 2 and c["active"] == 1 and c["past"] == 1 and c["inbox"] == 1
     assert 'id="bg"' in p1 and "bg.js" in p2
+
+
+def test_paid_out_table_and_refresh_of_accepted_deals(tmp_path):
+    from tracker.site import build_site
+
+    recs = [
+        {"thread_id": "P1", "brand_name": "Hoka", "status": "Completed", "i_replied": True, "payment_status": "Paid",
+         "compensation_amount": 1200, "compensation_currency": "USD", "paid_date": "2026-10-03",
+         "last_message_date": "2026-10-03"},
+        {"thread_id": "P2", "brand_name": "Maurten", "status": "Agreed", "i_replied": True, "payment_status": "Paid",
+         "paid_amount": 400, "paid_currency": "USD", "paid_date": "2026-11-01", "last_message_date": "2026-11-01"},
+        {"thread_id": "P3", "brand_name": "Whoop", "status": "Agreed", "i_replied": True,
+         "payment_status": "Invoice sent", "compensation_amount": 900, "last_message_date": "2026-11-20"},
+        {"thread_id": "P4", "brand_name": "Odd", "status": "Expired", "i_replied": True,
+         "partnership_type": "Gifted / product seeding", "last_message_date": "2026-08-20"},
+    ]
+    c = build_site(recs, None, tmp_path, today="2026-12-02")
+    p1 = (tmp_path / "index.html").read_text()
+    paid = p1[p1.index('id="paid"'):p1.index('id="deals"')]
+    assert "Hoka" in paid and "Maurten" in paid and "Whoop" not in paid and "$1,600" in paid
+    assert c["paid"] == 2 and c["quiet"] == 1  # "Expired" is treated as went quiet
+    assert "Gifting" in (tmp_path / "unanswered.html").read_text() and "Gifted" not in (tmp_path / "unanswered.html").read_text().split("<tbody>")[1].split("title=")[0]
+
+    # an accepted deal without payment info is re-read even with no new email
+    t1 = [raw_msg("m1", "T1", "jen@nike.com", "Nike sponsored Reel, $800")]
+    store = Store(state={"partnerships": {"T1": {"thread_id": "T1", "status": "Agreed", "last_message_id": "m1"}}})
+    ex = FakeExtractor()
+    run(CFG, FakeGmail({"T1": t1}), ex, store, check_dns=False)
+    assert ex.calls == 1
+    run(CFG, FakeGmail({"T1": t1}), ex, store, check_dns=False)  # FakeExtractor sets no payment_status
+    assert ex.calls == 2 or "payment_status" in store.partnerships["T1"]
+
+
+def test_extractor_clean_normalises_labels():
+    from tracker.extractor import clean
+
+    out = clean({"status": "Expired", "partnership_type": "Gifted / product seeding"})
+    assert out["status"] == "Went quiet" and out["partnership_type"] == "Gifting / product seeding"

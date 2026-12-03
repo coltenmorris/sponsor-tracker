@@ -20,10 +20,14 @@ Your Gmail access and API keys are stored as GitHub secrets, which are never vis
 
 Every sync also rebuilds a two-page deal board in `docs/`, served at **https://coltenmorris.github.io/sponsor-tracker/** once Pages is on (Settings > Pages > Deploy from a branch > `main` / `/docs`):
 
-| Page | Sections |
+| Page | What it shows |
 |---|---|
-| **Deals** (`index.html`) | **Active deals**: you've replied and the deal is being negotiated or underway. **Past accepted deals**: accepted deals that are completed or past their end date. |
-| **Unanswered & declined** (`unanswered.html`) | **Awaiting your reply**: offers you haven't responded to. **Declined**: turned down by either side. **Went quiet**: conversations that stalled after you replied. |
+| **Deals** (`index.html`) | Summary numbers, a **Paid out** table with a running total, and one table of **active and accepted deals** |
+| **Unanswered** (`unanswered.html`) | One table with filters: **Awaiting reply**, **Declined**, **Went quiet** |
+
+Click any column heading to sort. Every row is one line; hover a cell to see the full text, and click a brand to open the email thread. On phones, less important columns are hidden.
+
+**Paid out** is filled in when a deal's own email thread confirms payment ("payment sent", an invoice marked paid, a PayPal or bank confirmation quoted in the thread). Payment notices that arrive in a separate email (for example a standalone PayPal receipt) are not linked to the deal.
 
 "Replied" is detected from the thread itself (any message sent from your account), not guessed. The background is a slow animated gradient wave (`docs/bg.js`); it shows as a still image for visitors who have reduced motion turned on.
 
