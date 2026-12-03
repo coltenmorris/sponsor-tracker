@@ -19,6 +19,7 @@ Rules:
   * Interest, questions, sending a rate card, asking for a brief, or the brand saying "we'd love to work with you" are NOT acceptance.
   * "Counter-offered": ME proposed different terms and the brand has not accepted them unchanged. "Declined": ME or the brand turned it down. Otherwise "Not yet".
   * acceptance_evidence: when Accepted, quote ME's (or the brand's, if accepting ME's terms) agreeing words, max 15 words. accepted_date: date of that message.
+  * Use "Completed" once every deliverable has been delivered and approved or posted, even if payment is still outstanding. "In progress" means agreed but content still being made, reviewed or scheduled.
   * status must be consistent: only use Agreed, Contract sent, In progress or Completed when creator_accepted is "Accepted".
 - deals: a thread can hold more than one deal with the same brand (e.g. a second campaign months later with a new price or new deliverables). List EVERY separate deal in "deals", oldest first. Renegotiating the same campaign updates that deal; a new campaign after an earlier one was agreed, delivered, declined or abandoned is a NEW deal. Keep deals from the PREVIOUS RECORD in the same order and update them. Give each a short title (e.g. "Fall Reel campaign", "Holiday gifting"). The top-level deal fields (status, deliverables, dates, compensation, creator_accepted) must describe the MOST RECENT deal.
 - status "Awaiting my reply" means the LAST message is from the brand and needs an answer from ME. If the last message is from ME, never use it: use "Waiting on brand" for an unagreed deal, or the right accepted status (e.g. "In progress" when work is delivered and an invoice is outstanding).
@@ -138,7 +139,7 @@ class Extractor:
         self.model = model
 
     def extract(self, thread_text: str, previous: dict | None, today: str) -> dict:
-        prev = json.dumps(previous, indent=1) if previous else "(none, first time seeing this thread)"
+        prev = json.dumps(previous, indent=1, default=str) if previous else "(none, first time seeing this thread)"
         user = (
             f"Today is {today}.\n\nPREVIOUS RECORD:\n{prev}\n\n"
             f"EMAIL THREAD (oldest first; quoted replies removed):\n{thread_text}"

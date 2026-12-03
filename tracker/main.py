@@ -15,7 +15,7 @@ from pathlib import Path
 
 import yaml
 
-from .emailparse import parse_thread, render_thread_for_llm
+from .emailparse import parse_thread, render_thread_for_llm, thread_chunks
 from .extractor import Extractor
 from .store import Store
 
@@ -110,9 +110,24 @@ def run(cfg: dict, gmail, extractor, store: Store, dry_run: bool = False, check_
             if not prev and not looks_like_partnership(msgs, me, kw, cfg.get("exclude_senders", [])):
                 continue
 
-            stats["llm_calls"] += 1
             previous = {k: v for k, v in (prev or {}).items() if k not in ("history", "verification")} or None
-            data = extractor.extract(render_thread_for_llm(msgs, me), previous, now.date().isoformat())
+            if prev and tid not in refresh:
+                # Ongoing deal, just a new reply: the record so far plus the latest emails is enough.
+                stats["llm_calls"] += 1
+                data = extractor.extract(render_thread_for_llm(msgs, me), previous, now.date().isoformat())
+            else:
+                # First read or re-check: read the whole thread, part by part, oldest first, so
+                # earlier deals in a long conversation are not missed.
+                chunks = thread_chunks(msgs, me)
+                if len(chunks) > 1 and VERBOSE:
+                    log.info("Reading %d parts of a long thread", len(chunks))
+                if prev and tid in refresh:
+                    # re-checks start fresh, so old blended values do not leak back in
+                    previous = None
+                data = None
+                for chunk in chunks:
+                    stats["llm_calls"] += 1
+                    data = extractor.extract(chunk, data if data is not None else previous, now.date().isoformat())
 
             enforce_acceptance(data)
             for deal in data.get("deals") or []:

@@ -189,3 +189,31 @@ def render_thread_for_llm(msgs: list[Message], me: str, max_chars: int = 40000,
             size += len(b)
         text = head + "\n[... earlier messages omitted ...]\n" + "\n".join(tail)
     return text
+
+
+def _block(m: Message, me: str, per_message: int) -> str:
+    who = "ME (the creator)" if m.from_email == me else f"{m.from_name} <{m.from_email}>"
+    return (f"--- Message {m.id} | {m.date_iso} | From: {who}\n"
+            f"Subject: {m.subject}\n"
+            f"Reply-To: {m.reply_to or '(none)'}\n"
+            f"Link domains: {', '.join(m.link_domains[:15]) or '(none)'}\n\n{m.body[:per_message]}\n")
+
+
+def thread_chunks(msgs: list[Message], me: str, max_chars: int = 40000, per_message: int = 5000) -> list[str]:
+    """Split a thread into chronological parts that each fit max_chars, so a long
+    conversation can be read in full, part by part. Short threads give one part."""
+    blocks = [_block(m, me, per_message) for m in msgs]
+    parts, cur, size = [], [], 0
+    for b in blocks:
+        if cur and size + len(b) > max_chars:
+            parts.append(cur)
+            cur, size = [], 0
+        cur.append(b)
+        size += len(b)
+    if cur:
+        parts.append(cur)
+    if len(parts) == 1:
+        return ["\n".join(parts[0])]
+    n = len(parts)
+    return [f"[Part {i} of {n} of this thread, oldest first. Update the record with what this part adds.]\n\n"
+            + "\n".join(p) for i, p in enumerate(parts, 1)]
