@@ -93,6 +93,11 @@ label_prefix: Partnerships
 # deal moves to "Went quiet" on the Unanswered tab. A reply moves it back.
 counteroffer_quiet_after_days: 21
 
+# If a brand's email has been waiting on your reply for this many days (even in
+# a conversation you already replied in), the deal moves to "Awaiting reply" on
+# the Unanswered tab. Replying moves it back.
+needs_reply_unanswered_after_days: 21
+
 # Brands to keep off the Deals page. While a deal with one of these brands is
 # still "in discussion", it is shown on the Unanswered tab (Awaiting reply)
 # instead. If a deal with them is ever accepted, it shows on the Deals page again.

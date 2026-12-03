@@ -839,7 +839,9 @@ def test_counteroffer_goes_quiet_after_three_weeks(tmp_path):
     today = "2026-12-02"
     assert classify(counter("2026-11-11"), today) == "quiet"       # exactly 21 days
     assert classify(counter("2026-11-12"), today) == "discussion"  # 20 days: still waiting
-    assert classify(counter("2026-09-14", last_from_me=False), today) == "discussion"  # brand replied since
+    # brand replied since: not a quiet counteroffer; waiting on you for 3+ weeks, so Awaiting reply
+    assert classify(counter("2026-09-14", last_from_me=False), today) == "unanswered"
+    assert classify(counter("2026-11-25", last_from_me=False), today) == "discussion"
     assert classify({**counter("2026-09-14"), "creator_accepted": "Not yet"}, today) == "discussion"  # not a counter
     assert classify(counter("2026-11-25"), today, quiet_after_days=7) == "quiet"  # setting is respected
     # in a thread with several deals, only the latest deal can go quiet
@@ -870,7 +872,7 @@ def test_brand_email_last_is_never_waiting_on_brand(tmp_path):
     # records already saved with the wrong label are shown correctly
     en_route = {"thread_id": "ER", "brand_name": "en route Jewelry", "status": "Waiting on brand",
                 "creator_accepted": "Counter-offered", "i_replied": True, "last_from_me": False,
-                "last_message_date": "2026-10-15"}
+                "last_message_date": "2026-11-25"}
     assert norm_status(en_route) == "Awaiting my reply"
     assert norm_status({**en_route, "last_from_me": None}) == "Waiting on brand"  # unknown sender: leave it
     build_site([en_route], None, tmp_path, today="2026-12-02")
@@ -878,3 +880,21 @@ def test_brand_email_last_is_never_waiting_on_brand(tmp_path):
     row = p1[p1.index(">en route Jewelry<"):]
     row = row[:row.index("</tr>")]
     assert "Needs reply" in row and "Waiting on brand" not in row
+
+
+def test_needs_reply_moves_to_unanswered_after_three_weeks(tmp_path):
+    from tracker.site import build_site, classify
+
+    base = {"brand_name": "en route Jewelry", "status": "Awaiting my reply", "creator_accepted": "Counter-offered",
+            "i_replied": True, "last_from_me": False}
+    today = "2026-12-02"
+    assert classify({**base, "last_message_date": "2026-10-15"}, today) == "unanswered"   # 48 days
+    assert classify({**base, "last_message_date": "2026-11-20"}, today) == "discussion"   # 12 days: still recent
+    assert classify({**base, "last_message_date": "2026-11-20"}, today, reply_after_days=7) == "unanswered"
+    assert classify({**base, "last_message_date": "2026-10-15", "status": "Agreed",
+                     "creator_accepted": "Accepted"}, today) == "accepted"  # accepted deals stay put
+    assert classify({**base, "last_message_date": "2026-10-15", "last_from_me": None}, today) == "discussion"
+    c = build_site([{**base, "thread_id": "ER", "last_message_date": "2026-10-15"}], None, tmp_path, today=today)
+    p2 = (tmp_path / "unanswered.html").read_text()
+    assert c["unanswered"] == 1 and 'data-section="unanswered"' in p2 and "en route Jewelry" in p2
+    assert CFG["needs_reply_unanswered_after_days"] == 21

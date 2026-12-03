@@ -33,6 +33,8 @@ Click any column heading to sort. Every row is one line; hover a cell to see the
 
 **Unanswered counteroffers.** If you counter-offer and the brand has not replied for 3 weeks (your counteroffer is still the newest email), the deal moves to **Went quiet** on the Unanswered tab. If the brand replies, it moves back on the next sync. Change the wait with `counteroffer_quiet_after_days` in `config.yaml`.
 
+**Unanswered brand emails.** If a brand's email has been waiting on your reply for 3 weeks, the deal moves to **Awaiting reply** on the Unanswered tab, even in a conversation you already replied in. Replying moves it back. Change the wait with `needs_reply_unanswered_after_days`. The label always follows whoever sent the newest email: yours means **Waiting on brand**, theirs means **Needs reply**.
+
 **Repeat deals.** A brand can do several deals with you, at different prices and with different deliverables. Each deal is tracked separately, even when they happen in the same email thread (a new campaign after an earlier one becomes a new deal; renegotiating a campaign updates it). On the page, a brand with more than one deal gets a header row with the deal count and total, and each deal sits on its own line underneath. Sorting keeps a brand's deals together. Each deal appears in the table that fits it, so a finished deal can be under Accepted while the same brand's new pitch is under In discussion.
 
 "Replied" is detected from the thread itself (any message sent from your account), not guessed. The background is a slow animated gradient wave (`docs/bg.js`); it shows as a still image for visitors who have reduced motion turned on.
