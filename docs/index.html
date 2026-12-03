@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Partnership Tracker</title>
+<meta name="description" content="Partnership Tracker scans a creator's Gmail every hour for brand sponsorship and collaboration emails, checks that senders really belong to the brand, and keeps deal terms up to date.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="site">
+  <div class="wrap">
+    <a class="brand" href="./">Partnership Tracker</a>
+    <nav>
+      <a href="#how">How it works</a>
+      <a href="privacy.html">Privacy</a>
+      <a href="terms.html">Terms</a>
+      <a href="https://github.com/coltenmorris/sponsor-tracker">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="hero">
+    <span class="pill">Open source · Built by Colten Morris</span>
+    <h1>Every brand deal in your inbox, tracked and checked for scams.</h1>
+    <p>Partnership Tracker reads one Gmail inbox every hour, picks out sponsorship and collaboration emails, verifies the sender really works for the brand, and keeps deliverables, dates and pay up to date as each conversation continues.</p>
+    <a class="btn" href="https://github.com/coltenmorris/sponsor-tracker">View on GitHub</a>
+    <a class="btn ghost" href="https://github.com/coltenmorris/sponsor-tracker/blob/main/PARTNERSHIPS.md">See the tracker</a>
+  </div>
+
+  <section>
+    <h2>What it does</h2>
+    <div class="grid">
+      <div class="card"><h3>Finds the deals</h3><p>Filters for sponsorship, partnership, ambassador, UGC and affiliate emails and ignores newsletters and everyday mail.</p></div>
+      <div class="card"><h3>Flags likely scams</h3><p>Scores each sender 0 to 100 on whether their address matches the brand's real domain, with the reasons shown. NA when the brand can't be confirmed.</p></div>
+      <div class="card"><h3>Profiles the brand</h3><p>Records what kind of company it is, its industry, and where it is based.</p></div>
+      <div class="card"><h3>Keeps terms current</h3><p>Deliverables, dates, compensation and status update automatically as new replies arrive, with a log of every change.</p></div>
+    </div>
+  </section>
+
+  <section id="how">
+    <h2>How it works</h2>
+    <ol class="steps">
+      <li><strong>Every hour</strong>, a GitHub Actions job checks the connected Gmail account for new mail.</li>
+      <li><strong>Likely brand emails</strong> are matched by keyword, and threads already being tracked are re-read whenever a new reply comes in.</li>
+      <li><strong>Claude</strong> (Anthropic's AI) reads the thread and pulls out the brand, company type, industry, location, deliverables, dates, compensation and status.</li>
+      <li><strong>A sender check</strong> compares the sender's domain against the brand's official domain and looks for lookalike domains, free email accounts, failed email authentication, mismatched reply addresses and common scam requests.</li>
+      <li><strong>The tracker</strong> is saved and updated in place, so each deal is one row that stays current.</li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>Sender confidence score</h2>
+    <table>
+      <tr><th>Score</th><th>Meaning</th></tr>
+      <tr><td>80 to 100</td><td>Verified: sent from the brand's own domain</td></tr>
+      <tr><td>60 to 79</td><td>Likely legit</td></tr>
+      <tr><td>40 to 59</td><td>Unverified: check before replying</td></tr>
+      <tr><td>20 to 39</td><td>Suspicious</td></tr>
+      <tr><td>0 to 19</td><td>Likely scam</td></tr>
+      <tr><td>NA</td><td>The brand's real domain could not be established</td></tr>
+    </table>
+  </section>
+
+  <section>
+    <h2>Your data</h2>
+    <p>Partnership Tracker only <strong>reads</strong> email. It never sends, replies to, or deletes messages. It is a personal tool run by its owner on their own Gmail account. Read the <a href="privacy.html">privacy policy</a> for exactly what is accessed, where it goes, and how Google user data is handled.</p>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <a href="privacy.html">Privacy Policy</a>
+    <a href="terms.html">Terms of Service</a>
+    <a href="https://github.com/coltenmorris/sponsor-tracker">GitHub</a>
+    <p>© 2026 Colten Morris. Contact: <a href="mailto:coltenm50@gmail.com">coltenm50@gmail.com</a></p>
+  </div>
+</footer>
+</body>
+</html>
