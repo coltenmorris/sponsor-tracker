@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Unanswered · Partnership Tracker</title>
-<link rel="stylesheet" href="style.css?v=f270c70a">
+<link rel="stylesheet" href="style.css?v=756f1546">
 <script src="bg.js?v=4a62483e" defer></script>
 </head>
 <body>
@@ -264,6 +264,27 @@ TikTok video cross-posted to Instagram Reels (rate requested)
       });
     });
   });
+  // Deadlines: label and colour by days from today (in the viewer's time zone)
+  var now = new Date(); now.setHours(0, 0, 0, 0);
+  function days(iso) { var p = iso.split('-'); return Math.round((new Date(+p[0], p[1] - 1, +p[2]) - now) / 864e5); }
+  document.querySelectorAll('.due').forEach(function (el) {
+    var n = days(el.dataset.date), k = el.dataset.kind, when;
+    if (n < 0) { el.classList.add('over'); when = (-n) + 'd late'; }
+    else if (n === 0) { el.classList.add('soon'); when = 'today'; }
+    else if (n === 1) { el.classList.add('soon'); when = 'tomorrow'; }
+    else if (n <= 7) { el.classList.add('soon'); when = 'in ' + n + ' days'; }
+    else { el.classList.add('later'); return; }
+    el.innerHTML = '<span class="due-k">' + k + '</span> ' + when;
+  });
+  var shownCU = 0;
+  document.querySelectorAll('#coming tr.cu').forEach(function (tr) {
+    var n = days(tr.dataset.date), ok = n >= -14 && n <= 14;
+    tr.hidden = !ok; if (ok) shownCU++;
+  });
+  var cuEmpty = document.querySelector('#coming .cu-empty');
+  if (cuEmpty) cuEmpty.hidden = shownCU > 0;
+  var cuCount = document.getElementById('cu-count'); if (cuCount) cuCount.textContent = shownCU;
+
   // Search box + section filter chips
   var q = document.getElementById('q'), chips = document.querySelectorAll('.chip');
   var on = document.querySelector('.chip.on');

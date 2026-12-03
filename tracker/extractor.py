@@ -22,11 +22,13 @@ Rules:
   * status must be consistent: only use Agreed, Contract sent, In progress or Completed when creator_accepted is "Accepted".
 - deals: a thread can hold more than one deal with the same brand (e.g. a second campaign months later with a new price or new deliverables). List EVERY separate deal in "deals", oldest first. Renegotiating the same campaign updates that deal; a new campaign after an earlier one was agreed, delivered, declined or abandoned is a NEW deal. Keep deals from the PREVIOUS RECORD in the same order and update them. Give each a short title (e.g. "Fall Reel campaign", "Holiday gifting"). The top-level deal fields (status, deliverables, dates, compensation, creator_accepted) must describe the MOST RECENT deal.
 - status "Awaiting my reply" means the LAST message is from the brand and needs an answer from ME. If the last message is from ME, never use it: use "Waiting on brand" for an unagreed deal, or the right accepted status (e.g. "In progress" when work is delivered and an invoice is outstanding).
+- Deadlines: for each deliverable, record when a DRAFT is due to the brand for review (draft_due) and when the final content must be POSTED or go live (post_due), plus how long it must stay up (keep_live, e.g. "30 days") if stated. draft_due_date / post_due_date on the deal are the earliest outstanding ones. Convert dates like "7/5" or "by 6th July" to YYYY-MM-DD using the email's year (or the next occurrence after the email date). If only a window is given ("go live 7/26 to 8/10"), post_due is the last day of the window and put the window in notes. Use null when a date is not stated; never guess.
 - Dates as ISO YYYY-MM-DD when a specific date is given; otherwise keep the wording in *_text.
 - Write plain text with no em dashes or en dashes."""
 
 DEAL_FIELDS = [
-    "title", "partnership_type", "deliverables", "start_date", "end_date", "deadlines_text",
+    "title", "partnership_type", "deliverables", "deliverable_items", "draft_due_date", "post_due_date",
+    "start_date", "end_date", "deadlines_text",
     "compensation_amount", "compensation_currency", "compensation_type", "compensation_text",
     "status", "creator_accepted", "acceptance_evidence", "accepted_date",
 ]
@@ -65,6 +67,24 @@ TOOL = {
                 "items": {"type": "string"},
                 "description": "Each requested deliverable, e.g. '1 Instagram Reel (30-60s)', '3 Stories with link sticker', '90-day usage rights'.",
             },
+            "deliverable_items": {
+                "type": "array",
+                "description": "One entry per deliverable with its own deadlines.",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "item": {"type": "string", "description": "e.g. '1 Instagram Reel (30-60s)'"},
+                        "platform": {"type": ["string", "null"]},
+                        "draft_due": {"type": ["string", "null"], "description": "YYYY-MM-DD draft due to brand"},
+                        "post_due": {"type": ["string", "null"], "description": "YYYY-MM-DD must be posted / live by"},
+                        "keep_live": {"type": ["string", "null"], "description": "e.g. '30 days', 'permanently'"},
+                        "notes": {"type": ["string", "null"]},
+                    },
+                    "required": ["item"],
+                },
+            },
+            "draft_due_date": {"type": ["string", "null"], "description": "Earliest outstanding draft deadline, YYYY-MM-DD."},
+            "post_due_date": {"type": ["string", "null"], "description": "Earliest outstanding posting deadline, YYYY-MM-DD."},
             "start_date": {"type": ["string", "null"]},
             "end_date": {"type": ["string", "null"]},
             "deadlines_text": {"type": ["string", "null"], "description": "Any posting/draft deadlines in words."},

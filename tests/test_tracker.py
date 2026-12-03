@@ -597,3 +597,55 @@ def test_last_message_from_me_is_never_needs_reply(tmp_path):
     build_site([starface], None, tmp_path)
     p1 = (tmp_path / "index.html").read_text()
     assert "Waiting on brand" in p1 and "Needs reply" not in p1
+
+
+# ---------------------------------------------------------------- deadlines
+def _knock(**kw):
+    return {
+        "thread_id": "K1", "brand_name": "KNOCK", "status": "In progress", "creator_accepted": "Accepted",
+        "i_replied": True, "last_message_date": "2026-11-27",
+        "deliverables": ["1 dedicated Instagram Reel", "3 Stories"],
+        "deliverable_items": [
+            {"item": "1 dedicated Instagram Reel", "draft_due": "2026-12-05", "post_due": "2026-12-12",
+             "keep_live": "30 days"},
+            {"item": "3 Stories", "post_due": "2026-12-12", "notes": "link sticker"},
+        ],
+        **kw,
+    }
+
+
+def test_deadlines_and_next_due():
+    from tracker.site import deadlines, next_deadline
+
+    r = _knock()
+    assert deadlines(r)[0] == ("2026-12-05", "Draft", "1 dedicated Instagram Reel")
+    assert len(deadlines(r)) == 3
+    assert next_deadline(r, "2026-12-02") == ("2026-12-05", "Draft", "1 dedicated Instagram Reel")
+    assert next_deadline(r, "2026-12-10")[0] == "2026-12-05"  # missed draft still shows (overdue)
+    assert next_deadline(r, "2026-12-22")[1] == "Post"  # 14+ days old draft dropped; post still recent
+    assert next_deadline(r, "2026-12-30") is None  # everything long past
+    assert next_deadline(_knock(status="Completed"), "2026-12-02") is None
+    # deal-level dates used when the deliverables have none
+    r2 = {"status": "Agreed", "deliverables": ["1 Reel"], "draft_due_date": "2026-12-08", "post_due_date": None}
+    assert deadlines(r2) == [("2026-12-08", "Draft", "1 Reel")]
+    assert deadlines({"status": "Agreed", "deliverable_items": [{"item": "x", "post_due": "soon"}]}) == []
+
+
+def test_due_column_tooltip_and_coming_up(tmp_path):
+    from tracker.site import build_site
+
+    later = _knock(thread_id="K2", brand_name="Laka",
+                   deliverable_items=[{"item": "1 Reel", "post_due": "2027-03-01"}])
+    talks = {"thread_id": "D1", "brand_name": "Yope", "status": "Negotiating", "creator_accepted": "Not yet",
+             "i_replied": True, "post_due_date": "2026-12-20", "deliverables": ["1 TikTok"],
+             "last_message_date": "2026-11-29"}
+    build_site([_knock(), later, talks], None, tmp_path, today="2026-12-02")
+    p1 = (tmp_path / "index.html").read_text()
+    deals = p1[p1.index('id="deals"'):p1.index('id="discussion"')]
+    assert 'data-date="2026-12-05" data-kind="Draft"' in deals and "Next due" in deals
+    assert "draft Dec 5, 2026, post by Dec 12, 2026, keep live 30 days" in deals  # deliverable tooltip
+    coming = p1[p1.index('id="coming"'):p1.index('id="deals"')]
+    assert coming.count('class="cu"') == 4  # KNOCK draft + 2 posts, Laka post (browser trims to the window)
+    assert "Yope" not in coming  # only accepted deals are commitments
+    assert 'data-date="2026-12-20" data-kind="Post"' in p1[p1.index('id="discussion"'):]
+    assert p1.index('id="coming"') < p1.index('id="deals"')
