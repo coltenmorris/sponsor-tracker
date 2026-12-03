@@ -19,9 +19,17 @@ Rules:
   * "Counter-offered": ME proposed different terms and the brand has not accepted them unchanged. "Declined": ME or the brand turned it down. Otherwise "Not yet".
   * acceptance_evidence: when Accepted, quote ME's (or the brand's, if accepting ME's terms) agreeing words, max 15 words. accepted_date: date of that message.
   * status must be consistent: only use Agreed, Contract sent, In progress or Completed when creator_accepted is "Accepted".
+- deals: a thread can hold more than one deal with the same brand (e.g. a second campaign months later with a new price or new deliverables). List EVERY separate deal in "deals", oldest first. Renegotiating the same campaign updates that deal; a new campaign after an earlier one was agreed, delivered, declined or abandoned is a NEW deal. Keep deals from the PREVIOUS RECORD in the same order and update them. Give each a short title (e.g. "Fall Reel campaign", "Holiday gifting"). The top-level deal fields (status, deliverables, dates, compensation, creator_accepted, payment) must describe the MOST RECENT deal.
 - payment_status tracks whether the creator has actually been paid. Use "Paid" ONLY when the thread explicitly confirms payment was sent or received (e.g. "payment sent", "we've paid your invoice", a PayPal/Stripe/bank confirmation quoted in the thread); then fill paid_amount, paid_currency and paid_date if stated. Use "Invoice sent" if the creator sent an invoice, "Payment pending" if payment is promised or scheduled, "Not paid" if the deal is agreed but no payment is mentioned, "Not applicable" for product-only or declined deals, else "Unknown".
 - Dates as ISO YYYY-MM-DD when a specific date is given; otherwise keep the wording in *_text.
 - Write plain text with no em dashes or en dashes."""
+
+DEAL_FIELDS = [
+    "title", "partnership_type", "deliverables", "start_date", "end_date", "deadlines_text",
+    "compensation_amount", "compensation_currency", "compensation_type", "compensation_text",
+    "status", "creator_accepted", "acceptance_evidence", "accepted_date",
+    "payment_status", "paid_amount", "paid_currency", "paid_date",
+]
 
 TOOL = {
     "name": "record_partnership",
@@ -87,10 +95,24 @@ TOOL = {
             "paid_currency": {"type": ["string", "null"]},
             "paid_date": {"type": ["string", "null"], "description": "YYYY-MM-DD the payment was sent or received."},
         },
-        "required": ["is_partnership", "official_domain_source", "via_agency_or_platform", "deliverables",
+        "required": ["deals", "is_partnership", "official_domain_source", "via_agency_or_platform", "deliverables",
                      "status", "red_flags", "location_source", "payment_status", "creator_accepted"],
     },
 }
+
+
+_props = TOOL["input_schema"]["properties"]
+_props["title"] = {"type": ["string", "null"], "description": "Short name for this deal, e.g. 'Fall Reel campaign'."}
+TOOL["input_schema"]["properties"]["deals"] = {
+    "type": "array",
+    "description": "Every separate deal in this thread, oldest first. Usually one.",
+    "items": {
+        "type": "object",
+        "properties": {k: _props[k] for k in DEAL_FIELDS},
+        "required": ["title", "status", "creator_accepted", "deliverables", "payment_status"],
+    },
+}
+del _props["title"]  # title only lives on individual deals
 
 
 class Extractor:
@@ -132,7 +154,8 @@ def clean(d: dict) -> dict:
         if isinstance(v, str):
             v = _DASHES.sub(", ", v).strip()
         elif isinstance(v, list):
-            v = [_DASHES.sub(", ", x).strip() if isinstance(x, str) else x for x in v]
+            v = [_DASHES.sub(", ", x).strip() if isinstance(x, str) else (clean(x) if isinstance(x, dict) else x)
+                 for x in v]
         out[k] = v
     for k in ("official_domain", "agency_domain"):
         if out.get(k):
@@ -144,6 +167,8 @@ def clean(d: dict) -> dict:
         out["status"] = status_alias[out["status"]]
     if out.get("partnership_type") in type_alias:
         out["partnership_type"] = type_alias[out["partnership_type"]]
+    if isinstance(out.get("deals"), list):
+        out["deals"] = [x for x in out["deals"] if isinstance(x, dict)]
     out.setdefault("deliverables", [])
     out.setdefault("red_flags", [])
     return out

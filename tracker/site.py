@@ -11,6 +11,7 @@ shown in full on hover. All email-derived text is HTML-escaped.
 from __future__ import annotations
 
 import hashlib
+import re
 from datetime import datetime, timezone
 from html import escape
 from pathlib import Path
@@ -70,6 +71,49 @@ def classify(r: dict, today: str | None = None) -> str:
     if not replied:
         return "unanswered"
     return "quiet" if status == "Went quiet" else "discussion"
+
+
+# ---------------------------------------------------------------- deals and brands
+def deal_rows(record: dict) -> list[dict]:
+    """One row per deal. A thread can hold several deals with the same brand; each one
+    inherits the brand/thread details and overrides the deal terms. Records saved before
+    multi-deal tracking (no "deals" list) are a single deal."""
+    deals = [d for d in (record.get("deals") or []) if isinstance(d, dict)]
+    if not deals:
+        return [{**record, "_deal_i": 0, "_deal_n": 1}]
+    base = {k: v for k, v in record.items() if k != "deals"}
+    rows = []
+    for i, d in enumerate(deals):
+        row = dict(base)
+        for k, v in d.items():
+            row[k] = v
+        row["_deal_i"], row["_deal_n"] = i, len(deals)
+        rows.append(row)
+    return rows
+
+
+def brand_key(r: dict) -> str:
+    """Groups repeat deals from the same brand, even across separate email threads."""
+    dom = (r.get("official_domain") or "").lower().strip()
+    if dom:
+        return "d:" + dom
+    words = re.findall(r"[a-z0-9]+", (r.get("brand_name") or "").lower())
+    words = [w for w in words if w not in {"inc", "llc", "ltd", "co", "the", "official", "team", "brand"}]
+    return "n:" + ("".join(words) or (r.get("thread_id") or "?"))
+
+
+def deal_label(r: dict) -> str:
+    title = (r.get("title") or "").strip()
+    start = (r.get("start_date") or r.get("accepted_date") or "")[:7]
+    when = ""
+    if len(start) == 7:
+        try:
+            d = datetime.strptime(start, "%Y-%m")
+            when = f"{d:%b} {d.year}"
+        except ValueError:
+            pass
+    parts = [title or f"Deal {r.get('_deal_i', 0) + 1}", when]
+    return " · ".join(p for p in parts if p)
 
 
 # ---------------------------------------------------------------- formatting
@@ -146,20 +190,28 @@ def _score_cell(r: dict) -> str:
     return _td(_pill(str(s), SCORE_TONE.get(label, "warn"), tip), sort=s, raw=True, cls="c-score num")
 
 
-def _brand_cell(r: dict) -> str:
+def _brand_cell(r: dict, child: bool = False) -> str:
     v = r.get("verification", {})
     risky = (isinstance(v.get("score"), int) and v["score"] < 40) or bool(r.get("red_flags"))
     flags = "; ".join(r.get("red_flags") or []) or "low sender score"
     dot = f'<i class="dot" title="Red flags: {_e(flags)}"></i>' if risky else ""
     name = r.get("brand_name") or "Unknown brand"
     tip = " | ".join(x for x in (name, r.get("summary"), r.get("next_step") and f"Next: {r['next_step']}") if x)
+    if child:  # a repeat deal under its brand's group header
+        label = deal_label(r)
+        return (f'<th scope="row" class="c-brand child" data-sort="{_e(name.lower())}" title="{_e(name + ": " + label)}">'
+                f'<a href="{_gmail(r)}" target="_blank" rel="noopener">{_e(label)}</a></th>')
+    tag = ""
+    if r.get("_deal_n", 1) > 1:  # one of several deals in this thread; say which
+        tag = f' <span class="deal-tag">{_e(deal_label(r))}</span>'
+        tip = f"{name}: {deal_label(r)} | " + tip
     return (f'<th scope="row" class="c-brand" data-sort="{_e(name.lower())}" title="{_e(tip)}">{dot}'
-            f'<a href="{_gmail(r)}" target="_blank" rel="noopener">{_e(name)}</a></th>')
+            f'<a href="{_gmail(r)}" target="_blank" rel="noopener">{_e(name)}</a>{tag}</th>')
 
 
-def _cell(r: dict, c: str) -> str:
+def _cell(r: dict, c: str, child: bool = False) -> str:
     if c == "brand":
-        return _brand_cell(r)
+        return _brand_cell(r, child)
     if c == "industry":
         tip = " · ".join(x for x in (r.get("company_type"), r.get("industry"), r.get("location")) if x)
         return _td(r.get("industry") or "", title=tip, cls="c-ind")
@@ -217,18 +269,56 @@ CLS = {"brand": "c-brand", "industry": "c-ind", "type": "c-type", "status": "c-s
        "deliverables": "c-deliv", "dates": "c-dates", "paid": "c-paid", "score": "c-score num", "last": "c-last num"}
 
 
+def _group_head(rows: list[dict], cols: list[str]) -> str:
+    """Header row for a brand with more than one deal: name, deal count, total pay."""
+    r0 = rows[0]
+    v = r0.get("verification", {})
+    risky = any((isinstance(x.get("verification", {}).get("score"), int) and x["verification"]["score"] < 40)
+                or x.get("red_flags") for x in rows)
+    flags = "; ".join(sorted({f for x in rows for f in (x.get("red_flags") or [])})) or "low sender score"
+    dot = f'<i class="dot" title="Red flags: {_e(flags)}"></i>' if risky else ""
+    totals: dict[str, float] = {}
+    for x in rows:
+        amt = x.get("compensation_amount")
+        cur = (x.get("compensation_currency") or "USD").upper()
+        try:
+            if amt is not None and cur != "%":
+                totals[cur] = totals.get(cur, 0) + float(amt)
+        except (TypeError, ValueError):
+            pass
+    total = ", ".join(_money(t, c) for c, t in sorted(totals.items()))
+    name = r0.get("brand_name") or "Unknown brand"
+    info = f"{len(rows)} deals" + (f" · {total} total" if total else "")
+    sub = " · ".join(x for x in (r0.get("industry"), r0.get("location")) if x)
+    del v
+    return (f'<tr class="group-head"><th scope="rowgroup" class="c-brand" data-sort="{_e(name.lower())}" '
+            f'title="{_e(name)}">{dot}{_e(name)}</th>'
+            f'<td colspan="{len(cols) - 1}"><span class="g-info">{_e(info)}</span>'
+            f'{f" <span class=g-sub>{_e(sub)}</span>" if sub else ""}</td></tr>')
+
+
 def _table(rows: list[dict], cols: list[str], table_id: str, empty: str, row_attr=None) -> str:
+    """Rows are grouped by brand: one <tbody> per brand, so sorting keeps a brand's deals together."""
     head = "".join(
         f'<th scope="col" class="{CLS[c]}" data-type="{"num" if c in NUMERIC else "text"}"'
         f'{" aria-sort=descending" if c == "last" else ""}><button type="button">{HEAD[c]}</button></th>'
         for c in cols
     )
-    body = "".join(
-        f"<tr{row_attr(r) if row_attr else ''}>" + "".join(_cell(r, c) for c in cols) + "</tr>" for r in rows
-    )
-    empty_row = f'<tr class="empty-row"{" hidden" if rows else ""}><td colspan="{len(cols)}">{_e(empty)}</td></tr>'
+    groups: dict[str, list[dict]] = {}
+    for r in rows:  # rows arrive newest first, so groups (and deals inside them) stay newest first
+        groups.setdefault(brand_key(r), []).append(r)
+    bodies = []
+    for g in groups.values():
+        multi = len(g) > 1
+        trs = [_group_head(g, cols)] if multi else []
+        for r in g:
+            trs.append(f"<tr{row_attr(r) if row_attr else ''}{' class=child' if multi else ''}>"
+                       + "".join(_cell(r, c, child=multi) for c in cols) + "</tr>")
+        bodies.append(f'<tbody class="grp{" multi" if multi else ""}">' + "".join(trs) + "</tbody>")
+    empty_body = (f'<tbody class="empty-body"><tr class="empty-row"{" hidden" if rows else ""}>'
+                  f'<td colspan="{len(cols)}">{_e(empty)}</td></tr></tbody>')
     return (f'<div class="table-wrap"><table class="deals sortable filterable" id="{table_id}">'
-            f"<thead><tr>{head}</tr></thead><tbody>{body}{empty_row}</tbody></table></div>")
+            f"<thead><tr>{head}</tr></thead>{''.join(bodies)}{empty_body}</table></div>")
 
 
 def _paid_amount(r: dict) -> tuple[float | None, str]:
@@ -240,6 +330,13 @@ def _paid_amount(r: dict) -> tuple[float | None, str]:
         return None, cur
 
 
+def _paid_child_cell(r: dict) -> str:
+    name = r.get("brand_name") or "Unknown brand"
+    return (f'<th scope="row" class="c-brand" data-sort="{_e(name.lower())}" title="{_e(name + ": " + deal_label(r))}">'
+            f'<a href="{_gmail(r)}" target="_blank" rel="noopener">{_e(name)}</a>'
+            f' <span class="deal-tag">{_e(deal_label(r))}</span></th>')
+
+
 def _paid_table(paid: list[dict]) -> tuple[str, str]:
     """(html, total label)"""
     totals: dict[str, float] = {}
@@ -249,8 +346,9 @@ def _paid_table(paid: list[dict]) -> tuple[str, str]:
         if amt is not None and cur != "%":
             totals[cur] = totals.get(cur, 0) + amt
         t = norm_type(r)
+        first = _paid_child_cell(r) if r.get("_paid_child") else _brand_cell(r)
         rows.append(
-            "<tr>" + _brand_cell(r)
+            "<tr>" + first
             + _td(TYPE_SHORT.get(t, t), title=t, cls="c-type")
             + _td(_money(amt, cur) if amt is not None else "Not stated", sort=amt if amt is not None else -1, cls="num")
             + _td(_date(r.get("paid_date")), sort=(r.get("paid_date") or "")[:10], cls="num")
@@ -274,7 +372,15 @@ def _paid_table(paid: list[dict]) -> tuple[str, str]:
 SCRIPT = """
 <script>
 (function () {
-  // Sorting: click a column header. Numbers sort numerically, everything else as text.
+  // Sorting: click a column header. Each brand is its own <tbody>, so a brand's repeat deals
+  // move together; groups are ordered by their first deal row.
+  function key(row, i, num) {
+    var c = row.cells[i];
+    var v = c.dataset.sort !== undefined ? c.dataset.sort : c.textContent.trim().toLowerCase();
+    if (num) { v = parseFloat(v); if (isNaN(v)) v = -Infinity; }
+    return v;
+  }
+  function firstDeal(body) { return body.querySelector('tr:not(.group-head)') || body.rows[0]; }
   document.querySelectorAll('table.sortable').forEach(function (table) {
     var heads = table.querySelectorAll('thead th');
     heads.forEach(function (th, i) {
@@ -283,18 +389,26 @@ SCRIPT = """
         heads.forEach(function (h) { h.removeAttribute('aria-sort'); });
         th.setAttribute('aria-sort', dir);
         var num = th.dataset.type === 'num';
-        var body = table.tBodies[0];
-        var rows = Array.prototype.filter.call(body.rows, function (r) { return !r.classList.contains('empty-row'); });
-        rows.sort(function (a, b) {
-          var x = a.cells[i], y = b.cells[i];
-          var av = x.dataset.sort !== undefined ? x.dataset.sort : x.textContent.trim().toLowerCase();
-          var bv = y.dataset.sort !== undefined ? y.dataset.sort : y.textContent.trim().toLowerCase();
-          if (num) { av = parseFloat(av); bv = parseFloat(bv); if (isNaN(av)) av = -Infinity; if (isNaN(bv)) bv = -Infinity; }
-          var c = av < bv ? -1 : av > bv ? 1 : 0;
+        var cmp = function (a, b) {
+          var x = key(a, i, num), y = key(b, i, num), c = x < y ? -1 : x > y ? 1 : 0;
           return dir === 'ascending' ? c : -c;
-        });
-        var empty = body.querySelector('.empty-row');
-        rows.forEach(function (r) { body.insertBefore(r, empty); });
+        };
+        var groups = Array.prototype.filter.call(table.tBodies, function (b) { return !b.classList.contains('empty-body'); });
+        if (groups.length > 1 || (groups[0] && !groups[0].classList.contains('grp'))) {
+          // sort deals inside each brand group, then the groups themselves
+          groups.forEach(function (b) {
+            var head = b.querySelector('.group-head');
+            var rows = Array.prototype.filter.call(b.rows, function (r) { return !r.classList.contains('group-head'); });
+            rows.sort(cmp).forEach(function (r) { b.appendChild(r); });
+            if (head) b.insertBefore(head, b.firstChild);
+          });
+          var empty = table.querySelector('.empty-body');
+          groups.sort(function (a, b) { return cmp(firstDeal(a), firstDeal(b)); })
+                .forEach(function (b) { table.insertBefore(b, empty); });
+        } else if (groups[0]) { // simple table with one body (Paid out)
+          var b = groups[0];
+          Array.prototype.slice.call(b.rows).sort(cmp).forEach(function (r) { b.appendChild(r); });
+        }
       });
     });
   });
@@ -306,10 +420,19 @@ SCRIPT = """
     var term = (q.value || '').toLowerCase().trim();
     document.querySelectorAll('table.filterable').forEach(function (t) {
       var shown = 0;
-      Array.prototype.forEach.call(t.tBodies[0].rows, function (r) {
-        if (r.classList.contains('empty-row')) return;
-        var ok = (!section || r.dataset.section === section) && (!term || r.textContent.toLowerCase().indexOf(term) > -1);
-        r.hidden = !ok; if (ok) shown++;
+      Array.prototype.forEach.call(t.tBodies, function (b) {
+        if (b.classList.contains('empty-body')) return;
+        var head = b.querySelector('.group-head');
+        var brand = head ? head.textContent.toLowerCase() : '';
+        var inGroup = 0;
+        Array.prototype.forEach.call(b.rows, function (r) {
+          if (r.classList.contains('group-head')) return;
+          var text = brand + ' ' + r.textContent.toLowerCase();
+          var ok = (!section || r.dataset.section === section) && (!term || text.indexOf(term) > -1);
+          r.hidden = !ok; if (ok) { inGroup++; shown++; }
+        });
+        if (head) head.hidden = inGroup === 0;
+        b.hidden = inGroup === 0;
       });
       var empty = t.querySelector('.empty-row'); if (empty) empty.hidden = shown > 0;
     });
@@ -392,8 +515,12 @@ INBOX_COLS = ["brand", "industry", "type", "pay", "deliverables", "last"]
 def build_site(records: list[dict], last_run: str | None, out_dir: Path, today: str | None = None) -> dict:
     """Write index.html and unanswered.html; return the counts."""
     groups = {k: [] for k in ("accepted", "past", "discussion", "unanswered", "declined", "quiet")}
-    for r in sorted(records, key=lambda r: r.get("last_message_date") or "", reverse=True):
-        groups[classify(r, today)].append(r)
+    rows = [d for r in records for d in deal_rows(r)]
+    # newest email first; within one thread, the most recent deal first
+    rows.sort(key=lambda r: (r.get("last_message_date") or "", r.get("_deal_i", 0)), reverse=True)
+    for r in rows:
+        r["_section"] = classify(r, today)
+        groups[r["_section"]].append(r)
     n = {k: len(v) for k, v in groups.items()}
     counts = {"deals": n["accepted"] + n["past"] + n["discussion"],
               "inbox": n["unanswered"] + n["declined"] + n["quiet"]}
@@ -403,7 +530,12 @@ def build_site(records: list[dict], last_run: str | None, out_dir: Path, today: 
     except (TypeError, ValueError):
         when = "never"
 
-    paid = [r for r in records if r.get("payment_status") == "Paid"]
+    paid = [r for r in rows if r.get("payment_status") == "Paid"]
+    paid_count: dict[str, int] = {}
+    for r in paid:
+        paid_count[brand_key(r)] = paid_count.get(brand_key(r), 0) + 1
+    for r in paid:
+        r["_paid_child"] = paid_count[brand_key(r)] > 1
     paid_html, paid_total = _paid_table(paid)
     accepted = groups["accepted"] + groups["past"]
 
@@ -426,14 +558,10 @@ def build_site(records: list[dict], last_run: str | None, out_dir: Path, today: 
         f'aria-pressed="{"true" if k == "unanswered" else "false"}">{label[k]} <span>{n[k]}</span></button>'
         for k in ("unanswered", "declined", "quiet")
     )
-    section_of = {}
-    for k in ("unanswered", "declined", "quiet"):
-        for r in groups[k]:
-            section_of[r.get("thread_id")] = k
     inbox = groups["unanswered"] + groups["declined"] + groups["quiet"]
     page2 = (f'<div class="chips" role="group" aria-label="Show">{chips}</div>'
              + _table(inbox, INBOX_COLS, "inbox", "Nothing here.",
-                      lambda r: f' data-section="{section_of[r.get("thread_id")]}"'))
+                      lambda r: f' data-section="{r["_section"]}"'))
 
     out_dir.mkdir(parents=True, exist_ok=True)
     v = {"css_v": _asset_version(out_dir, "style.css"), "js_v": _asset_version(out_dir, "bg.js")}
