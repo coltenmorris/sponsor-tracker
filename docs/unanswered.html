@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Unanswered · Partnership Tracker</title>
-<link rel="stylesheet" href="style.css?v=712758ac">
+<link rel="stylesheet" href="style.css?v=f270c70a">
 <script src="bg.js?v=4a62483e" defer></script>
 </head>
 <body>
@@ -257,7 +257,7 @@ TikTok video cross-posted to Instagram Reels (rate requested)
           var empty = table.querySelector('.empty-body');
           groups.sort(function (a, b) { return cmp(firstDeal(a), firstDeal(b)); })
                 .forEach(function (b) { table.insertBefore(b, empty); });
-        } else if (groups[0]) { // simple table with one body (Paid out)
+        } else if (groups[0]) { // simple table with a single body
           var b = groups[0];
           Array.prototype.slice.call(b.rows).sort(cmp).forEach(function (r) { b.appendChild(r); });
         }

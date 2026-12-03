@@ -20,9 +20,8 @@ Rules:
   * "Counter-offered": ME proposed different terms and the brand has not accepted them unchanged. "Declined": ME or the brand turned it down. Otherwise "Not yet".
   * acceptance_evidence: when Accepted, quote ME's (or the brand's, if accepting ME's terms) agreeing words, max 15 words. accepted_date: date of that message.
   * status must be consistent: only use Agreed, Contract sent, In progress or Completed when creator_accepted is "Accepted".
-- deals: a thread can hold more than one deal with the same brand (e.g. a second campaign months later with a new price or new deliverables). List EVERY separate deal in "deals", oldest first. Renegotiating the same campaign updates that deal; a new campaign after an earlier one was agreed, delivered, declined or abandoned is a NEW deal. Keep deals from the PREVIOUS RECORD in the same order and update them. Give each a short title (e.g. "Fall Reel campaign", "Holiday gifting"). The top-level deal fields (status, deliverables, dates, compensation, creator_accepted, payment) must describe the MOST RECENT deal.
+- deals: a thread can hold more than one deal with the same brand (e.g. a second campaign months later with a new price or new deliverables). List EVERY separate deal in "deals", oldest first. Renegotiating the same campaign updates that deal; a new campaign after an earlier one was agreed, delivered, declined or abandoned is a NEW deal. Keep deals from the PREVIOUS RECORD in the same order and update them. Give each a short title (e.g. "Fall Reel campaign", "Holiday gifting"). The top-level deal fields (status, deliverables, dates, compensation, creator_accepted) must describe the MOST RECENT deal.
 - status "Awaiting my reply" means the LAST message is from the brand and needs an answer from ME. If the last message is from ME, never use it: use "Waiting on brand" for an unagreed deal, or the right accepted status (e.g. "In progress" when work is delivered and an invoice is outstanding).
-- payment_status tracks whether the creator has actually been paid. Use "Paid" ONLY when the thread explicitly confirms payment was sent or received (e.g. "payment sent", "we've paid your invoice", a PayPal/Stripe/bank confirmation quoted in the thread); then fill paid_amount, paid_currency and paid_date if stated. Use "Invoice sent" if the creator sent an invoice, "Payment pending" if payment is promised or scheduled, "Not paid" if the deal is agreed but no payment is mentioned, "Not applicable" for product-only or declined deals, else "Unknown".
 - Dates as ISO YYYY-MM-DD when a specific date is given; otherwise keep the wording in *_text.
 - Write plain text with no em dashes or en dashes."""
 
@@ -30,7 +29,6 @@ DEAL_FIELDS = [
     "title", "partnership_type", "deliverables", "start_date", "end_date", "deadlines_text",
     "compensation_amount", "compensation_currency", "compensation_type", "compensation_text",
     "status", "creator_accepted", "acceptance_evidence", "accepted_date",
-    "payment_status", "paid_amount", "paid_currency", "paid_date",
 ]
 
 TOOL = {
@@ -89,16 +87,9 @@ TOOL = {
             "creator_accepted": {"type": "string", "enum": ["Accepted", "Counter-offered", "Not yet", "Declined"]},
             "acceptance_evidence": {"type": ["string", "null"]},
             "accepted_date": {"type": ["string", "null"]},
-            "payment_status": {
-                "type": "string",
-                "enum": ["Paid", "Invoice sent", "Payment pending", "Not paid", "Not applicable", "Unknown"],
-            },
-            "paid_amount": {"type": ["number", "null"]},
-            "paid_currency": {"type": ["string", "null"]},
-            "paid_date": {"type": ["string", "null"], "description": "YYYY-MM-DD the payment was sent or received."},
         },
         "required": ["deals", "is_partnership", "official_domain_source", "via_agency_or_platform", "deliverables",
-                     "status", "red_flags", "location_source", "payment_status", "creator_accepted"],
+                     "status", "red_flags", "location_source", "creator_accepted"],
     },
 }
 
@@ -111,7 +102,7 @@ TOOL["input_schema"]["properties"]["deals"] = {
     "items": {
         "type": "object",
         "properties": {k: _props[k] for k in DEAL_FIELDS},
-        "required": ["title", "status", "creator_accepted", "deliverables", "payment_status"],
+        "required": ["title", "status", "creator_accepted", "deliverables"],
     },
 }
 del _props["title"]  # title only lives on individual deals

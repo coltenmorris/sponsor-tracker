@@ -9,8 +9,7 @@ from pathlib import Path
 TRACKED_FIELDS = [
     "brand_name", "company_type", "industry", "location", "partnership_type", "deliverables",
     "start_date", "end_date", "deadlines_text", "compensation_amount", "compensation_currency",
-    "compensation_type", "compensation_text", "status", "creator_accepted", "accepted_date", "payment_status", "paid_amount", "paid_currency",
-    "paid_date",
+    "compensation_type", "compensation_text", "status", "creator_accepted", "accepted_date",
 ]
 
 CSV_COLUMNS = [

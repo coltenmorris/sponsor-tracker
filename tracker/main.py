@@ -79,10 +79,10 @@ def run(cfg: dict, gmail, extractor, store: Store, dry_run: bool = False, check_
 
     listed = gmail.list_thread_ids(query, limit=limit) if backfill_since else gmail.list_thread_ids(query)
     carry = store.state.get("pending", [])  # errored or capped threads from last run
-    # Deals saved before strict acceptance / payment / multi-deal tracking existed get re-read once.
+    # Deals saved before strict acceptance / multi-deal tracking existed get re-read once.
     refresh = {tid for tid, r in store.partnerships.items()
                if (r.get("i_replied") or r.get("status") in ACCEPTED_STATUSES)
-               and ("creator_accepted" not in r or "payment_status" not in r or "deals" not in r)}
+               and ("creator_accepted" not in r or "deals" not in r)}
     thread_ids = list(dict.fromkeys(carry + sorted(refresh) + listed))
     pending: list[str] = []
     # threads already tracked first, so updates never get crowded out
