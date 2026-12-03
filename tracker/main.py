@@ -44,20 +44,38 @@ def looks_like_partnership(msgs, me: str, kw: re.Pattern, exclude: list[str]) ->
     return any(kw.search(m.subject + "\n" + m.body[:5000]) for m in inbound)
 
 
-def run(cfg: dict, gmail, extractor, store: Store, dry_run: bool = False, check_dns: bool = True) -> dict:
+def gmail_keyword_clause(words: list[str]) -> str:
+    """Gmail search OR-group, e.g. (sponsor OR "brand deal" OR collab)."""
+    return "(" + " OR ".join(f'"{w}"' if " " in w else w for w in words) + ")"
+
+
+def run(cfg: dict, gmail, extractor, store: Store, dry_run: bool = False, check_dns: bool = True,
+        backfill_since: datetime | None = None, max_calls: int | None = None) -> dict:
+    """One sync pass.
+
+    backfill_since: historic sync. Search Gmail from this date (server-side keyword
+    filter, so months of mail stay fast) instead of from the last run.
+    """
     me = gmail.my_address()
     now = datetime.now(timezone.utc)
-    if store.state.get("last_run"):
+    if backfill_since:
+        since = backfill_since
+    elif store.state.get("last_run"):
         since = datetime.fromisoformat(store.state["last_run"]) - timedelta(minutes=cfg["lookback_overlap_minutes"])
     else:
         since = now - timedelta(days=cfg["initial_lookback_days"])
     query = f"after:{int(since.timestamp())} -in:chats"
     if not cfg.get("include_spam"):
         query += " -in:spam"
+    limit = 2000
+    if backfill_since:
+        query += " " + gmail_keyword_clause(cfg["keywords"])
+        limit = 10000
+    cap = max_calls or cfg["max_llm_calls_per_run"]
     if VERBOSE:
         log.info("Account %s, searching: %s", me, query)
 
-    listed = gmail.list_thread_ids(query)
+    listed = gmail.list_thread_ids(query, limit=limit) if backfill_since else gmail.list_thread_ids(query)
     carry = store.state.get("pending", [])  # errored or capped threads from last run
     thread_ids = list(dict.fromkeys(carry + listed))
     pending: list[str] = []
@@ -68,7 +86,7 @@ def run(cfg: dict, gmail, extractor, store: Store, dry_run: bool = False, check_
     stats = {"seen": len(thread_ids), "llm_calls": 0, "new": 0, "updated": 0, "ignored": 0, "errors": 0}
 
     for i, tid in enumerate(thread_ids):
-        if stats["llm_calls"] >= cfg["max_llm_calls_per_run"]:
+        if stats["llm_calls"] >= cap:
             log.warning("Hit max_llm_calls_per_run; %d thread(s) queued for next run", len(thread_ids) - i)
             pending += thread_ids[i:]
             break
@@ -115,6 +133,7 @@ def run(cfg: dict, gmail, extractor, store: Store, dry_run: bool = False, check_
                 "last_message_date": last.date_iso,
                 "message_count": len(msgs),
                 "last_from_me": last.from_email == me,
+                "i_replied": any(m.from_email == me for m in msgs),
             }
             changes = store.upsert(tid, data, ver, meta)
             stats["updated" if prev else "new"] += 1
@@ -151,6 +170,8 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry-run", action="store_true", help="preview only; save nothing")
     ap.add_argument("--config", type=Path)
+    ap.add_argument("--since", help="historic sync: search from this date (YYYY-MM-DD, Eastern time)")
+    ap.add_argument("--max-calls", type=int, help="override max_llm_calls_per_run for this run")
     args = ap.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
 
@@ -175,7 +196,13 @@ def main(argv=None) -> int:
         store = Store(state=sheet.read_state())  # state in a hidden tab of the Sheet
 
     extractor = Extractor(model=os.environ.get("CLAUDE_MODEL") or cfg["model"])
-    stats = run(cfg, gmail, extractor, store, dry_run=args.dry_run)
+    since = None
+    if args.since:
+        from zoneinfo import ZoneInfo
+
+        since = datetime.strptime(args.since.strip(), "%Y-%m-%d").replace(tzinfo=ZoneInfo("America/New_York"))
+        log.info("Historic sync from %s", since.date())
+    stats = run(cfg, gmail, extractor, store, dry_run=args.dry_run, backfill_since=since, max_calls=args.max_calls)
     log.info("Run stats: %s", stats)
 
     if args.dry_run:
@@ -184,6 +211,11 @@ def main(argv=None) -> int:
 
     if in_repo or not sheet:
         store.save(ROOT / "PARTNERSHIPS.md")  # the workflow commits these when save_deals_to_repo
+        if in_repo:
+            from .site import build_site
+
+            counts = build_site(store.sorted_records(), store.state.get("last_run"), ROOT / "docs")
+            log.info("Website rebuilt: %s", counts)
         log.info("Saved to data/ and PARTNERSHIPS.md")
     if sheet:
         try:

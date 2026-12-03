@@ -101,7 +101,8 @@ class FakeGmail:
     def my_address(self):
         return ME
 
-    def list_thread_ids(self, q):
+    def list_thread_ids(self, q, limit=2000):
+        self.last_query, self.last_limit = q, limit
         return list(self.threads)
 
     def get_thread(self, tid):
@@ -169,7 +170,7 @@ def test_failed_thread_is_retried(tmp_path: Path):
     assert store.state["pending"] == ["T1"]
 
     class Empty(FakeGmail):
-        def list_thread_ids(self, q):
+        def list_thread_ids(self, q, limit=2000):
             return []
 
     run(CFG, Empty({"T1": t1}), FakeExtractor(), store, check_dns=False)
@@ -322,3 +323,78 @@ def test_main_storage_modes(tmp_path, monkeypatch, in_repo):
 
     monkeypatch.setenv("GOOGLE_SHEET_ID", "")
     assert tm.main([]) == (0 if in_repo else 1)  # sheet-only mode requires the sheet
+
+
+# ---------------------------------------------------------------- historic sync + website
+def test_backfill_uses_date_keywords_and_higher_cap(tmp_path):
+    from datetime import datetime, timezone
+
+    threads = {f"T{i}": [raw_msg(f"m{i}", f"T{i}", "jen@nike.com", f"Nike sponsorship #{i} $500")] for i in range(50)}
+    gm, ex = FakeGmail(threads), FakeExtractor()
+    store = Store(state={"last_run": "2026-12-01T00:00:00+00:00"})
+    since = datetime(2026, 6, 15, 4, tzinfo=timezone.utc)
+    stats = run(CFG, gm, ex, store, check_dns=False, backfill_since=since, max_calls=400)
+    assert f"after:{int(since.timestamp())}" in gm.last_query
+    assert "sponsorship" in gm.last_query and '"brand deal"' in gm.last_query and " OR " in gm.last_query
+    assert gm.last_limit == 10000
+    assert stats["new"] == 50 and store.state["pending"] == []  # default cap of 40 not applied
+    assert store.state["last_run"] > "2026-12-01"  # normal daily runs resume from now
+
+
+def test_replied_flag_and_classification():
+    from tracker.site import classify
+
+    t1 = [raw_msg("m1", "T1", "jen@nike.com", "Nike sponsored Reel, $500")]
+    t2 = [raw_msg("a1", "T2", "jen@nike.com", "Nike again $500"),
+          raw_msg("a2", "T2", ME, "Interested!", ts=1_700_000_100_000)]
+    store = Store(state={})
+    run(CFG, FakeGmail({"T1": t1, "T2": t2}), FakeExtractor(), store, check_dns=False)
+    assert store.partnerships["T1"]["i_replied"] is False and classify(store.partnerships["T1"]) == "unanswered"
+    assert store.partnerships["T2"]["i_replied"] is True and classify(store.partnerships["T2"]) == "active"
+    assert classify({"status": "Declined", "i_replied": True}) == "declined"
+    assert classify({"status": "New inquiry"}) == "unanswered"  # older records without the flag
+    assert classify({"status": "Negotiating"}) == "active"
+    today = "2026-12-02"
+    assert classify({"status": "Agreed", "end_date": "2027-01-10"}, today) == "active"
+    assert classify({"status": "Agreed", "end_date": "2026-08-01"}, today) == "past"
+    assert classify({"status": "Completed"}, today) == "past"
+    assert classify({"status": "In progress"}, today) == "active"
+    assert classify({"status": "Went quiet", "i_replied": True}, today) == "quiet"
+    assert classify({"status": "Went quiet", "i_replied": False}, today) == "unanswered"
+
+
+def test_build_site_pages_and_escaping(tmp_path):
+    from tracker.site import build_site
+
+    recs = [
+        {"thread_id": "A", "brand_name": "<script>alert(1)</script>", "status": "Negotiating", "i_replied": True,
+         "deliverables": ["1 Reel <b>"], "verification": {"score": 92, "label": "Verified", "reasons": ['x" onmouseover="y']},
+         "last_message_date": "2026-11-01"},
+        {"thread_id": "B", "brand_name": "Gymshark", "status": "New inquiry", "i_replied": False,
+         "verification": {"score": "NA", "label": "NA"}, "red_flags": ["asks for fee"], "last_message_date": "2026-10-01"},
+        {"thread_id": "C", "brand_name": "Oura", "status": "Declined", "i_replied": True,
+         "verification": {"score": 15, "label": "Likely scam"}, "last_message_date": "2026-09-01"},
+    ]
+    counts = build_site(recs, "2026-12-02T12:17:00+00:00", tmp_path)
+    assert counts["deals"] == 1 and counts["inbox"] == 2 and counts["unanswered"] == 1 and counts["declined"] == 1
+    p1, p2 = (tmp_path / "index.html").read_text(), (tmp_path / "unanswered.html").read_text()
+    assert "<script>alert" not in p1 and "&lt;script&gt;" in p1 and 'x" onmouseover' not in p1
+    assert "Gymshark" in p2 and "Oura" in p2 and "Gymshark" not in p1
+    assert p2.index("Awaiting your reply") < p2.index("Gymshark") < p2.index("Declined") < p2.index("Oura")
+    assert 'href="unanswered.html"' in p1 and 'href="index.html"' in p2 and "privacy.html" in p1
+    assert "Dec 02, 2026" in p1 and "\u2014" not in p1 + p2
+
+
+def test_page_one_has_active_and_past_accepted(tmp_path):
+    from tracker.site import build_site
+
+    recs = [
+        {"thread_id": "A", "brand_name": "Hoka", "status": "Negotiating", "i_replied": True, "last_message_date": "2026-11-20"},
+        {"thread_id": "B", "brand_name": "Maurten", "status": "Completed", "i_replied": True, "last_message_date": "2026-07-01"},
+        {"thread_id": "C", "brand_name": "Whoop", "status": "Went quiet", "i_replied": True, "last_message_date": "2026-08-01"},
+    ]
+    c = build_site(recs, None, tmp_path, today="2026-12-02")
+    p1, p2 = (tmp_path / "index.html").read_text(), (tmp_path / "unanswered.html").read_text()
+    assert p1.index("Active deals") < p1.index("Hoka") < p1.index("Past accepted deals") < p1.index("Maurten")
+    assert "Whoop" in p2 and "Went quiet" in p2 and c["deals"] == 2 and c["active"] == 1 and c["past"] == 1 and c["inbox"] == 1
+    assert 'id="bg"' in p1 and "bg.js" in p2

@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deals · Partnership Tracker</title>
+<link rel="stylesheet" href="style.css">
+<script src="bg.js" defer></script>
+</head>
+<body>
+<canvas id="bg" aria-hidden="true"></canvas><div class="grain" aria-hidden="true"></div>
+<header class="site">
+  <div class="wrap">
+    <a class="brand" href="index.html">Partnership Tracker</a>
+    <nav class="tabs"><a href="index.html" class=on>Deals <span>0</span></a><a href="unanswered.html">Unanswered &amp; declined <span>0</span></a></nav>
+  </div>
+</header>
+<main class="wrap board">
+  <div class="board-head">
+    <div>
+      <h1>Deals</h1>
+      <p class="muted">Last synced never. Hover a sender score to see why it was scored that way.</p>
+    </div>
+    <input id="q" type="search" placeholder="Filter by brand, industry, status..." aria-label="Filter deals">
+  </div>
+  <h2>Active deals <span class="count">0</span></h2><p class="empty">No active deals right now.</p><h2>Past accepted deals <span class="count">0</span></h2><p class="empty">No completed deals yet.</p>
+</main>
+<footer>
+  <div class="wrap">
+    <a href="privacy.html">Privacy Policy</a>
+    <a href="terms.html">Terms of Service</a>
+    <a href="https://github.com/coltenmorris/sponsor-tracker">GitHub</a>
+    <p>Partnership Tracker scans one Gmail inbox daily for brand sponsorship and collaboration offers, checks that senders really belong to the brand, and keeps deal terms up to date. Sender score: 0 to 100 confidence that the sender's address belongs to the brand; NA when the brand's real domain is unknown.</p>
+  </div>
+</footer>
+<script>
+document.getElementById('q').addEventListener('input', function (e) {
+  var q = e.target.value.toLowerCase().trim();
+  document.querySelectorAll('.deal').forEach(function (el) {
+    el.style.display = !q || el.dataset.search.indexOf(q) > -1 ? '' : 'none';
+  });
+});
+</script>
+</body>
+</html>
