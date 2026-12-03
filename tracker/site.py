@@ -11,6 +11,7 @@ shown in full on hover. All email-derived text is HTML-escaped.
 from __future__ import annotations
 
 import hashlib
+import json
 import re
 from datetime import datetime, timezone
 from html import escape
@@ -236,10 +237,65 @@ def _deliverables_tip(r: dict) -> str:
     return "\n".join(lines)
 
 
-def _due_span(d: str, kind: str) -> str:
+def _due_span(d: str, kind: str, deal_id: str | None = None) -> str:
     short = _date(d).rsplit(",", 1)[0]
-    return (f'<span class="due" data-date="{_e(d)}" data-kind="{_e(kind)}">'
-            f'<span class="due-k">{_e(kind)}</span> {_e(short)}</span>')
+    inner = f'<span class="due-k">{_e(kind)}</span> {_e(short)}'
+    if deal_id:  # clickable: opens the deal's details
+        return (f'<button type="button" class="due" data-deal="{_e(deal_id)}" data-date="{_e(d)}" '
+                f'data-kind="{_e(kind)}" aria-haspopup="dialog">{inner}</button>')
+    return f'<span class="due" data-date="{_e(d)}" data-kind="{_e(kind)}">{inner}</span>'
+
+
+def deal_id(r: dict) -> str:
+    return f"{r.get('thread_id')}-{r.get('_deal_i', 0)}"
+
+
+def next_by_kind(r: dict, today: str) -> list[tuple[str, str, str]]:
+    """The next outstanding Draft and the next outstanding Post (each at most once), earliest first.
+    Late ones (up to 14 days) still count; completed or declined deals have none."""
+    if norm_status(r) in ("Completed", "Declined"):
+        return []
+    try:
+        cutoff = datetime.strptime(today, "%Y-%m-%d").toordinal() - 14
+    except ValueError:
+        cutoff = 0
+    seen, out = set(), []
+    for d, kind, what in deadlines(r):
+        if kind not in seen and datetime.strptime(d, "%Y-%m-%d").toordinal() >= cutoff:
+            seen.add(kind)
+            out.append((d, kind, what))
+    return out
+
+
+def deal_details(r: dict) -> dict:
+    """Everything the pop-up shows for one deal (plain data; the browser inserts it as text)."""
+    items = []
+    for it in r.get("deliverable_items") or []:
+        if isinstance(it, dict):
+            items.append({k: it.get(k) for k in ("item", "platform", "draft_due", "post_due", "keep_live", "notes")})
+    if not items:
+        items = [{"item": x} for x in (r.get("deliverables") or []) if x]
+    for it in items:
+        for k in ("draft_due", "post_due"):
+            if it.get(k):
+                it[k] = _date(it[k]) if _iso(it[k]) else it[k]
+    label, _ = pay_short(r)
+    st = norm_status(r)
+    return {
+        "brand": r.get("brand_name") or "Unknown brand",
+        "deal": r.get("title") or "",
+        "status": STATUS_LABEL.get(st, st),
+        "pay": r.get("compensation_text") or label,
+        "type": norm_type(r),
+        "items": items,
+        "deadlines": r.get("deadlines_text") or "",
+        "accepted": (f'{_date(r.get("accepted_date"))}: {r["acceptance_evidence"]}' if r.get("acceptance_evidence")
+                     and r.get("accepted_date") else r.get("acceptance_evidence") or ""),
+        "next": r.get("next_step") or "",
+        "summary": r.get("summary") or "",
+        "agency": r.get("agency_name") or "",
+        "gmail": f"https://mail.google.com/mail/#all/{r.get('thread_id')}",
+    }
 
 
 def _gmail(r: dict) -> str:
@@ -316,12 +372,14 @@ def _cell(r: dict, c: str, child: bool = False, today: str | None = None) -> str
         text = (d[0] + (f" +{len(d) - 1}" if len(d) > 1 else "")) if d else ""
         return _td(text, sort=len(d), title=_deliverables_tip(r), cls="c-deliv")
     if c == "due":
-        nd = next_deadline(r, today or datetime.now(timezone.utc).date().isoformat())
-        if not nd:
-            return _td("", sort="9999", cls="c-due", title=r.get("deadlines_text"))
-        d, kind, what = nd
-        tip = f"Next: {kind} due {_date(d)} for {what}\n" + _deliverables_tip(r)
-        return _td(_due_span(d, kind), sort=d, raw=True, title=tip, cls="c-due")
+        nb = next_by_kind(r, today or datetime.now(timezone.utc).date().isoformat())
+        did = deal_id(r)
+        if not nb:
+            btn = (f'<button type="button" class="due details" data-deal="{_e(did)}" aria-haspopup="dialog">'
+                   'Details</button>')
+            return _td(btn, sort="9999", raw=True, cls="c-due")
+        body = "".join(_due_span(d, kind, did) for d, kind, _ in nb)
+        return _td(body, sort=nb[0][0], raw=True, title="Tap a date for the full deliverables", cls="c-due")
     if c == "dates":
         full, key = _dates_short(r)
         start = _date(key) if key else ""
@@ -441,8 +499,11 @@ SCRIPT = """
   });
   // Deadlines: label and colour by days from today (in the viewer's time zone)
   var now = new Date(); now.setHours(0, 0, 0, 0);
-  function days(iso) { var p = iso.split('-'); return Math.round((new Date(+p[0], p[1] - 1, +p[2]) - now) / 864e5); }
-  document.querySelectorAll('.due').forEach(function (el) {
+  function days(iso) {
+    if (!iso) return NaN;
+    var p = String(iso).split('-'); return Math.round((new Date(+p[0], p[1] - 1, +p[2]) - now) / 864e5);
+  }
+  document.querySelectorAll('.due[data-date]').forEach(function (el) {
     var n = days(el.dataset.date), k = el.dataset.kind, when;
     if (n < 0) { el.classList.add('over'); when = (-n) + 'd late'; }
     else if (n === 0) { el.classList.add('soon'); when = 'today'; }
@@ -451,8 +512,8 @@ SCRIPT = """
     else { el.classList.add('later'); return; }
     el.innerHTML = '<span class="due-k">' + k + '</span> ' + when;
   });
-  var WINDOW = 14;
-  function due(iso) { if (!iso) return false; var n = days(iso); return n >= -WINDOW && n <= WINDOW; }
+  var LATE = 14;  // late items stay listed for two weeks; upcoming ones always show
+  function due(iso) { var n = days(iso); return !isNaN(n) && n >= -LATE; }
   var naBrands = 0;
   document.querySelectorAll('#needs tbody.na-brand').forEach(function (b) {
     var n = 0;
@@ -462,6 +523,50 @@ SCRIPT = """
   });
   var naEmpty = document.querySelector('#needs .na-empty-body'); if (naEmpty) naEmpty.hidden = naBrands > 0;
   var naCount = document.getElementById('na-count'); if (naCount) naCount.textContent = naBrands;
+
+  // Deal details pop-up (all text is inserted with textContent)
+  var data = {};
+  try { data = JSON.parse(document.getElementById('deal-json').textContent || '{}'); } catch (e) {}
+  var pop = document.getElementById('pop');
+  function el(tag, cls, text) { var x = document.createElement(tag); if (cls) x.className = cls; if (text != null) x.textContent = text; return x; }
+  function row(dl, k, v) { if (!v) return; dl.appendChild(el('dt', null, k)); dl.appendChild(el('dd', null, v)); }
+  function openDeal(id) {
+    var d = data[id]; if (!d || !pop) return;
+    pop.querySelector('#pop-title').textContent = d.brand;
+    pop.querySelector('.pop-sub').textContent = [d.deal, d.status, d.type].filter(Boolean).join(' · ');
+    var body = pop.querySelector('.pop-body'); body.textContent = '';
+    if (d.items && d.items.length) {
+      body.appendChild(el('h4', null, 'Requested deliverables'));
+      var ul = el('ul', 'pop-items');
+      d.items.forEach(function (it) {
+        var li = el('li'); li.appendChild(el('div', 'pi-name', it.item || 'Deliverable'));
+        var meta = el('div', 'pi-meta');
+        if (it.draft_due) meta.appendChild(el('span', 'kind draft', 'Draft ' + it.draft_due));
+        if (it.post_due) meta.appendChild(el('span', 'kind post', 'Post ' + it.post_due));
+        if (it.platform) meta.appendChild(el('span', 'pi-tag', it.platform));
+        if (it.keep_live) meta.appendChild(el('span', 'pi-tag', 'Keep live ' + it.keep_live));
+        if (meta.childNodes.length) li.appendChild(meta);
+        if (it.notes) li.appendChild(el('div', 'pi-notes', it.notes));
+        ul.appendChild(li);
+      });
+      body.appendChild(ul);
+    }
+    var dl = el('dl', 'pop-dl');
+    row(dl, 'Pay', d.pay); row(dl, 'Deadlines', d.deadlines); row(dl, 'You agreed', d.accepted);
+    row(dl, 'Next step', d.next); row(dl, 'Agency', d.agency); row(dl, 'Summary', d.summary);
+    body.appendChild(dl);
+    var a = el('a', 'pop-link', 'Open the email thread'); a.href = d.gmail; a.target = '_blank'; a.rel = 'noopener';
+    body.appendChild(a);
+    if (pop.showModal) pop.showModal(); else pop.setAttribute('open', '');
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-deal]');
+    if (b) { e.preventDefault(); openDeal(b.dataset.deal); }
+  });
+  if (pop) {
+    pop.querySelector('.pop-x').addEventListener('click', function () { pop.close ? pop.close() : pop.removeAttribute('open'); });
+    pop.addEventListener('click', function (e) { if (e.target === pop) pop.close(); });  // click outside
+  }
 
   // Search box + section filter chips
   var q = document.getElementById('q'), chips = document.querySelectorAll('.chip[data-section]');
@@ -516,7 +621,10 @@ def _asset_version(out_dir: Path, name: str) -> str:
 
 
 def _page(title: str, active: str, counts: dict, last_sync: str, content: str,
-          css_v: str = "0", js_v: str = "0") -> str:
+          css_v: str = "0", js_v: str = "0", details: dict | None = None) -> str:
+    # Email text goes inside a <script> block, so encode <, > and & (JSON.parse restores them).
+    payload = (json.dumps(details or {}, ensure_ascii=False)
+               .replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026"))
     nav = "".join(
         f'<a href="{href}"{" class=on" if key == active else ""}>{label} <span>{counts[key]}</span></a>'
         for key, href, label in (("deals", "index.html", "Deals"), ("inbox", "unanswered.html", "Unanswered"))
@@ -554,6 +662,12 @@ def _page(title: str, active: str, counts: dict, last_sync: str, content: str,
     <p>Tap a column name to sort. Hover a cell for full details.</p>
   </div>
 </footer>
+<dialog id="pop" aria-labelledby="pop-title">
+  <div class="pop-head"><div><h3 id="pop-title"></h3><p class="pop-sub"></p></div>
+  <button type="button" class="pop-x" aria-label="Close">×</button></div>
+  <div class="pop-body"></div>
+</dialog>
+<script type="application/json" id="deal-json">{payload}</script>
 {SCRIPT}
 </body>
 </html>
@@ -562,8 +676,8 @@ def _page(title: str, active: str, counts: dict, last_sync: str, content: str,
 
 def _needs_action(accepted: list[dict], today: str) -> str:
     """Brands with deliverables due: each deliverable with Draft or Post and its date.
-    Built from accepted, unfinished deals. The browser keeps the ones that are late (up to
-    14 days) or due within 14 days, so it stays right between daily syncs."""
+    Built from accepted, unfinished deals: every upcoming deadline, plus late ones (up to 14
+    days). The browser applies the dates, so it stays right between daily syncs."""
     brands: dict[str, list] = {}
     for r in accepted:
         if norm_status(r) in ("Completed", "Declined"):
@@ -579,7 +693,7 @@ def _needs_action(accepted: list[dict], today: str) -> str:
             f'<tr class="na-item" data-date="{_e(d)}">'
             f'<td class="c-kind"><span class="kind {kind.lower()}">{_e(kind)}</span></td>'
             f'<td class="c-what" title="{_e(what)}">{_e(what)}</td>'
-            f'<td class="c-when num">{_due_span(d, kind)}</td></tr>'
+            f'<td class="c-when num">{_due_span(d, kind, deal_id(r))}</td></tr>'
             for d, kind, what, _ in items
         )
         bodies.append(
@@ -587,9 +701,9 @@ def _needs_action(accepted: list[dict], today: str) -> str:
             f'<a href="{_gmail(r0)}" target="_blank" rel="noopener">{_e(name)}</a>'
             f'<span class="na-n"></span></th></tr>{rows}</tbody>')
     empty = ('<tbody class="na-empty-body"><tr class="na-empty"><td colspan="3">'
-             'Nothing due in the next two weeks.</td></tr></tbody>')
+             'Nothing due right now.</td></tr></tbody>')
     return (f'<section class="needs-action"><h2>Needs action <span class="count" id="na-count">0</span></h2>'
-            '<p class="hint">Drafts and posts due for accepted deals: anything late, and everything due in the next 14 days.</p>'
+            '<p class="hint">Every upcoming draft and post for accepted deals, plus anything late. Tap a date for details.</p>'
             '<div class="table-wrap"><table class="deals compact" id="needs">'
             '<colgroup><col class="w-kind"><col class="w-what"><col class="w-when"></colgroup>'
             f'{"".join(bodies)}{empty}</table></div></section>')
@@ -650,8 +764,8 @@ def build_site(records: list[dict], last_run: str | None, out_dir: Path, today: 
              + "</div>")
     today = today or datetime.now(timezone.utc).date().isoformat()
     def next_attr(r):
-        nd = next_deadline(r, today)
-        return f' data-next="{_e(nd[0])}"' if nd else ""
+        nb = next_by_kind(r, today)
+        return f' data-next="{_e(nb[0][0])}"' if nb else ""
 
     action_chip = ('<div class="chips"><button type="button" class="chip action-chip" aria-pressed="false">'
                    'Needs action</button></div>')
@@ -679,6 +793,8 @@ def build_site(records: list[dict], last_run: str | None, out_dir: Path, today: 
 
     out_dir.mkdir(parents=True, exist_ok=True)
     v = {"css_v": _asset_version(out_dir, "style.css"), "js_v": _asset_version(out_dir, "bg.js")}
-    (out_dir / "index.html").write_text(_page("Deals", "deals", counts, when, page1, **v))
-    (out_dir / "unanswered.html").write_text(_page("Unanswered", "inbox", counts, when, page2, **v))
+    d1 = {deal_id(r): deal_details(r) for k in ("accepted", "past", "discussion") for r in groups[k]}
+    d2 = {deal_id(r): deal_details(r) for k in ("unanswered", "declined", "quiet") for r in groups[k]}
+    (out_dir / "index.html").write_text(_page("Deals", "deals", counts, when, page1, details=d1, **v))
+    (out_dir / "unanswered.html").write_text(_page("Unanswered", "inbox", counts, when, page2, details=d2, **v))
     return {**n, **counts}

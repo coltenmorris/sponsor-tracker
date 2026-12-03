@@ -141,7 +141,13 @@ table.deals tbody.multi tr.child .c-brand::before { content: ""; position: absol
 table.deals tbody.grp + tbody.multi tr:first-child > *, table.deals tbody.multi + tbody.grp tr:first-child > * { border-top: 1px solid rgba(59, 63, 216, 0.18); }
 .deal-tag { font-size: 11.5px; font-weight: 500; color: var(--muted); background: rgba(59, 63, 216, 0.08); padding: 1px 7px; border-radius: 999px; margin-left: 4px; }
 /* Deadlines */
-.c-due { width: 132px; }
+.c-due { width: 212px; }
+td.c-due { overflow: visible; }
+td.c-due .due + .due { margin-left: 5px; }
+button.due { font-family: inherit; border: 0; cursor: pointer; line-height: 1.4; }
+button.due:hover { filter: brightness(0.95); box-shadow: 0 0 0 2px rgba(59, 63, 216, 0.25); }
+button.due:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.due.details { background: transparent; color: var(--accent); border: 1px solid rgba(59, 63, 216, 0.35); font-weight: 600; }
 .due { display: inline-block; font-size: 12.5px; font-weight: 600; padding: 2px 9px; border-radius: 999px; background: #eef0f8; color: var(--muted); white-space: nowrap; }
 .due-k { font-weight: 500; opacity: 0.8; }
 .due.soon { background: #fff0cc; color: #7a580a; }
@@ -162,6 +168,32 @@ table.deals tbody.grp + tbody.multi tr:first-child > *, table.deals tbody.multi 
 .kind { display: inline-block; font-size: 12px; font-weight: 700; padding: 2px 9px; border-radius: 6px; letter-spacing: 0.02em; }
 .kind.draft { background: #ece6ff; color: #5a35c9; }
 .kind.post { background: #dcf3e6; color: #17603a; }
+/* Deal details pop-up */
+dialog#pop {
+  width: min(560px, calc(100vw - 32px)); max-height: min(80vh, 720px); padding: 0; border: 1px solid var(--line);
+  border-radius: 18px; background: rgba(255, 255, 255, 0.97); color: var(--ink);
+  box-shadow: 0 24px 60px rgba(12, 10, 60, 0.35); overflow: hidden;
+}
+dialog#pop[open] { display: flex; flex-direction: column; }
+dialog#pop::backdrop { background: rgba(14, 12, 51, 0.45); backdrop-filter: blur(3px); }
+.pop-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 20px 22px 12px; border-bottom: 1px solid var(--soft-line); }
+.pop-head h3 { margin: 0; font-size: 20px; letter-spacing: -0.01em; }
+.pop-sub { margin: 2px 0 0; color: var(--muted); font-size: 13.5px; }
+.pop-x { font: inherit; font-size: 24px; line-height: 1; border: 0; background: #eef0f8; color: var(--muted); width: 34px; height: 34px; border-radius: 50%; cursor: pointer; flex: none; }
+.pop-x:hover { background: #e2e6ff; color: var(--accent); }
+.pop-body { padding: 14px 22px 22px; overflow: auto; font-size: 14px; }
+.pop-body h4 { margin: 4px 0 8px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+.pop-items { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 8px; }
+.pop-items li { background: #f6f6fd; border: 1px solid var(--soft-line); border-radius: 12px; padding: 10px 12px; }
+.pi-name { font-weight: 600; }
+.pi-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.pi-tag { font-size: 12px; padding: 2px 8px; border-radius: 6px; background: #eef0f8; color: var(--muted); }
+.pi-notes { margin-top: 6px; color: var(--muted); font-size: 13px; }
+.pop-dl { display: grid; grid-template-columns: 100px 1fr; gap: 8px 12px; margin: 0 0 16px; }
+.pop-dl dt { color: var(--muted); font-size: 13px; }
+.pop-dl dd { margin: 0; }
+.pop-link { font-weight: 600; }
+
 .na-empty td { text-align: center; color: var(--muted); }
 .action-chip { margin-top: 4px; }
 .hint { margin: -6px 0 12px; font-size: 13px; color: var(--on-bg-muted); }
@@ -203,6 +235,9 @@ body > footer p { max-width: 760px; }
   #deals .c-status { width: 24%; } #deals .c-pay { width: 20%; } #deals .c-due { width: 24%; }
   #discussion .c-due { width: 24%; }
   .due { font-size: 11px; padding: 2px 6px; } .due .due-k { display: none; }
+  td.c-due .due + .due { display: none; }  /* phones: just the next one; tap for both */
+  dialog#pop { width: 100vw; max-width: 100vw; margin: auto 0 0; border-radius: 18px 18px 0 0; max-height: 85vh; }
+  .pop-dl { grid-template-columns: 1fr; gap: 2px; } .pop-dl dd { margin-bottom: 8px; }
   #needs col.w-kind { width: 74px; } #needs col.w-when { width: 84px; }
   #needs .c-kind { padding-left: 8px; padding-right: 4px; }
   #needs td.c-what { white-space: normal; height: auto; padding-top: 8px; padding-bottom: 8px; line-height: 1.35;
