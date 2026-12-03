@@ -44,9 +44,12 @@ SCORE_TONE = {"Verified": "good", "Likely legit": "good", "Unverified": "warn", 
 def norm_status(r: dict) -> str:
     s = r.get("status") or "Unknown"
     s = STATUS_ALIASES.get(s, s)
-    # A thread whose newest email is from you can't be waiting on your reply.
-    if s in UNANSWERED_STATUSES and r.get("last_from_me") and r.get("_deal_i", 0) == r.get("_deal_n", 1) - 1:
+    # Whoever sent the newest email decides who the latest deal is waiting on.
+    latest = r.get("_deal_i", 0) == r.get("_deal_n", 1) - 1
+    if latest and s in UNANSWERED_STATUSES and r.get("last_from_me"):
         return "Waiting on brand"
+    if latest and s == "Waiting on brand" and r.get("last_from_me") is False:
+        return "Awaiting my reply"
     return s
 
 
@@ -64,7 +67,42 @@ def is_accepted(r: dict) -> bool:
     return norm_status(r) in ACCEPTED_STATUSES
 
 
-def classify(r: dict, today: str | None = None) -> str:
+QUIET_AFTER_DAYS = 21
+
+
+def unanswered_counteroffer(r: dict, today: str, days: int = QUIET_AFTER_DAYS) -> bool:
+    """You counter-offered, your counteroffer is still the newest email, and the brand has not
+    replied for `days` days."""
+    if r.get("creator_accepted") != "Counter-offered" or not r.get("last_from_me"):
+        return False
+    if r.get("_deal_i", 0) != r.get("_deal_n", 1) - 1:  # only the thread's latest deal
+        return False
+    last = (r.get("last_message_date") or "")[:10]
+    try:
+        waited = datetime.strptime(today, "%Y-%m-%d").toordinal() - datetime.strptime(last, "%Y-%m-%d").toordinal()
+    except ValueError:
+        return False
+    return waited >= days
+
+
+def _days_since_last(r: dict, today: str) -> int | None:
+    last = (r.get("last_message_date") or "")[:10]
+    try:
+        return datetime.strptime(today, "%Y-%m-%d").toordinal() - datetime.strptime(last, "%Y-%m-%d").toordinal()
+    except ValueError:
+        return None
+
+
+def stale_needs_reply(r: dict, today: str, days: int = QUIET_AFTER_DAYS) -> bool:
+    """The brand's email is the newest one and you have not answered it for `days` days."""
+    if r.get("last_from_me") is not False or r.get("_deal_i", 0) != r.get("_deal_n", 1) - 1:
+        return False
+    waited = _days_since_last(r, today)
+    return waited is not None and waited >= days
+
+
+def classify(r: dict, today: str | None = None, quiet_after_days: int = QUIET_AFTER_DAYS,
+             reply_after_days: int = QUIET_AFTER_DAYS) -> str:
     """One of: 'accepted', 'past', 'discussion', 'unanswered', 'declined', 'quiet'."""
     status = norm_status(r)
     today = today or datetime.now(timezone.utc).date().isoformat()
@@ -79,7 +117,11 @@ def classify(r: dict, today: str | None = None) -> str:
         replied = status not in UNANSWERED_STATUSES
     if not replied:
         return "unanswered"
-    return "quiet" if status == "Went quiet" else "discussion"
+    if status == "Went quiet" or unanswered_counteroffer(r, today, quiet_after_days):
+        return "quiet"
+    if stale_needs_reply(r, today, reply_after_days):
+        return "unanswered"
+    return "discussion"
 
 
 # ---------------------------------------------------------------- deals and brands
@@ -291,7 +333,12 @@ def deal_details(r: dict) -> dict:
         "deadlines": r.get("deadlines_text") or "",
         "accepted": (f'{_date(r.get("accepted_date"))}: {r["acceptance_evidence"]}' if r.get("acceptance_evidence")
                      and r.get("accepted_date") else r.get("acceptance_evidence") or ""),
-        "next": r.get("next_step") or "",
+        "next": (f"Went quiet: the brand has not replied to your counteroffer since {_date(r.get('last_message_date'))}."
+                 if r.get("_section") == "quiet" and r.get("creator_accepted") == "Counter-offered"
+                 else (f"Waiting on your reply since {_date(r.get('last_message_date'))}. "
+                       + (r.get("next_step") or "")).strip()
+                 if r.get("_section") == "unanswered" and r.get("i_replied") and r.get("last_from_me") is False
+                 else r.get("next_step") or ""),
         "summary": r.get("summary") or "",
         "agency": r.get("agency_name") or "",
         "gmail": f"https://mail.google.com/mail/#all/{r.get('thread_id')}",
@@ -350,7 +397,9 @@ def _cell(r: dict, c: str, child: bool = False, today: str | None = None) -> str
     if c == "status":
         st = norm_status(r)
         tip = st
-        if r.get("acceptance_evidence"):
+        if r.get("_section") == "quiet" and r.get("creator_accepted") == "Counter-offered":
+            tip = f"Went quiet: no reply to your counteroffer since {_date(r.get('last_message_date'))}."
+        elif r.get("acceptance_evidence"):
             tip = f'{st}. You agreed{" on " + _date(r.get("accepted_date")) if r.get("accepted_date") else ""}: "{r["acceptance_evidence"]}"'
         elif r.get("creator_accepted") == "Counter-offered":
             tip = f"{st}. You counter-offered; the brand has not accepted your terms yet."
@@ -736,14 +785,15 @@ def moved_to_unanswered(r: dict, brands: list[str] | None) -> bool:
 
 
 def build_site(records: list[dict], last_run: str | None, out_dir: Path, today: str | None = None,
-               move_to_unanswered: list[str] | None = None) -> dict:
+               move_to_unanswered: list[str] | None = None, quiet_after_days: int = QUIET_AFTER_DAYS,
+               reply_after_days: int = QUIET_AFTER_DAYS) -> dict:
     """Write index.html and unanswered.html; return the counts."""
     groups = {k: [] for k in ("accepted", "past", "discussion", "unanswered", "declined", "quiet")}
     rows = [d for r in records for d in deal_rows(r)]
     # newest email first; within one thread, the most recent deal first
     rows.sort(key=lambda r: (r.get("last_message_date") or "", r.get("_deal_i", 0)), reverse=True)
     for r in rows:
-        r["_section"] = classify(r, today)
+        r["_section"] = classify(r, today, quiet_after_days, reply_after_days)
         if r["_section"] == "discussion" and moved_to_unanswered(r, move_to_unanswered):
             r["_section"] = "unanswered"
         groups[r["_section"]].append(r)

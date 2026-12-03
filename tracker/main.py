@@ -236,13 +236,15 @@ def enforce_acceptance(data: dict) -> None:
 
 
 def fix_waiting_status(data: dict, last_from_me: bool) -> None:
-    """If the newest email is from the creator, the deal cannot be waiting on the creator."""
-    if not last_from_me:
-        return
+    """Whoever sent the newest email decides who the deal is waiting on:
+    your email last means it can't be waiting on you, the brand's email last means it
+    can't be waiting on the brand."""
     deals = data.get("deals") or []
     for d in [data] + deals[-1:]:  # top level and the most recent deal
-        if d.get("status") in ("Awaiting my reply", "New inquiry"):
+        if last_from_me and d.get("status") in ("Awaiting my reply", "New inquiry"):
             d["status"] = "Waiting on brand"
+        elif not last_from_me and d.get("status") == "Waiting on brand":
+            d["status"] = "Awaiting my reply"
 
 
 def apply_label(gmail, tid: str, ver: dict, prefix: str) -> None:
@@ -302,7 +304,9 @@ def main(argv=None) -> int:
             from .site import build_site
 
             counts = build_site(store.sorted_records(), store.state.get("last_run"), ROOT / "docs",
-                                move_to_unanswered=cfg.get("move_to_unanswered"))
+                                move_to_unanswered=cfg.get("move_to_unanswered"),
+                                quiet_after_days=int(cfg.get("counteroffer_quiet_after_days", 21)),
+                                reply_after_days=int(cfg.get("needs_reply_unanswered_after_days", 21)))
             log.info("Website rebuilt: %s", counts)
         log.info("Saved to data/ and PARTNERSHIPS.md")
     if sheet:
