@@ -125,6 +125,13 @@ def classify(r: dict, today: str | None = None, quiet_after_days: int = QUIET_AF
 
 
 # ---------------------------------------------------------------- deals and brands
+DEAL_ONLY = {
+    "title", "partnership_type", "deliverables", "deliverable_items", "draft_due_date", "post_due_date",
+    "start_date", "end_date", "deadlines_text", "compensation_amount", "compensation_currency",
+    "compensation_type", "compensation_text", "status", "creator_accepted", "acceptance_evidence", "accepted_date",
+}
+
+
 def deal_rows(record: dict) -> list[dict]:
     """One row per deal. A thread can hold several deals with the same brand; each one
     inherits the brand/thread details and overrides the deal terms. Records saved before
@@ -132,7 +139,9 @@ def deal_rows(record: dict) -> list[dict]:
     deals = [d for d in (record.get("deals") or []) if isinstance(d, dict)]
     if not deals:
         return [{**record, "_deal_i": 0, "_deal_n": 1}]
-    base = {k: v for k, v in record.items() if k != "deals"}
+    # Brand and thread details are shared; deal terms are not, so a deal never shows another
+    # deal's pay, dates or status just because it left that field empty.
+    base = {k: v for k, v in record.items() if k != "deals" and k not in DEAL_ONLY}
     rows = []
     for i, d in enumerate(deals):
         row = dict(base)
@@ -455,7 +464,8 @@ CLS = {"brand": "c-brand", "type": "c-type", "status": "c-status", "pay": "c-pay
 
 
 def _group_head(rows: list[dict], cols: list[str]) -> str:
-    """Header row for a brand with more than one deal: name, deal count, total pay."""
+    """Collapsible header row for a brand with more than one deal: name, deal count, a status
+    summary and total pay. Clicking it shows or hides the deals underneath."""
     r0 = rows[0]
     totals: dict[str, float] = {}
     for x in rows:
@@ -467,13 +477,19 @@ def _group_head(rows: list[dict], cols: list[str]) -> str:
         except (TypeError, ValueError):
             pass
     total = ", ".join(_money(t, c) for c, t in sorted(totals.items()))
+    statuses: dict[str, int] = {}
+    for x in rows:
+        st = STATUS_LABEL.get(norm_status(x), norm_status(x)).lower()
+        statuses[st] = statuses.get(st, 0) + 1
+    summary = " · ".join(f"{n} {st}" for st, n in sorted(statuses.items(), key=lambda kv: -kv[1]))
     name = r0.get("brand_name") or "Unknown brand"
     info = f"{len(rows)} deals" + (f" · {total} total" if total else "")
-    sub = r0.get("location") or ""
-    return (f'<tr class="group-head"><th scope="rowgroup" class="c-brand" data-sort="{_e(name.lower())}" '
-            f'title="{_e(name)}">{_e(name)}</th>'
+    return (f'<tr class="group-head" tabindex="0" role="button" aria-expanded="false" '
+            f'title="Show or hide the {len(rows)} deals with {_e(name)}">'
+            f'<th scope="rowgroup" class="c-brand" data-sort="{_e(name.lower())}">'
+            f'<span class="chev" aria-hidden="true">▸</span>{_e(name)}</th>'
             f'<td colspan="{len(cols) - 1}"><span class="g-info">{_e(info)}</span>'
-            f'{f" <span class=g-sub>{_e(sub)}</span>" if sub else ""}</td></tr>')
+            f'{f" <span class=g-sub>{_e(summary)}</span>" if summary else ""}</td></tr>')
 
 
 def _table(rows: list[dict], cols: list[str], table_id: str, empty: str, row_attr=None,
@@ -494,7 +510,7 @@ def _table(rows: list[dict], cols: list[str], table_id: str, empty: str, row_att
         for r in g:
             trs.append(f"<tr{row_attr(r) if row_attr else ''}{' class=child' if multi else ''}>"
                        + "".join(_cell(r, c, child=multi, today=today) for c in cols) + "</tr>")
-        bodies.append(f'<tbody class="grp{" multi" if multi else ""}">' + "".join(trs) + "</tbody>")
+        bodies.append(f'<tbody class="grp{" multi collapsed" if multi else ""}">' + "".join(trs) + "</tbody>")
     empty_body = (f'<tbody class="empty-body"><tr class="empty-row"{" hidden" if rows else ""}>'
                   f'<td colspan="{len(cols)}">{_e(empty)}</td></tr></tbody>')
     return (f'<div class="table-wrap"><table class="deals sortable filterable" id="{table_id}">'
@@ -669,6 +685,18 @@ SCRIPT = """
     pop.addEventListener('click', function (e) { if (e.target === pop) pop.close(); });  // click outside
   }
 
+  // Brands with several deals: click the header row to show or hide the deals
+  function toggleGroup(head) {
+    var body = head.parentElement, open = body.classList.toggle('collapsed') === false;
+    head.setAttribute('aria-expanded', String(open));
+  }
+  document.querySelectorAll('tr.group-head').forEach(function (head) {
+    head.addEventListener('click', function (e) { if (!e.target.closest('a, button')) toggleGroup(head); });
+    head.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleGroup(head); }
+    });
+  });
+
   // Search box + section filter chips
   var q = document.getElementById('q'), chips = document.querySelectorAll('.chip[data-section]');
   var actionOnly = false, actionChip = document.querySelector('.action-chip');
@@ -692,6 +720,7 @@ SCRIPT = """
         });
         if (head) head.hidden = inGroup === 0;
         b.hidden = inGroup === 0;
+        b.classList.toggle('filter-open', !!(term || actionOnly));  // show matches inside collapsed groups
       });
       var empty = t.querySelector('.empty-row'); if (empty) empty.hidden = shown > 0;
     });
