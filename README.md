@@ -1,6 +1,6 @@
 # Partnership Tracker
 
-Watches one Gmail inbox every hour, finds sponsorship, partnership and collab emails, checks whether the sender really belongs to the brand, and keeps a running tracker that updates as each email chain continues.
+Watches one Gmail inbox once a day, finds sponsorship, partnership and collab emails, checks whether the sender really belongs to the brand, and keeps a running tracker that updates as each email chain continues.
 
 **Where results go** (set by `save_deals_to_repo` in `config.yaml`, currently `true`):
 
@@ -72,7 +72,7 @@ Every score includes the reasons, so you can see exactly why something was flagg
 1. Go to <https://console.cloud.google.com/>, create a project (e.g. "Partnership Tracker").
 2. **APIs & Services > Library**: enable **Gmail API** and **Google Sheets API**.
 3. **APIs & Services > OAuth consent screen** (Google Auth Platform): choose **External**, fill in the app name and your email, and add the Gmail account you want tracked as a **test user**.
-4. **Publish the app** (Audience > Publish app, status "In production"). This matters: while the app is in "Testing", Google expires sign-ins after 7 days and the hourly job would stop working. For personal use you do not need Google's verification; you will just click through an "unverified app" warning once.
+4. **Publish the app** (Audience > Publish app, status "In production"). This matters: while the app is in "Testing", Google expires sign-ins after 7 days and the daily job would stop working. For personal use you do not need Google's verification; you will just click through an "unverified app" warning once.
 5. **Credentials > Create credentials > OAuth client ID > Desktop app**. Download the JSON file.
 
 ### 2. Get a refresh token (on your computer)
@@ -117,7 +117,7 @@ Optional repo **variable** (Variables tab) `CLAUDE_MODEL` overrides the model in
 
 ### 6. Run it
 
-**Actions > Sync partnerships > Run workflow.** If GitHub asks you to enable workflows first, click the button to allow them. The first run looks back 60 days (`initial_lookback_days`), then it runs every hour on its own. Open `PARTNERSHIPS.md` in the repo to see results.
+**Actions > Sync partnerships > Run workflow.** If GitHub asks you to enable workflows first, click the button to allow them. The first run looks back 60 days (`initial_lookback_days`), then it runs once a day on its own (7:17 AM Eastern). To change the time, edit the `cron` line in `.github/workflows/sync.yml` (times are in UTC). You can also trigger a sync anytime with **Run workflow**. Open `PARTNERSHIPS.md` in the repo to see results.
 
 ---
 
@@ -131,13 +131,13 @@ All in `config.yaml`:
 - `apply_gmail_labels: true` labels each thread *Partnerships/Verified sender*, *Check sender*, *Possible scam* or *Unverified sender* (requires `--labels` token).
 - `max_llm_calls_per_run`: cost cap. Anything beyond it queues for the next run.
 
-**Cost:** Claude is only called for keyword-matching new threads and for tracked threads with new replies. Typical inboxes use a handful of calls per hour, often zero.
+**Cost:** Claude is only called for keyword-matching new threads and for tracked threads with new replies. Typical inboxes use a handful of calls per day, often zero.
 
 **Running locally:** export the same environment variables, then `VERBOSE=1 python -m tracker.main --dry-run` to preview with full details and save nothing. Local runs save to `data/` and `PARTNERSHIPS.md`; these are git-ignored on your computer so a local run is never pushed by accident (the GitHub workflow adds them deliberately). Tests: `pip install pytest && pytest`.
 
 ## Limits worth knowing
 
-- GitHub's hourly schedule can start several minutes late at busy times; the lookback overlap covers this.
+- GitHub's scheduled runs can start several minutes late at busy times; the lookback overlap covers this.
 - GitHub pauses schedules on public repos after 60 days without activity. Weeks with no new deals mean no commits, so the workflow re-enables itself on every run to prevent this; if it ever does pause, GitHub emails you and one click under **Actions** turns it back on.
 - Company type, industry and HQ location come from the email or Claude's general knowledge (`location_source` records which). Small or brand-new companies may show as unknown.
 - The score checks *who sent it*, not whether the brand is reputable. Always confirm payment terms in a contract before delivering content.
