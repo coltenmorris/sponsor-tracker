@@ -767,3 +767,62 @@ def test_needs_action_at_top_grouped_by_brand(tmp_path):
     assert '<span class="kind post">Post</span></td><td class="c-what" title="3 Stories">' in needs
     # filter button, and deal rows carry their next deadline for it
     assert 'class="chip action-chip"' in p1 and 'data-next="2026-12-05"' in p1
+
+
+# ---------------------------------------------------------------- due bubbles + pop-up
+def test_next_due_shows_draft_and_post(tmp_path):
+    from tracker.site import build_site, next_by_kind
+
+    mizumi = {"thread_id": "MZ", "brand_name": "MizuMi", "status": "Waiting on brand", "i_replied": True,
+              "last_from_me": True, "last_message_date": "2026-12-02",
+              "deliverable_items": [{"item": "1 video cross-posted to TikTok and Instagram",
+                                     "draft_due": "2026-12-15", "post_due": "2026-12-20"}]}
+    assert [k for _, k, _ in next_by_kind(mizumi, "2026-12-02")] == ["Draft", "Post"]
+    build_site([mizumi], None, tmp_path, today="2026-12-02")
+    p1 = (tmp_path / "index.html").read_text()
+    cell = p1[p1.index('<td class="c-due"'):]
+    cell = cell[:cell.index("</td>")]
+    assert 'data-date="2026-12-15" data-kind="Draft"' in cell and 'data-date="2026-12-20" data-kind="Post"' in cell
+    assert cell.count('<button type="button" class="due" data-deal="MZ-0"') == 2
+
+
+def test_needs_action_includes_dates_beyond_two_weeks(tmp_path):
+    from tracker.site import build_site
+
+    knock = {"thread_id": "KN", "brand_name": "KNOCK", "status": "Agreed", "creator_accepted": "Accepted",
+             "i_replied": True, "last_message_date": "2026-11-27",
+             "deliverable_items": [{"item": "1 Dedicated Instagram Reel", "post_due": "2026-12-17"}]}
+    build_site([knock], None, tmp_path, today="2026-12-02")
+    p1 = (tmp_path / "index.html").read_text()
+    needs = p1[p1.index('id="needs"'):p1.index('class="stats"')]
+    assert 'data-date="2026-12-17"' in needs and "1 Dedicated Instagram Reel" in needs
+    assert 'data-next="2026-12-17"' in p1
+    assert "n >= -LATE" in p1 and "<= WINDOW" not in p1  # browser: no upper limit, so the filter keeps it
+
+
+def test_popup_details_are_complete_and_safe(tmp_path):
+    import json as _json
+    import re as _re
+    from tracker.site import build_site
+
+    r = {"thread_id": "X1", "brand_name": "</script><img src=x onerror=alert(1)>", "status": "Agreed",
+         "creator_accepted": "Accepted", "i_replied": True, "last_message_date": "2026-11-01",
+         "title": "Holiday Reel", "compensation_text": "$800 flat & 30 days usage",
+         "acceptance_evidence": "Sounds good, $800 works", "accepted_date": "2026-11-01",
+         "deadlines_text": "Draft by Dec 10", "next_step": "Send draft",
+         "deliverable_items": [{"item": "1 Reel <60s>", "platform": "Instagram", "draft_due": "2026-12-10",
+                                "post_due": "2026-12-14", "keep_live": "30 days", "notes": "tag @brand"}]}
+    build_site([r], None, tmp_path, today="2026-12-02")
+    p1 = (tmp_path / "index.html").read_text()
+    raw = _re.search(r'<script type="application/json" id="deal-json">(.*?)</script>', p1, _re.S).group(1)
+    assert "<" not in raw and ">" not in raw  # nothing in the data can break out of the script block
+    d = _json.loads(raw)["X1-0"]
+    assert d["brand"] == r["brand_name"] and d["deal"] == "Holiday Reel" and d["pay"] == "$800 flat & 30 days usage"
+    it = d["items"][0]
+    assert it == {"item": "1 Reel <60s>", "platform": "Instagram", "draft_due": "Dec 10, 2026",
+                  "post_due": "Dec 14, 2026", "keep_live": "30 days", "notes": "tag @brand"}
+    assert d["accepted"] == "Nov 1, 2026: Sounds good, $800 works" and d["next"] == "Send draft"
+    assert '<dialog id="pop"' in p1 and "textContent" in p1 and "innerHTML = d." not in p1
+    # deals with no dates get a Details button
+    build_site([{**r, "deliverable_items": [], "thread_id": "X2"}], None, tmp_path, today="2026-12-02")
+    assert 'class="due details" data-deal="X2-0"' in (tmp_path / "index.html").read_text()
