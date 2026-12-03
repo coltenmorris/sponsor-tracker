@@ -438,3 +438,16 @@ def test_extractor_clean_normalises_labels():
 
     out = clean({"status": "Expired", "partnership_type": "Gifted / product seeding"})
     assert out["status"] == "Went quiet" and out["partnership_type"] == "Gifting / product seeding"
+
+
+def test_assets_are_cache_busted(tmp_path):
+    from tracker.site import build_site
+
+    (tmp_path / "style.css").write_text("a{}")
+    (tmp_path / "bg.js").write_text("1")
+    build_site([], None, tmp_path)
+    first = (tmp_path / "index.html").read_text()
+    assert "style.css?v=" in first and 'style.css?v=0"' not in first and "bg.js?v=" in first
+    (tmp_path / "style.css").write_text("a{color:red}")
+    build_site([], None, tmp_path)
+    assert (tmp_path / "index.html").read_text() != first  # new CSS gives a new link
