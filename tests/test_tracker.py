@@ -115,7 +115,7 @@ class FakeExtractor:
     def __init__(self):
         self.calls = 0
 
-    def extract(self, text, previous, today):
+    def extract(self, text, previous, today, note=None):
         self.calls += 1
         if "Nike" not in text:
             return {"is_partnership": False, "reason_if_not": "newsletter", "deliverables": [], "red_flags": []}
@@ -677,7 +677,7 @@ def test_long_thread_is_read_in_full_parts_in_order():
         def __init__(self):
             super().__init__(); self.seen = []
 
-        def extract(self, text, previous, today):
+        def extract(self, text, previous, today, note=None):
             self.seen.append((text[:12], previous is not None))
             out = super().extract("Nike " + text, previous, today)
             out["deals"] = (previous or {}).get("deals", []) + [{"title": f"part {len(self.seen)}"}]
@@ -742,7 +742,7 @@ def test_chunked_read_keeps_deals_when_a_part_returns_none():
         def __init__(self):
             super().__init__(); self.n = 0
 
-        def extract(self, text, previous, today):
+        def extract(self, text, previous, today, note=None):
             self.n += 1
             out = super().extract("Nike " + text, previous, today)
             out["deals"] = [{"title": "Sept Reel", "status": "Completed", "creator_accepted": "Accepted"}] if self.n == 1 else None
@@ -918,3 +918,56 @@ def test_week_calendar_under_needs_action(tmp_path):
     assert [(e["date"], e["kind"]) for e in ev] == [("2026-12-05", "Draft"), ("2026-12-12", "Post"), ("2026-12-12", "Post")]
     assert {e["brand"] for e in ev} == {"KNOCK <b>"} and ev[0]["deal"] == "K1-0"  # completed deals left out
     assert "1 dedicated Instagram Reel" in ev[0]["what"]
+
+
+# ---------------------------------------------------------------- brand notes, no industry
+def test_brand_note_matching():
+    from tracker.main import brand_note
+
+    notes = {"Dr. Althea": "three deals", "Oh Polly": "x"}
+    assert brand_note(notes, "Dr. Althea")[0] == "three deals"
+    assert brand_note(notes, None, "Mina from DR.ALTHEA US", "")[0] == "three deals"
+    assert brand_note(notes, "Dr Althea Official") is not None
+    assert brand_note(notes, "Althea Labs") is None and brand_note(notes, "Dr. Altheas") is None
+    assert brand_note({}, "Dr. Althea") is None
+    assert brand_note(notes, "Dr. Althea")[1] != brand_note({"Dr. Althea": "changed"}, "Dr. Althea")[1]
+
+
+def test_brand_note_reaches_extractor_and_rereads_once():
+    t = [raw_msg("m1", "DA", "Mina <mina@dralthea.com>", "Nike Dr. Althea sponsorship Reel $1,000", subject="Dr. Althea x you"),
+         raw_msg("m2", "DA", ME, "Done", ts=1_700_000_100_000)]
+
+    class NoteSpy(FakeExtractor):
+        def __init__(self):
+            super().__init__(); self.notes = []
+
+        def extract(self, text, previous, today, note=None):
+            self.notes.append(note)
+            out = super().extract(text, previous, today)
+            out["brand_name"] = "Dr. Althea"
+            return out
+
+    cfg = {**CFG, "brand_notes": {"Dr. Althea": "two completed deals and one in progress"}}
+    ex, store = NoteSpy(), Store(state={})
+    run(cfg, FakeGmail({"DA": t}), ex, store, check_dns=False)
+    assert ex.notes == ["two completed deals and one in progress"]
+    run(cfg, FakeGmail({"DA": t}), ex, store, check_dns=False)
+    assert len(ex.notes) == 1  # unchanged note, no new email: nothing re-read
+    cfg["brand_notes"]["Dr. Althea"] = "three deals: Sept, Nov, and one in progress"
+    run(cfg, FakeGmail({"DA": t}), ex, store, check_dns=False)
+    assert ex.notes[-1].startswith("three deals") and len(ex.notes) == 2  # changed note: re-read once
+    assert "Dr. Althea" in CFG["brand_notes"]
+
+
+def test_industry_is_not_tracked_or_shown(tmp_path):
+    from tracker.extractor import TOOL
+    from tracker.site import build_site
+
+    assert "industry" not in TOOL["input_schema"]["properties"]
+    store = Store(state={"partnerships": {"A": {"thread_id": "A", "brand_name": "AXIS-Y", "industry": "Beauty",
+                                                "status": "Agreed", "creator_accepted": "Accepted",
+                                                "i_replied": True, "last_message_date": "2026-11-01"}}})
+    assert "industry" not in store.partnerships["A"]
+    assert "Industry" not in store.table_rows()[0]
+    build_site(list(store.partnerships.values()), None, tmp_path, today="2026-12-02")
+    assert "Industry" not in (tmp_path / "index.html").read_text() and "c-ind" not in (tmp_path / "index.html").read_text()

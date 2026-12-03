@@ -21,7 +21,7 @@ Rules:
   * acceptance_evidence: when Accepted, quote ME's (or the brand's, if accepting ME's terms) agreeing words, max 15 words. accepted_date: date of that message.
   * Use "Completed" once every deliverable has been delivered and approved or posted, even if payment is still outstanding. "In progress" means agreed but content still being made, reviewed or scheduled.
   * status must be consistent: only use Agreed, Contract sent, In progress or Completed when creator_accepted is "Accepted".
-- deals: a thread can hold more than one deal with the same brand (e.g. a second campaign months later with a new price or new deliverables). List EVERY separate deal in "deals", oldest first. Renegotiating the same campaign updates that deal; a new campaign after an earlier one was agreed, delivered, declined or abandoned is a NEW deal. Keep every deal from the PREVIOUS RECORD in the same order and update them; never drop a deal just because this part of the thread does not mention it. Always return "deals" with at least one entry. Give each a short title (e.g. "Fall Reel campaign", "Holiday gifting"). The top-level deal fields (status, deliverables, dates, compensation, creator_accepted) must describe the MOST RECENT deal.
+- deals: a thread can hold more than one deal with the same brand (e.g. a second campaign months later with a new price or new deliverables). List EVERY separate deal in "deals", oldest first. Renegotiating the same campaign updates that deal; a new campaign after an earlier one was agreed, delivered, declined or abandoned is a NEW deal. Signs of a separate deal: its own contract, its own invoice, a different product, or new content requested after an earlier piece already went live. Long relationships with one brand often hold several deals in one thread; do not merge them into one. Keep every deal from the PREVIOUS RECORD in the same order and update them; never drop a deal just because this part of the thread does not mention it. Always return "deals" with at least one entry. Give each a short title (e.g. "Fall Reel campaign", "Holiday gifting"). The top-level deal fields (status, deliverables, dates, compensation, creator_accepted) must describe the MOST RECENT deal.
 - status "Awaiting my reply" means the LAST message is from the brand and needs an answer from ME. If the last message is from ME, never use it: use "Waiting on brand" for an unagreed deal, or the right accepted status (e.g. "In progress" when work is delivered and an invoice is outstanding).
 - Deadlines: for each deliverable, record when a DRAFT is due to the brand for review (draft_due) and when the final content must be POSTED or go live (post_due), plus how long it must stay up (keep_live, e.g. "30 days") if stated. draft_due_date / post_due_date on the deal are the earliest outstanding ones. Convert dates like "7/5" or "by 6th July" to YYYY-MM-DD using the email's year (or the next occurrence after the email date). If only a window is given ("go live 7/26 to 8/10"), post_due is the last day of the window and put the window in notes. Use null when a date is not stated; never guess.
 - Dates as ISO YYYY-MM-DD when a specific date is given; otherwise keep the wording in *_text.
@@ -51,10 +51,6 @@ TOOL = {
             "company_type": {
                 "type": ["string", "null"],
                 "description": "What kind of company, e.g. 'DTC startup', 'Public enterprise', 'Mobile app / SaaS', 'Retailer', 'Marketing agency', 'Creator platform', 'Nonprofit', 'Local business'.",
-            },
-            "industry": {
-                "type": ["string", "null"],
-                "description": "e.g. 'Athletic apparel', 'Sports nutrition', 'Personal finance / fintech', 'Consumer tech', 'Beauty', 'Food & beverage'.",
             },
             "location": {"type": ["string", "null"], "description": "Company HQ as 'City, State/Region, Country'."},
             "location_source": {"type": "string", "enum": ["email", "known", "unknown"]},
@@ -141,10 +137,14 @@ class Extractor:
         self.client = client
         self.model = model
 
-    def extract(self, thread_text: str, previous: dict | None, today: str) -> dict:
+    def extract(self, thread_text: str, previous: dict | None, today: str, note: str | None = None) -> dict:
         prev = json.dumps(previous, indent=1, default=str) if previous else "(none, first time seeing this thread)"
+        note_block = (
+            "NOTE FROM THE CREATOR ABOUT THIS BRAND (treat as true; use it to split and label the deals, "
+            "but take dates, amounts and deliverables from the emails):\n" + note + "\n\n"
+        ) if note else ""
         user = (
-            f"Today is {today}.\n\nPREVIOUS RECORD:\n{prev}\n\n"
+            f"Today is {today}.\n\n{note_block}PREVIOUS RECORD:\n{prev}\n\n"
             f"EMAIL THREAD (oldest first; quoted replies removed):\n{thread_text}"
         )
         resp = self.client.messages.create(

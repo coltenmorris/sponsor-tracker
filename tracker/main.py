@@ -54,6 +54,22 @@ def gmail_keyword_clause(words: list[str]) -> str:
     return "(" + " OR ".join(f'"{w}"' if " " in w else w for w in words) + ")"
 
 
+def brand_note(notes: dict | None, *texts: str) -> tuple[str, str] | None:
+    """(note, hash) for the first brand in `notes` whose name appears, as whole words, in any of
+    the given texts (brand name, sender name, subject)."""
+    import hashlib
+
+    for key, note in (notes or {}).items():
+        words = re.findall(r"[a-z0-9]+", str(key).lower())
+        if not words or not note:
+            continue
+        pat = re.compile(r"(?<![a-z0-9])" + r"\W*".join(map(re.escape, words)) + r"(?![a-z0-9])")
+        if any(pat.search((t or "").lower()) for t in texts):
+            note = str(note).strip()
+            return note, hashlib.sha1(note.encode()).hexdigest()[:10]
+    return None
+
+
 def run(cfg: dict, gmail, extractor, store: Store, dry_run: bool = False, check_dns: bool = True,
         backfill_since: datetime | None = None, max_calls: int | None = None) -> dict:
     """One sync pass.
@@ -85,6 +101,12 @@ def run(cfg: dict, gmail, extractor, store: Store, dry_run: bool = False, check_
     refresh = {tid for tid, r in store.partnerships.items()
                if (r.get("i_replied") or r.get("status") in ACCEPTED_STATUSES)
                and r.get("extract_version", 0) < EXTRACT_VERSION}
+    # A brand note that is new or changed re-reads that brand's threads once.
+    notes = cfg.get("brand_notes") or {}
+    for tid, r in store.partnerships.items():
+        bn = brand_note(notes, r.get("brand_name"))
+        if bn and r.get("note_hash") != bn[1]:
+            refresh.add(tid)
     thread_ids = list(dict.fromkeys(carry + sorted(refresh) + listed))
     pending: list[str] = []
     # threads already tracked first, so updates never get crowded out
@@ -113,10 +135,13 @@ def run(cfg: dict, gmail, extractor, store: Store, dry_run: bool = False, check_
                 continue
 
             previous = {k: v for k, v in (prev or {}).items() if k not in ("history", "verification")} or None
+            inbound0 = next((m for m in msgs if m.from_email != me), msgs[0])
+            bn = brand_note(notes, (prev or {}).get("brand_name"), inbound0.from_name, msgs[0].subject)
+            note = bn[0] if bn else None
             if prev and tid not in refresh:
                 # Ongoing deal, just a new reply: the record so far plus the latest emails is enough.
                 stats["llm_calls"] += 1
-                data = extractor.extract(render_thread_for_llm(msgs, me), previous, now.date().isoformat())
+                data = extractor.extract(render_thread_for_llm(msgs, me), previous, now.date().isoformat(), note=note)
             else:
                 # First read or re-check: read the whole thread, part by part, oldest first, so
                 # earlier deals in a long conversation are not missed.
@@ -130,7 +155,7 @@ def run(cfg: dict, gmail, extractor, store: Store, dry_run: bool = False, check_
                 for chunk in chunks:
                     stats["llm_calls"] += 1
                     before = data if data is not None else previous
-                    data = extractor.extract(chunk, before, now.date().isoformat())
+                    data = extractor.extract(chunk, before, now.date().isoformat(), note=note)
                     keep_earlier_deals(data, before)
             keep_earlier_deals(data, previous if prev and tid not in refresh else None)
             ensure_deals(data)
@@ -167,6 +192,7 @@ def run(cfg: dict, gmail, extractor, store: Store, dry_run: bool = False, check_
                 "last_from_me": last.from_email == me,
                 "i_replied": any(m.from_email == me for m in msgs),
                 "extract_version": EXTRACT_VERSION,
+                "note_hash": bn[1] if bn else None,
             }
             changes = store.upsert(tid, data, ver, meta)
             stats["updated" if prev else "new"] += 1
