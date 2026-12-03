@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Partnership Tracker</title>
-<meta name="description" content="Partnership Tracker scans a creator's Gmail every hour for brand sponsorship and collaboration emails, checks that senders really belong to the brand, and keeps deal terms up to date.">
+<meta name="description" content="Partnership Tracker scans a creator's Gmail once a day for brand sponsorship and collaboration emails, checks that senders really belong to the brand, and keeps deal terms up to date.">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -24,7 +24,7 @@
   <div class="hero">
     <span class="pill">Open source · Built by Colten Morris</span>
     <h1>Every brand deal in your inbox, tracked and checked for scams.</h1>
-    <p>Partnership Tracker reads one Gmail inbox every hour, picks out sponsorship and collaboration emails, verifies the sender really works for the brand, and keeps deliverables, dates and pay up to date as each conversation continues.</p>
+    <p>Partnership Tracker reads one Gmail inbox once a day, picks out sponsorship and collaboration emails, verifies the sender really works for the brand, and keeps deliverables, dates and pay up to date as each conversation continues.</p>
     <a class="btn" href="https://github.com/coltenmorris/sponsor-tracker">View on GitHub</a>
     <a class="btn ghost" href="https://github.com/coltenmorris/sponsor-tracker/blob/main/PARTNERSHIPS.md">See the tracker</a>
   </div>
@@ -42,7 +42,7 @@
   <section id="how">
     <h2>How it works</h2>
     <ol class="steps">
-      <li><strong>Every hour</strong>, a GitHub Actions job checks the connected Gmail account for new mail.</li>
+      <li><strong>Once a day</strong>, a GitHub Actions job checks the connected Gmail account for new mail.</li>
       <li><strong>Likely brand emails</strong> are matched by keyword, and threads already being tracked are re-read whenever a new reply comes in.</li>
       <li><strong>Claude</strong> (Anthropic's AI) reads the thread and pulls out the brand, company type, industry, location, deliverables, dates, compensation and status.</li>
       <li><strong>A sender check</strong> compares the sender's domain against the brand's official domain and looks for lookalike domains, free email accounts, failed email authentication, mismatched reply addresses and common scam requests.</li>
