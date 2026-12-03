@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Unanswered · Partnership Tracker</title>
-<link rel="stylesheet" href="style.css?v=977477de">
+<link rel="stylesheet" href="style.css?v=4a0d46cb">
 <script src="bg.js?v=4a62483e" defer></script>
 </head>
 <body>
@@ -300,6 +300,60 @@ TikTok video cross-posted to Instagram Reels (rate requested)
   });
   var naEmpty = document.querySelector('#needs .na-empty-body'); if (naEmpty) naEmpty.hidden = naBrands > 0;
   var naCount = document.getElementById('na-count'); if (naCount) naCount.textContent = naBrands;
+
+  // Week calendar (Sunday to Saturday), like Google Calendar's week view
+  (function () {
+    var root = document.querySelector('.cal'); if (!root) return;
+    var events = [];
+    try { events = JSON.parse(document.getElementById('cal-json').textContent || '[]'); } catch (e) {}
+    var byDay = {};
+    events.forEach(function (ev) { (byDay[ev.date] = byDay[ev.date] || []).push(ev); });
+    var MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    var DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+    function iso(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+    function addDays(d, n) { var x = new Date(d); x.setDate(x.getDate() + n); return x; }
+    var today = new Date(); today.setHours(0, 0, 0, 0);
+    var thisWeek = addDays(today, -today.getDay());
+    var start = thisWeek;
+    var grid = root.querySelector('.cal-grid'), title = root.querySelector('.cal-title');
+    function mk(tag, cls, text) { var x = document.createElement(tag); if (cls) x.className = cls; if (text != null) x.textContent = text; return x; }
+    function draw() {
+      var end = addDays(start, 6);
+      title.textContent = start.getMonth() === end.getMonth()
+        ? MONTHS[start.getMonth()] + ' ' + start.getDate() + ' to ' + end.getDate() + ', ' + end.getFullYear()
+        : MONTHS[start.getMonth()] + ' ' + start.getDate() + (start.getFullYear() !== end.getFullYear() ? ', ' + start.getFullYear() : '')
+          + ' to ' + MONTHS[end.getMonth()] + ' ' + end.getDate() + ', ' + end.getFullYear();
+      grid.textContent = '';
+      for (var i = 0; i < 7; i++) {
+        var day = addDays(start, i), key = iso(day), evs = byDay[key] || [];
+        var col = mk('div', 'cal-day' + (key === iso(today) ? ' is-today' : '') + (day < today ? ' is-past' : '')
+                            + (i === 0 || i === 6 ? ' is-weekend' : ''));
+        col.setAttribute('role', 'gridcell');
+        var head = mk('div', 'cal-head');
+        head.appendChild(mk('span', 'cal-dow', DAYS[i]));
+        head.appendChild(mk('span', 'cal-num', String(day.getDate())));
+        head.appendChild(mk('span', 'cal-mon', MONTHS[day.getMonth()]));
+        col.appendChild(head);
+        var list = mk('div', 'cal-events');
+        evs.forEach(function (ev) {
+          var b = mk('button', 'cal-ev ' + ev.kind.toLowerCase());
+          b.type = 'button'; b.dataset.deal = ev.deal; b.setAttribute('aria-haspopup', 'dialog');
+          b.title = ev.kind + ': ' + ev.brand + ', ' + ev.what;
+          var top = mk('span', 'ev-top'); top.appendChild(mk('span', 'ev-kind', ev.kind)); top.appendChild(mk('span', 'ev-brand', ev.brand));
+          b.appendChild(top); b.appendChild(mk('span', 'ev-what', ev.what));
+          list.appendChild(b);
+        });
+        if (!evs.length) list.appendChild(mk('span', 'cal-none', 'Nothing due'));
+        col.appendChild(list);
+        grid.appendChild(col);
+      }
+      root.querySelector('.cal-today').disabled = start.getTime() === thisWeek.getTime();
+    }
+    root.querySelector('.cal-prev').addEventListener('click', function () { start = addDays(start, -7); draw(); });
+    root.querySelector('.cal-next').addEventListener('click', function () { start = addDays(start, 7); draw(); });
+    root.querySelector('.cal-today').addEventListener('click', function () { start = thisWeek; draw(); });
+    draw();
+  })();
 
   // Deal details pop-up (all text is inserted with textContent)
   var data = {};
