@@ -254,9 +254,14 @@
       "at": "2026-12-04T13:30:06+00:00",
       "last_message_id": "1a2407ba09dfe64f",
       "reason": "Talent management agency cold outreach offering representation and a call; no specific paid, gifted, or brand collaboration proposed yet."
+    },
+    "1a243edc2ce7e157": {
+      "at": "2026-12-05T13:10:41+00:00",
+      "last_message_id": "1a243edc2ce7e157",
+      "reason": "Automated Creatorland network-invitation notification; the mentioned paid opportunity is not described in the email itself."
     }
   },
-  "last_run": "2026-12-04T13:28:36+00:00",
+  "last_run": "2026-12-05T13:10:37+00:00",
   "partnerships": {
     "19ec90b2baef6a3c": {
       "agency_domain": "nichesocieties.com",
@@ -24371,6 +24376,93 @@
         "score": 70,
         "sender": "anna@goldenwhale-collabs.com",
         "sender_domain": "goldenwhale-collabs.com"
+      },
+      "via_agency_or_platform": true
+    },
+    "1a2423b1253223c9": {
+      "acceptance_evidence": null,
+      "accepted_date": null,
+      "agency_domain": "getdiscovr.ai",
+      "agency_name": "Discovr AI",
+      "brand_name": "Aamra Jewels",
+      "company_type": "Jewellery brand (contacted via agency)",
+      "compensation_amount": null,
+      "compensation_currency": null,
+      "compensation_text": "Not stated; brand asks creator for rates for each format, barter openness, and 1-month and 3-month usage rights commercials.",
+      "compensation_type": "To be negotiated",
+      "creator_accepted": "Not yet",
+      "deadlines_text": null,
+      "deals": [
+        {
+          "acceptance_evidence": null,
+          "accepted_date": null,
+          "compensation_amount": null,
+          "compensation_currency": null,
+          "compensation_text": "Not stated; brand asks creator for rates for each format, barter openness, and 1-month and 3-month usage rights commercials.",
+          "compensation_type": "To be negotiated",
+          "creator_accepted": "Not yet",
+          "deadlines_text": null,
+          "deliverable_items": [],
+          "deliverables": [
+            "1 UGC video for Aamra's social media (option 1)",
+            "1 Instagram Collab Reel plus 1 Story repost (option 2)",
+            "Jewellery gifting in exchange for agreed content (option 3, barter)"
+          ],
+          "draft_due_date": null,
+          "end_date": null,
+          "partnership_type": "UGC (content for brand)",
+          "post_due_date": null,
+          "start_date": null,
+          "status": "Awaiting my reply",
+          "title": "UGC (content for brand)"
+        }
+      ],
+      "deliverable_items": [],
+      "deliverables": [
+        "1 UGC video for Aamra's social media (option 1)",
+        "1 Instagram Collab Reel plus 1 Story repost (option 2)",
+        "Jewellery gifting in exchange for agreed content (option 3, barter)"
+      ],
+      "draft_due_date": null,
+      "end_date": null,
+      "extract_version": 5,
+      "first_seen": "2026-12-05T13:10:54+00:00",
+      "history": [],
+      "i_replied": false,
+      "last_from_me": false,
+      "last_message_date": "2026-12-04T23:34:19+05:30",
+      "last_message_id": "1a2423b1253223c9",
+      "location": "Los Angeles, California, USA",
+      "location_source": "email",
+      "message_count": 1,
+      "next_step": "Reply with state and city, barter openness, availability, preferred format, rates, and usage rights pricing for 1 and 3 months.",
+      "note_hash": null,
+      "official_domain": "aamrastudio.com",
+      "official_domain_source": "email_only",
+      "partnership_type": "UGC (content for brand)",
+      "post_due_date": null,
+      "red_flags": [
+        "Brand contacted via third-party agency; verify Aamra Jewels directly",
+        "Asks creator to quote rates and usage rights up front with no offered budget"
+      ],
+      "start_date": null,
+      "status": "Awaiting my reply",
+      "subject": "Collaboration Opportunity with Aamra Jewels \u2728",
+      "summary": "Discovr AI, on behalf of Aamra Jewels, invites a US collaboration (UGC video, Instagram Collab Reel with Story repost, or jewellery barter). The brand wants rates, barter openness, availability, and usage rights pricing before proceeding.",
+      "thread_id": "1a2423b1253223c9",
+      "updated_at": "2026-12-05T13:10:54+00:00",
+      "verification": {
+        "label": "Unverified",
+        "official_domain": "aamrastudio.com",
+        "reasons": [
+          "Content red flags (-20): Brand contacted via third-party agency; verify Aamra Jewels directly; Asks creator to quote rates and usage rights up front with no offered budget",
+          "Sent by agency domain getdiscovr.ai, not aamrastudio.com (+5). Confirm the agency actually represents the brand.",
+          "Official domain came only from the email itself, not independent knowledge (-5).",
+          "Passed DMARC/DKIM authentication for the sender domain (+10)."
+        ],
+        "score": 40,
+        "sender": "unnati@getdiscovr.ai",
+        "sender_domain": "getdiscovr.ai"
       },
       "via_agency_or_platform": true
     }

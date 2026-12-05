@@ -1,11 +1,12 @@
 # Partnership tracker
 
-Last sync: 2026-12-04T13:28:36+00:00 (UTC). 355 partnership thread(s).
+Last sync: 2026-12-05T13:10:37+00:00 (UTC). 356 partnership thread(s).
 
 Sender check: score 0 to 100 for how confidently the sender's address belongs to the brand. NA means the brand's real domain could not be established.
 
 ## Needs caution
 
+- **Aamra Jewels**: Unverified (40). Content red flags (-20): Brand contacted via third-party agency; verify Aamra Jewels directly; Asks creator to quote rates and usage rights up front with no offered budget Sent by agency domain getdiscovr.ai, not aamrastudio.com (+5). Confirm the agency actually represents the brand. Official domain came only from the email itself, not independent knowledge (-5).
 - **PopMaker**: Likely scam (5). Content red flags (-30): Asks creator to share TikTok audience insights screenshot before any rate is agreed; Asks creator to propose a discounted introductory rate; Sent via bulk mailing service (Mandrill/NoxInfluencer links) with generic wording Sender domain creafluentor.com does not match brand domain popmakerai.com (-20). Official domain came only from the email itself, not independent knowledge (-5).
 - **KNOCK**: Unverified (55). Content red flags (-10): Requested PayPal account screenshots and ID/bank statements for contract verification Sent by agency domain benow.co.kr, not knockofficial.com (+5). Confirm the agency actually represents the brand. Passed DMARC/DKIM authentication for the sender domain (+10).
 - **MizuMi**: Suspicious (25). Content red flags (-30): Payment via wire transfer only; Brand requests passport copy, bank certificate, and full bank details before content brief; Budget reduced after creator counter-offer; brand offers product PR package instead of cash increase Sent by agency domain mizuhada.com, not mizumi.com (+5). Confirm the agency actually represents the brand.
@@ -322,6 +323,7 @@ Sender check: score 0 to 100 for how confidently the sender's address belongs to
 
 | Brand | Company type | Location | Deal | Status | Deliverables | Dates | Compensation | Sender check | Last email |
 |---|---|---|---|---|---|---|---|---|---|
+| [Aamra Jewels](https://mail.google.com/mail/#all/1a2423b1253223c9) | Jewellery brand (contacted via agency) | Los Angeles, California, USA | UGC (content for brand) | Awaiting my reply | 1 UGC video for Aamra's social media (option 1)<br>1 Instagram Collab Reel plus 1 Story repost (option 2)<br>Jewellery gifting in exchange for agreed content (option 3, barter) |  | To be negotiated, Not stated; brand asks creator for rates for each format, barter openness, and 1-month and 3-month usage rights commercials. | 40 Unverified | 2026-12-04 |
 | [PopMaker](https://mail.google.com/mail/#all/1a240a5701b427c8) | Mobile app / SaaS |  | Paid sponsorship | New inquiry | 1 TikTok video (30-60 seconds) featuring PopMaker app |  | Not stated; brand asks creator to offer a special introductory rate | 5 Likely scam | 2026-12-04 |
 | [AXIS-Y](https://mail.google.com/mail/#all/1a21a7d21a867874) | DTC startup |  | Paid sponsorship | Agreed | 1 integrated Instagram Reel featuring Dark Spot Correcting Glow Serum / Vegan Collagen Eye Serum before makeup application (no paid usage rights) | None stated | USD 1,000, Flat fee | 95 Verified | 2026-12-04 |
 | [KNOCK](https://mail.google.com/mail/#all/1a1c4a549cca66b9) | Beauty brand (premium K-Beauty bodycare) | Seoul, Republic of Korea | Paid sponsorship | In progress | 1 Dedicated Instagram Reel<br>14 days paid usage rights | 2026-11-25 | USD 1,560, Flat fee | 55 Unverified | 2026-12-04 |
