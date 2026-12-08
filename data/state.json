@@ -131,9 +131,9 @@
       "reason": "Only an out-of-office auto-reply from a Dr.Althea contact; no partnership proposal or negotiation in this thread."
     },
     "1a101f33b95e453c": {
-      "at": "2026-12-03T00:52:30+00:00",
-      "last_message_id": "1a101f33b95e453c",
-      "reason": "Cold outreach from a talent management agency seeking representation; no specific brand campaign or deliverable proposed yet."
+      "at": "2026-12-08T01:56:15+00:00",
+      "last_message_id": "1a24bbe982ff9a52",
+      "reason": "Talent agency cold outreach offering representation; no specific brand deal or paid collaboration proposed yet."
     },
     "1a10c43b3cef0a9d": {
       "at": "2026-12-03T00:47:27+00:00",
@@ -269,9 +269,19 @@
       "at": "2026-12-06T13:06:09+00:00",
       "last_message_id": "1a24b748cc5d658d",
       "reason": "Generic follow-up from an agency asking for rates and stats; no specific brand, offer, or deal terms are proposed."
+    },
+    "1a251c54f1a69c02": {
+      "at": "2026-12-08T01:55:55+00:00",
+      "last_message_id": "1a251c54f1a69c02",
+      "reason": "Generic cold outreach offering a video on product ideas; no brand proposing a concrete paid, gifted, or affiliate collaboration."
+    },
+    "1a252821dcef5c16": {
+      "at": "2026-12-08T01:55:51+00:00",
+      "last_message_id": "1a252821dcef5c16",
+      "reason": "Automated TikTok Shop seller application rejection notice, not a brand partnership offer."
     }
   },
-  "last_run": "2026-12-06T13:05:54+00:00",
+  "last_run": "2026-12-08T01:55:36+00:00",
   "partnerships": {
     "19ec90b2baef6a3c": {
       "agency_domain": "nichesocieties.com",
@@ -22344,7 +22354,7 @@
               "draft_due": null,
               "item": "1 integrated Instagram Reel (no paid usage rights)",
               "keep_live": null,
-              "notes": "Naturally featuring Dark Spot Correcting Glow Serum / Vegan Collagen Eye Serum before applying makeup. Reference reel: instagram.com/reel/DdX50OFy_xA. No deadlines stated.",
+              "notes": "Naturally featuring Dark Spot Correcting Glow Serum / Vegan Collagen Eye Serum before applying makeup. Brand (Dec 4) suggested a reference video style (instagram.com/p/DgIbSyppqDt/) and creator's own reel style (instagram.com/reel/DgWnCCYxHoo/). No deadlines stated.",
               "platform": "Instagram",
               "post_due": null,
               "red_flags": []
@@ -22359,7 +22369,7 @@
           "post_due_date": null,
           "red_flags": [],
           "start_date": null,
-          "status": "Agreed",
+          "status": "Contract sent",
           "title": "AXIS-Y integrated Instagram Reel"
         }
       ],
@@ -22369,7 +22379,7 @@
           "draft_due": null,
           "item": "1 integrated Instagram Reel (no paid usage rights)",
           "keep_live": null,
-          "notes": "Naturally featuring Dark Spot Correcting Glow Serum / Vegan Collagen Eye Serum before applying makeup. Brand (Dec 4) suggested a reference video style (instagram.com/p/DgIbSyppqDt/) and creator's own reel style (instagram.com/reel/DgWnCCYxHoo/). No deadlines stated.",
+          "notes": "Naturally featuring Dark Spot Correcting Glow Serum / Vegan Collagen Eye Serum before applying makeup. Brand (Dec 4) suggested reference video style (instagram.com/p/DgIbSyppqDt/) and creator's own reel style (instagram.com/reel/DgWnCCYxHoo/). No deadlines stated.",
           "platform": "Instagram",
           "post_due": null,
           "red_flags": []
@@ -22470,16 +22480,26 @@
               "to": "None stated"
             }
           ]
+        },
+        {
+          "at": "2026-12-08T01:55:49+00:00",
+          "changes": [
+            {
+              "field": "status",
+              "from": "Agreed",
+              "to": "Contract sent"
+            }
+          ]
         }
       ],
       "i_replied": true,
       "last_from_me": false,
-      "last_message_date": "2026-12-04T09:58:41+09:00",
-      "last_message_id": "1a23e900b1b034a4",
+      "last_message_date": "2026-12-07T11:46:12+09:00",
+      "last_message_id": "1a24e658c5ad6f92",
       "location": null,
       "location_source": "unknown",
-      "message_count": 11,
-      "next_step": "Wait for the Modusign digital signature email and review the agreement. Confirm the content direction (Eye Serum and Glow Serum applied before makeup, modeled on the brand's reference video) and ask for deliverable deadlines and usage terms.",
+      "message_count": 12,
+      "next_step": "Check your email for the Modusign agreement (resent Dec 7) and review it before signing. Ask for deliverable deadlines and confirm the content direction.",
       "note_hash": null,
       "official_domain": "axis-y.com",
       "official_domain_source": "known",
@@ -22487,11 +22507,11 @@
       "post_due_date": null,
       "red_flags": [],
       "start_date": null,
-      "status": "Agreed",
+      "status": "Contract sent",
       "subject": "[AXIS-Y x @winterscopex] November Collaboration Inquiry",
-      "summary": "AXIS-Y (K-beauty skincare, Ulta and Amazon) agreed on a $1,000 USD flat fee for one integrated Instagram Reel without paid usage rights. Winter sent onboarding details on Dec 3; on Dec 4 Semin said the Modusign agreement will follow after internal approval and proposed a content direction based on reference videos.",
+      "summary": "AXIS-Y (K-beauty skincare, Ulta and Amazon) agreed to a $1,000 USD flat fee for one integrated Instagram Reel without paid usage rights. The Modusign agreement was sent (resent Dec 7) and is awaiting the creator's review and signature. No posting deadlines have been stated.",
       "thread_id": "1a21a7d21a867874",
-      "updated_at": "2026-12-04T13:29:40+00:00",
+      "updated_at": "2026-12-08T01:55:49+00:00",
       "verification": {
         "label": "Verified",
         "official_domain": "axis-y.com",
@@ -23659,6 +23679,7 @@
           "compensation_text": "Not stated; creator asked to send rate per sound promo, open to bundles of 2 to 5 posts.",
           "compensation_type": "To be negotiated",
           "creator_accepted": "Not yet",
+          "deadlines_text": null,
           "deliverable_items": null,
           "deliverables": [
             "Paid sound promotion posts on TikTok and Instagram (bundles of 2 to 5 posts discussed)"
@@ -23666,12 +23687,17 @@
           "draft_due_date": null,
           "partnership_type": "UGC (content for brand)",
           "post_due_date": null,
-          "red_flags": [],
-          "status": "Awaiting my reply",
+          "red_flags": [
+            "Unsolicited outreach with no specific campaign, brand, or pay offered",
+            "Generic opener and vague agency description",
+            "Asks creator to name rates first",
+            "Follow-up pressure citing tight timeline"
+          ],
+          "status": "Went quiet",
           "title": "Creed Media sound promotion network"
         }
       ],
-      "deliverable_items": null,
+      "deliverable_items": "null",
       "deliverables": [
         "Paid sound promotion posts on TikTok and Instagram (bundles of 2 to 5 posts discussed)"
       ],
@@ -23704,16 +23730,26 @@
               "to": "Not stated; creator asked to send rate per sound promo, open to bundles of 2 to 5 posts."
             }
           ]
+        },
+        {
+          "at": "2026-12-08T01:55:42+00:00",
+          "changes": [
+            {
+              "field": "status",
+              "from": "Awaiting my reply",
+              "to": "Went quiet"
+            }
+          ]
         }
       ],
       "i_replied": false,
       "last_from_me": false,
-      "last_message_date": "2026-12-04T02:32:27-08:00",
-      "last_message_id": "1a2409ccf5d26072",
+      "last_message_date": "2026-12-07T01:16:30-05:00",
+      "last_message_id": "1a24f258ec62fd9e",
       "location": null,
       "location_source": "unknown",
-      "message_count": 3,
-      "next_step": "Verify Creed Media's legitimacy and the specific campaign before engaging. If interested, reply with your rate per sound promo and bundle pricing for 2 to 5 posts, and ask for the creative brief in writing first.",
+      "message_count": 4,
+      "next_step": "No reply needed. If you want to pursue it, ask for the campaign brief and rate in writing and verify Creed Media's legitimacy first.",
       "note_hash": null,
       "official_domain": "creedmedia.com",
       "official_domain_source": "email_only",
@@ -23726,11 +23762,11 @@
         "Follow-up pressure citing tight timeline"
       ],
       "start_date": null,
-      "status": "Awaiting my reply",
+      "status": "Went quiet",
       "subject": "@winterscopex x Creed Media | Paid Music Opportunity",
-      "summary": "Creed Media, a music marketing agency, invited Winter (@winterscopex) to join its creator network for paid sound promotions on TikTok and Instagram. No rate or specific campaign offered; they asked for her rate per sound promo and interest in 2 to 5 post bundles. Two follow-ups (latest 2026-12-04) pressed for a reply; no creative brief has been shared yet.",
+      "summary": "Creed Media, a music marketing agency, invited Winter (@winterscopex) to its creator network for paid sound promotions on TikTok and Instagram. No rate or specific campaign was offered, and she has not replied. The last message on 2026-12-07 was a final check-in with no pressure, so the thread appears to have gone quiet.",
       "thread_id": "1a2371a4b782c9f5",
-      "updated_at": "2026-12-04T13:29:28+00:00",
+      "updated_at": "2026-12-08T01:55:42+00:00",
       "verification": {
         "label": "Likely legit",
         "official_domain": "creedmedia.com",
@@ -24545,6 +24581,247 @@
         "score": 40,
         "sender": "unnati@getdiscovr.ai",
         "sender_domain": "getdiscovr.ai"
+      },
+      "via_agency_or_platform": true
+    },
+    "1a24c901a9a8060e": {
+      "acceptance_evidence": null,
+      "accepted_date": null,
+      "agency_domain": "judacreative.cz",
+      "agency_name": "JUDACREATIVE",
+      "brand_name": "JUDACREATIVE",
+      "company_type": "Marketing agency",
+      "compensation_amount": null,
+      "compensation_currency": null,
+      "compensation_text": "Revenue share on digital product sales; no upfront cost to creator (percentage not stated)",
+      "compensation_type": "Commission",
+      "creator_accepted": "Not yet",
+      "deadlines_text": null,
+      "deals": [
+        {
+          "acceptance_evidence": null,
+          "accepted_date": null,
+          "compensation_amount": null,
+          "compensation_currency": null,
+          "compensation_text": "Revenue share on digital product sales; no upfront cost to creator (percentage not stated)",
+          "compensation_type": "Commission",
+          "creator_accepted": "Not yet",
+          "deliverable_items": [],
+          "deliverables": [
+            "Creation of a premium digital product for creator's audience (details not specified)"
+          ],
+          "partnership_type": "Affiliate / commission",
+          "red_flags": [],
+          "status": "New inquiry",
+          "title": "Digital product revenue-share proposal"
+        }
+      ],
+      "deliverable_items": [],
+      "deliverables": [
+        "Creation of a premium digital product for creator's audience (details not specified)"
+      ],
+      "draft_due_date": null,
+      "end_date": null,
+      "extract_version": 5,
+      "first_seen": "2026-12-08T01:56:11+00:00",
+      "history": [],
+      "i_replied": false,
+      "last_from_me": false,
+      "last_message_date": "2026-12-06T19:14:01+01:00",
+      "last_message_id": "1a24c901a9a8060e",
+      "location": null,
+      "location_source": "unknown",
+      "message_count": 1,
+      "next_step": "Ask for the revenue-share percentage, contract terms, and a sample of past digital products before deciding.",
+      "note_hash": null,
+      "official_domain": "judacreative.cz",
+      "official_domain_source": "email_only",
+      "partnership_type": "Affiliate / commission",
+      "post_due_date": null,
+      "red_flags": [
+        "Unsolicited revenue-share digital product pitch with no stated percentage or terms"
+      ],
+      "start_date": null,
+      "status": "New inquiry",
+      "subject": "Digital product idea for Winter",
+      "summary": "JUDACREATIVE, a design and publishing studio, proposes that the creator co-create a premium digital product on a revenue-share basis with no upfront cost. No percentage or terms are given yet.",
+      "thread_id": "1a24c901a9a8060e",
+      "updated_at": "2026-12-08T01:56:11+00:00",
+      "verification": {
+        "label": "Verified",
+        "official_domain": "judacreative.cz",
+        "reasons": [
+          "Content red flags (-10): Unsolicited revenue-share digital product pitch with no stated percentage or terms",
+          "Sender domain judacreative.cz matches the brand's official domain (+35).",
+          "Official domain came only from the email itself, not independent knowledge (-5).",
+          "Passed DMARC/DKIM authentication for the sender domain (+10)."
+        ],
+        "score": 80,
+        "sender": "vaclav@judacreative.cz",
+        "sender_domain": "judacreative.cz"
+      },
+      "via_agency_or_platform": false
+    },
+    "1a24fe5bf122d44b": {
+      "acceptance_evidence": null,
+      "accepted_date": null,
+      "agency_domain": "theglowpartners.com",
+      "agency_name": "The Glow Partners",
+      "brand_name": "Teamily AI",
+      "company_type": "Mobile app / SaaS",
+      "compensation_amount": null,
+      "compensation_currency": null,
+      "compensation_text": "Not stated; brand asked creator for rate",
+      "compensation_type": "Not stated",
+      "creator_accepted": "Not yet",
+      "deadlines_text": null,
+      "deals": [
+        {
+          "compensation_text": "Not stated; creator asked to share a rate",
+          "compensation_type": "Not stated",
+          "creator_accepted": "Not yet",
+          "deadlines_text": null,
+          "deliverable_items": [
+            {
+              "deliverables": [],
+              "item": "1 dedicated Instagram Reel",
+              "keep_live": "Ads code 30-90 days; link in bio 7-14 days",
+              "notes": "Ads code for 30-90 days, link in bio for 7-14 days",
+              "platform": "Instagram",
+              "red_flags": []
+            }
+          ],
+          "deliverables": [
+            "1 dedicated Instagram Reel",
+            "Ads code for 30-90 days",
+            "Link in bio for 7-14 days",
+            "Optional cross-posting on TikTok, YouTube Shorts, or other platforms (asked, not confirmed)"
+          ],
+          "partnership_type": "Paid sponsorship",
+          "red_flags": [],
+          "status": "New inquiry",
+          "title": "Teamily AI Instagram Reel collaboration"
+        }
+      ],
+      "deliverable_items": null,
+      "deliverables": [
+        "1 dedicated Instagram Reel",
+        "Ads code for 30-90 days",
+        "Link in bio for 7-14 days",
+        "Optional cross-posting on TikTok, YouTube Shorts, or other platforms (asked, not confirmed)"
+      ],
+      "draft_due_date": null,
+      "end_date": null,
+      "extract_version": 5,
+      "first_seen": "2026-12-08T01:56:04+00:00",
+      "history": [],
+      "i_replied": false,
+      "last_from_me": false,
+      "last_message_date": "2026-12-07T01:46:23-08:00",
+      "last_message_id": "1a24fe5bf122d44b",
+      "location": null,
+      "location_source": "unknown",
+      "message_count": 1,
+      "next_step": "Reply to Elsa with your rate, cross-posting availability, and confirm whether you have previously published a sponsored Teamily AI video (brand is not accepting repeat creators).",
+      "note_hash": null,
+      "official_domain": "teamily.ai",
+      "official_domain_source": "email_only",
+      "partnership_type": "Paid sponsorship",
+      "post_due_date": null,
+      "red_flags": [],
+      "start_date": null,
+      "status": "New inquiry",
+      "subject": "Dec 7 | A Quick Question About Your Content",
+      "summary": "The Glow Partners, an agency representing Teamily AI, proposes a paid Instagram Reel with ads code and link in bio, plus optional cross-posting. No compensation offered yet; they ask for your rate and whether you've featured Teamily AI before.",
+      "thread_id": "1a24fe5bf122d44b",
+      "updated_at": "2026-12-08T01:56:04+00:00",
+      "verification": {
+        "label": "Unverified",
+        "official_domain": "teamily.ai",
+        "reasons": [
+          "Sent by agency domain theglowpartners.com, not teamily.ai (+5). Confirm the agency actually represents the brand.",
+          "Official domain came only from the email itself, not independent knowledge (-5)."
+        ],
+        "score": 50,
+        "sender": "elsa@theglowpartners.com",
+        "sender_domain": "theglowpartners.com"
+      },
+      "via_agency_or_platform": true
+    },
+    "1a25070ac70d5750": {
+      "acceptance_evidence": null,
+      "accepted_date": null,
+      "agency_domain": "bioby.ai",
+      "agency_name": "Bioby",
+      "brand_name": "BeautyPlus",
+      "company_type": null,
+      "compensation_amount": null,
+      "compensation_currency": null,
+      "compensation_text": null,
+      "compensation_type": "Not stated",
+      "creator_accepted": "Not yet",
+      "deadlines_text": null,
+      "deals": [
+        {
+          "compensation_text": null,
+          "compensation_type": "Not stated",
+          "creator_accepted": "Not yet",
+          "deadlines_text": null,
+          "deliverable_items": [],
+          "deliverables": [
+            "TikTok or Instagram content (details not specified)"
+          ],
+          "partnership_type": "Paid sponsorship",
+          "red_flags": [],
+          "status": "Awaiting my reply",
+          "summary": "Bioby.ai agency reached out on behalf of BeautyPlus, a photo editing app, inviting a paid TikTok or Instagram campaign. Creator is asked to reply with a quote; no rate or deliverable details given.",
+          "title": "BeautyPlus paid collab (via Bioby)"
+        }
+      ],
+      "deliverable_items": null,
+      "deliverables": [
+        "TikTok or Instagram content (details not specified)"
+      ],
+      "draft_due_date": null,
+      "end_date": null,
+      "extract_version": 5,
+      "first_seen": "2026-12-08T01:55:59+00:00",
+      "history": [],
+      "i_replied": false,
+      "last_from_me": false,
+      "last_message_date": "2026-12-07T12:18:02+00:00",
+      "last_message_id": "1a25070ac70d5750",
+      "location": null,
+      "location_source": "unknown",
+      "message_count": 1,
+      "next_step": "Reply with your quote and ask for full campaign details (deliverables, timeline, usage rights) before agreeing.",
+      "note_hash": null,
+      "official_domain": "beautyplus.com",
+      "official_domain_source": "known",
+      "partnership_type": "Paid sponsorship",
+      "post_due_date": null,
+      "red_flags": [
+        "Generic outreach with no rate or deliverable details",
+        "Links to unfamiliar domain eejyfuetfrvk.sealosbja.site",
+        "Agency outreach from multiple Bioby domains"
+      ],
+      "start_date": null,
+      "status": "Awaiting my reply",
+      "subject": "Paid Collab with BeautyPlus\ud83c\udf81",
+      "summary": "Bioby.ai, an agency, invited the creator to a paid TikTok or Instagram campaign for BeautyPlus, a photo editing app. No rate or detailed deliverables were given; the creator is asked to reply with a quote.",
+      "thread_id": "1a25070ac70d5750",
+      "updated_at": "2026-12-08T01:55:59+00:00",
+      "verification": {
+        "label": "Suspicious",
+        "official_domain": "beautyplus.com",
+        "reasons": [
+          "Content red flags (-30): Generic outreach with no rate or deliverable details; Links to unfamiliar domain eejyfuetfrvk.sealosbja.site; Agency outreach from multiple Bioby domains",
+          "Sent by agency domain bioby.ai, not beautyplus.com (+5). Confirm the agency actually represents the brand.",
+          "Passed DMARC/DKIM authentication for the sender domain (+10)."
+        ],
+        "score": 35,
+        "sender": "ethans@bioby.ai",
+        "sender_domain": "bioby.ai"
       },
       "via_agency_or_platform": true
     }
