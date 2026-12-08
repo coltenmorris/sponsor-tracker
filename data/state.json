@@ -241,9 +241,9 @@
       "reason": "Creatorland platform notification about a network join request; no specific brand deal or compensation terms stated."
     },
     "1a2348a0c226eead": {
-      "at": "2026-12-03T00:42:42+00:00",
-      "last_message_id": "1a2348a0c226eead",
-      "reason": "Talent manager intro asking for an introductory call; no specific paid, gifted, or collaboration offer yet."
+      "at": "2026-12-08T23:30:40+00:00",
+      "last_message_id": "1a257fce4df5bcd7",
+      "reason": "Talent management introduction from Fixated seeking an intro call; no specific paid, gifted, or collaboration deal proposed yet."
     },
     "1a238799ae95bab7": {
       "at": "2026-12-03T00:41:58+00:00",
@@ -251,9 +251,9 @@
       "reason": "Creatorland platform notification about a network connection request from Faith O'Moore; no brand deal terms in the email itself."
     },
     "1a2407ba09dfe64f": {
-      "at": "2026-12-04T13:30:06+00:00",
-      "last_message_id": "1a2407ba09dfe64f",
-      "reason": "Talent management agency cold outreach offering representation and a call; no specific paid, gifted, or brand collaboration proposed yet."
+      "at": "2026-12-08T23:31:22+00:00",
+      "last_message_id": "1a254e2edde50a5a",
+      "reason": "Unsolicited talent management signing pitch; no specific brand deal or paid collaboration proposed."
     },
     "1a243edc2ce7e157": {
       "at": "2026-12-05T13:10:41+00:00",
@@ -279,9 +279,19 @@
       "at": "2026-12-08T01:55:51+00:00",
       "last_message_id": "1a252821dcef5c16",
       "reason": "Automated TikTok Shop seller application rejection notice, not a brand partnership offer."
+    },
+    "1a255de5eb7eb991": {
+      "at": "2026-12-08T23:30:59+00:00",
+      "last_message_id": "1a255de5eb7eb991",
+      "reason": "Talent management agency cold outreach offering representation; no brand campaign or paid collaboration proposed."
+    },
+    "1a25654fed983eba": {
+      "at": "2026-12-08T23:30:46+00:00",
+      "last_message_id": "1a2574161a5dc25b",
+      "reason": "Platform notification: Creatorland network invite from Faith O'Moore; the mentioned paid opportunity is not described in the email."
     }
   },
-  "last_run": "2026-12-08T01:55:36+00:00",
+  "last_run": "2026-12-08T23:30:29+00:00",
   "partnerships": {
     "19ec90b2baef6a3c": {
       "agency_domain": "nichesocieties.com",
@@ -20124,7 +20134,7 @@
       "via_agency_or_platform": false
     },
     "1a1c4a549cca66b9": {
-      "acceptance_evidence": "Creator replied \"Yay!! Happy we could make this work :)\" after brand confirmed $1,500 fee for 1 Reel + 14 days usage",
+      "acceptance_evidence": "Creator wrote \"Yay!! Happy we could make this work :)\" after brand confirmed $1,500 fee for 1 Reel + 14 days usage",
       "accepted_date": "2026-11-11",
       "agency_domain": "benow.co.kr",
       "agency_name": "Benow Inc. (KNOCK Marketing Team)",
@@ -20132,13 +20142,13 @@
       "company_type": "Beauty brand (premium K-Beauty bodycare)",
       "compensation_amount": 1560,
       "compensation_currency": "USD",
-      "compensation_text": "$1,560 USD total: $1,500 collaboration fee plus $60 PayPal transaction fee covered by brand",
+      "compensation_text": "$1,560 USD total: $1,500 collaboration fee plus $60 PayPal transaction fee covered by brand (brand confirmed Nov 12)",
       "compensation_type": "Flat fee",
       "creator_accepted": "Accepted",
       "deadlines_text": "Target go-live around December 17, 2026 (campaign Weeks 3-4 of December). Draft due date not stated.",
       "deals": [
         {
-          "acceptance_evidence": "Creator replied \"Yay!! Happy we could make this work :)\" after brand confirmed $1,500 fee for 1 Reel + 14 days usage",
+          "acceptance_evidence": "Creator wrote \"Yay!! Happy we could make this work :)\" after brand confirmed $1,500 fee for 1 Reel + 14 days usage",
           "accepted_date": "2026-11-11",
           "compensation_amount": 1560,
           "compensation_currency": "USD",
@@ -20152,7 +20162,7 @@
               "draft_due": null,
               "item": "1 Dedicated Instagram Reel (TT/IG)",
               "keep_live": "14 days paid usage",
-              "notes": "Target go-live around December 17 (campaign Weeks 3-4 of December); brand open to adjusting. Content guide provided; product confidential until official December teaser.",
+              "notes": "Target go-live around December 17 (campaign Weeks 3-4 of December). Content guide provided; product confidential until official December teaser.",
               "platform": "Instagram",
               "post_due": "2026-12-17",
               "red_flags": []
@@ -20164,7 +20174,7 @@
           ],
           "draft_due_date": null,
           "end_date": null,
-          "next_step": "Sign the final Modusign agreement if not done; create the Reel draft for a December 17 go-live.",
+          "next_step": "Sign the final Modusign agreement if not done; reply to the Dec 8 check-in with a first-draft date; create the Reel for a December 17 go-live.",
           "partnership_type": "Paid sponsorship",
           "post_due_date": "2026-12-17",
           "red_flags": [
@@ -20172,7 +20182,7 @@
           ],
           "start_date": "2026-11-25",
           "status": "In progress",
-          "summary": "1 dedicated Instagram Reel with 14 days paid usage for $1,560 USD total. Products received by creator; content draft in progress; final agreement pending e-signature.",
+          "summary": "1 dedicated Instagram Reel with 14 days paid usage for $1,560 USD total. Products received; content draft in progress; final agreement pending e-signature.",
           "title": "KNOCK Caramel Glaze Soiree Reel campaign"
         }
       ],
@@ -20309,16 +20319,26 @@
               "to": 55
             }
           ]
+        },
+        {
+          "at": "2026-12-08T23:30:36+00:00",
+          "changes": [
+            {
+              "field": "compensation_text",
+              "from": "$1,560 USD total: $1,500 collaboration fee plus $60 PayPal transaction fee covered by brand",
+              "to": "$1,560 USD total: $1,500 collaboration fee plus $60 PayPal transaction fee covered by brand (brand confirmed Nov 12)"
+            }
+          ]
         }
       ],
       "i_replied": true,
       "last_from_me": false,
-      "last_message_date": "2026-12-04T09:26:22+09:00",
-      "last_message_id": "1a23e7222442fd9a",
+      "last_message_date": "2026-12-08T17:07:20+09:00",
+      "last_message_id": "1a254b19c6ad2faf",
       "location": "Seoul, Republic of Korea",
       "location_source": "email",
-      "message_count": 21,
-      "next_step": "Sign the final agreement sent via Modusign e-signature email if not already done; review the content brief and content guide, keep products confidential, and create the Reel draft for a December 17 go-live.",
+      "message_count": 22,
+      "next_step": "Sign the final agreement sent via Modusign e-signature email if not already done; reply to Hyeonji's Dec 8 check-in with a first-draft date; keep products confidential; post the Reel around December 17.",
       "note_hash": null,
       "official_domain": "knockofficial.com",
       "official_domain_source": "known",
@@ -20330,9 +20350,9 @@
       "start_date": "2026-11-25",
       "status": "In progress",
       "subject": "winterscopex X KNOCK | PAID COLLAB \u2013 Caramel Glaze Soir\u00e9e\u2728",
-      "summary": "KNOCK (via Benow Inc.) hired the creator for 1 dedicated Instagram Reel with 14 days paid usage for $1,560 USD total ($1,500 fee plus $60 PayPal fee covered by brand). Products shipped November 25 and were received; the creator is drafting content for a go-live around December 17. Final e-signature agreement still pending.",
+      "summary": "KNOCK (via Benow Inc.) hired the creator for 1 dedicated Instagram Reel with 14 days paid usage for $1,560 USD total ($1,500 fee plus $60 PayPal fee covered by brand). Products were received; the creator is drafting content for a go-live around December 17. Brand checked on the draft on Dec 8; final Modusign e-signature still not confirmed.",
       "thread_id": "1a1c4a549cca66b9",
-      "updated_at": "2026-12-04T13:29:48+00:00",
+      "updated_at": "2026-12-08T23:30:36+00:00",
       "verification": {
         "label": "Unverified",
         "official_domain": "knockofficial.com",
@@ -24822,6 +24842,454 @@
         "score": 35,
         "sender": "ethans@bioby.ai",
         "sender_domain": "bioby.ai"
+      },
+      "via_agency_or_platform": true
+    },
+    "1a253d96ad48be46": {
+      "acceptance_evidence": null,
+      "accepted_date": null,
+      "agency_domain": "thesocialcat.com",
+      "agency_name": "Social Cat",
+      "brand_name": "DALY",
+      "company_type": "Beverage brand (via creator platform)",
+      "compensation_amount": null,
+      "compensation_currency": null,
+      "compensation_text": "Complimentary VIP 4-Pack Gift Box featuring all four flavors",
+      "compensation_type": "Product only",
+      "creator_accepted": "Not yet",
+      "deadlines_text": null,
+      "deals": [
+        {
+          "acceptance_evidence": null,
+          "accepted_date": null,
+          "compensation_amount": null,
+          "compensation_currency": null,
+          "compensation_text": "Complimentary VIP 4-Pack Gift Box featuring all four flavors",
+          "compensation_type": "Product only",
+          "creator_accepted": "Not yet",
+          "deadlines_text": null,
+          "deliverable_items": [],
+          "deliverables": [],
+          "partnership_type": "Gifting / product seeding",
+          "red_flags": [],
+          "status": "New inquiry",
+          "title": "DALY Try DALY campaign"
+        }
+      ],
+      "deliverable_items": [],
+      "deliverables": [],
+      "draft_due_date": null,
+      "end_date": null,
+      "extract_version": 5,
+      "first_seen": "2026-12-08T23:31:27+00:00",
+      "history": [],
+      "i_replied": false,
+      "last_from_me": false,
+      "last_message_date": "2026-12-08T04:11:26+00:00",
+      "last_message_id": "1a253d96ad48be46",
+      "location": null,
+      "location_source": "unknown",
+      "message_count": 1,
+      "next_step": "Review the invitation on the Social Cat app to learn the deliverables before accepting.",
+      "note_hash": null,
+      "official_domain": "drinkdaly.com",
+      "official_domain_source": "email_only",
+      "partnership_type": "Gifting / product seeding",
+      "post_due_date": null,
+      "red_flags": [],
+      "start_date": null,
+      "status": "New inquiry",
+      "subject": "Collaboration Opportunity - DALY",
+      "summary": "DALY, via Social Cat, invited the creator to its Try DALY campaign, offering a complimentary VIP 4-Pack Gift Box. No deliverables or payment are stated; the invitation must be accepted through the Social Cat app.",
+      "thread_id": "1a253d96ad48be46",
+      "updated_at": "2026-12-08T23:31:27+00:00",
+      "verification": {
+        "label": "Likely legit",
+        "official_domain": "drinkdaly.com",
+        "reasons": [
+          "Sent by agency domain thesocialcat.com, not drinkdaly.com (+5). Confirm the agency actually represents the brand.",
+          "Official domain came only from the email itself, not independent knowledge (-5).",
+          "Passed DMARC/DKIM authentication for the sender domain (+10)."
+        ],
+        "score": 60,
+        "sender": "info@partnerships4.thesocialcat.com",
+        "sender_domain": "thesocialcat.com"
+      },
+      "via_agency_or_platform": true
+    },
+    "1a25526d62fa0ef2": {
+      "acceptance_evidence": null,
+      "accepted_date": null,
+      "agency_domain": null,
+      "agency_name": null,
+      "brand_name": "inewme (NanoHydraGo)",
+      "company_type": "DTC startup",
+      "compensation_amount": null,
+      "compensation_currency": null,
+      "compensation_text": null,
+      "compensation_type": "Not stated",
+      "creator_accepted": "Not yet",
+      "deadlines_text": null,
+      "deals": [
+        {
+          "compensation_currency": null,
+          "compensation_type": "Not stated",
+          "creator_accepted": "Not yet",
+          "deliverables": [],
+          "partnership_type": "Paid sponsorship",
+          "status": "Awaiting my reply",
+          "title": "Paid sponsorship"
+        }
+      ],
+      "deliverable_items": null,
+      "deliverables": [],
+      "draft_due_date": null,
+      "end_date": null,
+      "extract_version": 5,
+      "first_seen": "2026-12-08T23:31:17+00:00",
+      "history": [],
+      "i_replied": false,
+      "last_from_me": false,
+      "last_message_date": "2026-12-08T10:15:34+00:00",
+      "last_message_id": "1a25526d62fa0ef2",
+      "location": null,
+      "location_source": "unknown",
+      "message_count": 1,
+      "next_step": "Reply to Pia if interested and ask for compensation, deliverables, and timeline details.",
+      "note_hash": null,
+      "official_domain": "inewme.com",
+      "official_domain_source": "email_only",
+      "partnership_type": "Paid sponsorship",
+      "post_due_date": null,
+      "red_flags": [],
+      "start_date": null,
+      "status": "Awaiting my reply",
+      "subject": "RE: Instagram content Collaboration \u2013inewme NanoHydraGo -winterscopex",
+      "summary": "Pia from inewme invited you to collaborate on Instagram promoting the NanoHydraGo skincare mist device. No compensation or deliverables have been proposed yet.",
+      "thread_id": "1a25526d62fa0ef2",
+      "updated_at": "2026-12-08T23:31:17+00:00",
+      "verification": {
+        "label": "Suspicious",
+        "official_domain": "inewme.com",
+        "reasons": [
+          "Sender domain ltmate.com does not match brand domain inewme.com (-20).",
+          "Official domain came only from the email itself, not independent knowledge (-5).",
+          "Passed DMARC/DKIM authentication for the sender domain (+10)."
+        ],
+        "score": 35,
+        "sender": "rd2@ltmate.com",
+        "sender_domain": "ltmate.com"
+      },
+      "via_agency_or_platform": false
+    },
+    "1a255a79acf66d7b": {
+      "acceptance_evidence": null,
+      "accepted_date": null,
+      "agency_domain": "obviouslysocial.com",
+      "agency_name": "Obvious",
+      "brand_name": "Viktor & Rolf",
+      "company_type": "Fragrance brand",
+      "compensation_amount": null,
+      "compensation_currency": null,
+      "compensation_text": "Free BonBon Eau De Parfum fragrance (sign up for a chance to receive one)",
+      "compensation_type": "Product only",
+      "creator_accepted": "Not yet",
+      "deadlines_text": null,
+      "deals": [
+        {
+          "acceptance_evidence": null,
+          "accepted_date": null,
+          "compensation_text": "Free BonBon Eau De Parfum fragrance (gifting, sign-up for a chance to receive one)",
+          "compensation_type": "Product only",
+          "creator_accepted": "Not yet",
+          "deadlines_text": null,
+          "deliverable_items": [],
+          "deliverables": [],
+          "partnership_type": "Gifting / product seeding",
+          "red_flags": [],
+          "status": "New inquiry",
+          "title": "Viktor & Rolf BonBon gifting"
+        }
+      ],
+      "deliverable_items": [],
+      "deliverables": [],
+      "draft_due_date": null,
+      "end_date": null,
+      "extract_version": 5,
+      "first_seen": "2026-12-08T23:31:09+00:00",
+      "history": [],
+      "i_replied": false,
+      "last_from_me": false,
+      "last_message_date": "2026-12-08T06:36:15-06:00",
+      "last_message_id": "1a255a79acf66d7b",
+      "location": null,
+      "location_source": "unknown",
+      "message_count": 1,
+      "next_step": null,
+      "note_hash": null,
+      "official_domain": "viktorandrolf.com",
+      "official_domain_source": "known",
+      "partnership_type": "Gifting / product seeding",
+      "post_due_date": null,
+      "red_flags": [
+        "Sign-up link goes through a third-party tracking redirect (yesware) rather than a direct brand page"
+      ],
+      "start_date": null,
+      "status": "New inquiry",
+      "subject": "Gifting Opportunity: A Sweet Treat from Viktor & Rolf Fragrances\ud83c\udf6c",
+      "summary": "Viktor & Rolf Fragrances, via the Obvious influencer platform (sender R-win Reynon), invites the creator to sign up for a chance to receive a free BonBon Eau De Parfum fragrance. No deliverables or posting requirements are stated.",
+      "thread_id": "1a255a79acf66d7b",
+      "updated_at": "2026-12-08T23:31:09+00:00",
+      "verification": {
+        "label": "Unverified",
+        "official_domain": "viktorandrolf.com",
+        "reasons": [
+          "Content red flags (-10): Sign-up link goes through a third-party tracking redirect (yesware) rather than a direct brand page",
+          "Sent by agency domain obviouslysocial.com, not viktorandrolf.com (+5). Confirm the agency actually represents the brand."
+        ],
+        "score": 45,
+        "sender": "r-winr@obviouslysocial.com",
+        "sender_domain": "obviouslysocial.com"
+      },
+      "via_agency_or_platform": true
+    },
+    "1a255bea06e6b695": {
+      "acceptance_evidence": null,
+      "accepted_date": null,
+      "agency_domain": "growmaxvalue.com",
+      "agency_name": "GrowMaxValue",
+      "brand_name": "CapCut",
+      "company_type": "Marketing agency",
+      "compensation_amount": null,
+      "compensation_currency": null,
+      "compensation_text": "Not stated; brand asks for creator's rates",
+      "compensation_type": "To be negotiated",
+      "creator_accepted": "Not yet",
+      "deadlines_text": "None stated",
+      "deals": [
+        {
+          "compensation_text": "Not stated; brand asks for creator's rates",
+          "compensation_type": "To be negotiated",
+          "creator_accepted": "Not yet",
+          "deliverable_items": [
+            {
+              "deliverables": [],
+              "item": "3 Instagram Reels using CapCut",
+              "keep_live": null,
+              "notes": "Ad usage 30 days via ad code; link in bio for 14 days",
+              "platform": "Instagram",
+              "red_flags": []
+            }
+          ],
+          "deliverables": [
+            "3 Instagram Reels using CapCut",
+            "30-day ad usage via ad code",
+            "Link in bio placement for 14 days",
+            "Optional auto-reply setup (not yet detailed)"
+          ],
+          "partnership_type": "Paid sponsorship",
+          "red_flags": [],
+          "status": "Awaiting my reply",
+          "summary": "GrowMaxValue, on behalf of CapCut, invites the creator to make 3 Instagram Reels featuring CapCut, with 30-day ad usage and 14-day link in bio. Creator has not yet responded or quoted rates.",
+          "title": "CapCut Instagram Reels campaign"
+        }
+      ],
+      "deliverable_items": null,
+      "deliverables": [
+        "3 Instagram Reels using CapCut",
+        "30-day ad usage via ad code",
+        "Link in bio placement for 14 days",
+        "Optional auto-reply setup (not yet detailed)"
+      ],
+      "draft_due_date": null,
+      "end_date": null,
+      "extract_version": 5,
+      "first_seen": "2026-12-08T23:31:04+00:00",
+      "history": [],
+      "i_replied": false,
+      "last_from_me": false,
+      "last_message_date": "2026-12-08T21:00:00+08:00",
+      "last_message_id": "1a255bea06e6b695",
+      "location": null,
+      "location_source": "unknown",
+      "message_count": 1,
+      "next_step": "Reply with your rates and availability, and ask for full campaign details and the auto-reply terms.",
+      "note_hash": null,
+      "official_domain": "capcut.com",
+      "official_domain_source": "known",
+      "partnership_type": "Paid sponsorship",
+      "post_due_date": null,
+      "red_flags": [],
+      "start_date": null,
+      "status": "Awaiting my reply",
+      "subject": "CapCut x @winterscopex | Instagram Reels Collaboration Opportunity!",
+      "summary": "GrowMaxValue, on behalf of CapCut, invites the creator to make 3 Instagram Reels featuring CapCut, with 30-day ad usage and 14-day link in bio. Creator has not yet responded or quoted rates.",
+      "thread_id": "1a255bea06e6b695",
+      "updated_at": "2026-12-08T23:31:04+00:00",
+      "verification": {
+        "label": "Likely legit",
+        "official_domain": "capcut.com",
+        "reasons": [
+          "Sent by agency domain growmaxvalue.com, not capcut.com (+5). Confirm the agency actually represents the brand.",
+          "Passed DMARC/DKIM authentication for the sender domain (+10)."
+        ],
+        "score": 65,
+        "sender": "vincy.lin@growmaxvalue.com",
+        "sender_domain": "growmaxvalue.com"
+      },
+      "via_agency_or_platform": true
+    },
+    "1a25608224b35aff": {
+      "acceptance_evidence": null,
+      "accepted_date": null,
+      "agency_domain": "creedmedia.com",
+      "agency_name": "Creed Media",
+      "brand_name": "Creed Media",
+      "company_type": "Marketing agency",
+      "compensation_amount": null,
+      "compensation_currency": null,
+      "compensation_text": "Creator asked to send rate per sound promo; no rate offered",
+      "compensation_type": "To be negotiated",
+      "creator_accepted": "Not yet",
+      "deadlines_text": null,
+      "deals": [
+        {
+          "compensation_text": "Creator asked to send rate per sound promo; no rate offered",
+          "compensation_type": "To be negotiated",
+          "creator_accepted": "Not yet",
+          "deadlines_text": null,
+          "deliverable_items": [],
+          "deliverables": [
+            "Paid TikTok and Instagram sound promotions (briefs to be sent)"
+          ],
+          "partnership_type": "Paid sponsorship",
+          "red_flags": [],
+          "status": "Awaiting my reply",
+          "title": "Creed Media sound promo network"
+        }
+      ],
+      "deliverable_items": [],
+      "deliverables": [
+        "Paid TikTok and Instagram sound promotions (briefs to be sent)"
+      ],
+      "draft_due_date": null,
+      "end_date": null,
+      "extract_version": 5,
+      "first_seen": "2026-12-08T23:30:55+00:00",
+      "history": [],
+      "i_replied": false,
+      "last_from_me": false,
+      "last_message_date": "2026-12-08T15:21:30+01:00",
+      "last_message_id": "1a25608224b35aff",
+      "location": null,
+      "location_source": "unknown",
+      "message_count": 1,
+      "next_step": "Reply with your rate per sound promo if interested.",
+      "note_hash": null,
+      "official_domain": "creedmedia.com",
+      "official_domain_source": "email_only",
+      "partnership_type": "Paid sponsorship",
+      "post_due_date": null,
+      "red_flags": [
+        "Vague offer with no compensation stated",
+        "Asks creator to name their rate first"
+      ],
+      "start_date": null,
+      "status": "Awaiting my reply",
+      "subject": "CREED SOUND PROMO x @ winterscopex",
+      "summary": "Creed Media, a music marketing agency, invites the creator to join its creator network for paid TikTok and Instagram sound promotions. They ask for the creator's rate per promo; no offer or brief yet.",
+      "thread_id": "1a25608224b35aff",
+      "updated_at": "2026-12-08T23:30:55+00:00",
+      "verification": {
+        "label": "Likely legit",
+        "official_domain": "creedmedia.com",
+        "reasons": [
+          "Content red flags (-20): Vague offer with no compensation stated; Asks creator to name their rate first",
+          "Sender domain creedmedia.com matches the brand's official domain (+35).",
+          "Official domain came only from the email itself, not independent knowledge (-5).",
+          "Passed DMARC/DKIM authentication for the sender domain (+10)."
+        ],
+        "score": 70,
+        "sender": "emma@creedmedia.com",
+        "sender_domain": "creedmedia.com"
+      },
+      "via_agency_or_platform": true
+    },
+    "1a256332dfa54122": {
+      "acceptance_evidence": null,
+      "accepted_date": null,
+      "agency_domain": "collab.creafluentor.com",
+      "agency_name": "Creafluentor (via NoxInfluencer)",
+      "brand_name": "Ketchup App",
+      "company_type": "Mobile app / SaaS",
+      "compensation_amount": null,
+      "compensation_currency": null,
+      "compensation_text": null,
+      "compensation_type": null,
+      "creator_accepted": "Not yet",
+      "deadlines_text": null,
+      "deals": [
+        {
+          "acceptance_evidence": null,
+          "accepted_date": null,
+          "compensation_amount": null,
+          "compensation_currency": null,
+          "compensation_text": null,
+          "compensation_type": null,
+          "creator_accepted": "Not yet",
+          "deadlines_text": null,
+          "deliverable_items": [],
+          "deliverables": [],
+          "draft_due_date": null,
+          "end_date": null,
+          "partnership_type": "Paid sponsorship",
+          "post_due_date": null,
+          "start_date": null,
+          "status": "Awaiting my reply",
+          "title": "Paid sponsorship"
+        }
+      ],
+      "deliverable_items": [],
+      "deliverables": [],
+      "draft_due_date": null,
+      "end_date": null,
+      "extract_version": 5,
+      "first_seen": "2026-12-08T23:30:51+00:00",
+      "history": [],
+      "i_replied": false,
+      "last_from_me": false,
+      "last_message_date": "2026-12-08T15:08:43+00:00",
+      "last_message_id": "1a256332dfa54122",
+      "location": null,
+      "location_source": "unknown",
+      "message_count": 1,
+      "next_step": "Verify Ketchup App and the sender through official channels before replying; ask for the written offer with compensation and deliverables.",
+      "note_hash": null,
+      "official_domain": null,
+      "official_domain_source": "unknown",
+      "partnership_type": "Paid sponsorship",
+      "post_due_date": null,
+      "red_flags": [
+        "Outreach via third-party influencer platform (noxinfluencer/creafluentor) with no terms stated",
+        "Sender is a generic follow-up with no compensation or deliverables",
+        "Ketchup App brand identity and domain not verified"
+      ],
+      "start_date": null,
+      "status": "Awaiting my reply",
+      "subject": "Instagram Collaboration \u2014 Ketchup App Follow-up",
+      "summary": "Follow-up from 'Chole' via Creafluentor/NoxInfluencer asking whether the creator reviewed details of a Ketchup App Instagram collaboration. No compensation, deliverables, or dates are stated in this message, and the creator has not replied.",
+      "thread_id": "1a256332dfa54122",
+      "updated_at": "2026-12-08T23:30:51+00:00",
+      "verification": {
+        "label": "NA (brand domain unknown)",
+        "official_domain": "",
+        "reasons": [
+          "Could not determine the brand's official domain, so the sender cannot be matched.",
+          "Content red flags (-30): Outreach via third-party influencer platform (noxinfluencer/creafluentor) with no terms stated; Sender is a generic follow-up with no compensation or deliverables; Ketchup App brand identity and domain not verified"
+        ],
+        "score": "NA",
+        "sender": "bambam@collab.creafluentor.com",
+        "sender_domain": "creafluentor.com"
       },
       "via_agency_or_platform": true
     }
