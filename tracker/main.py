@@ -30,7 +30,7 @@ DEADLINE_VERSION = 1
 UNFINISHED_ACCEPTED = {"Agreed", "Contract sent", "In progress"}
 # Long threads (careful_review_min_messages or more emails) are read in full, from scratch, with
 # extra instructions and then audited in a second pass. Bump to re-read every long thread once.
-CAREFUL_VERSION = 1
+CAREFUL_VERSION = 2
 from .verify import verify_sender
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -373,7 +373,8 @@ def main(argv=None) -> int:
     else:
         store = Store(state=sheet.read_state())  # state in a hidden tab of the Sheet
 
-    extractor = Extractor(model=os.environ.get("CLAUDE_MODEL") or cfg["model"])
+    extractor = Extractor(model=os.environ.get("CLAUDE_MODEL") or cfg["model"],
+                          careful_model=os.environ.get("CLAUDE_CAREFUL_MODEL") or cfg.get("careful_review_model"))
     since = None
     if args.since:
         from zoneinfo import ZoneInfo

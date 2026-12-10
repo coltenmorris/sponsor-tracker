@@ -39,6 +39,9 @@ DEAL_FIELDS = [
 CAREFUL = """THIS IS A LONG THREAD. Read every email, oldest to newest, and be meticulous:
 - Build a timeline first: for each email note who sent it and what it changes (offer, counteroffer, agreement, brief, product shipped, draft due or sent, feedback, approval, posting date, posted, invoice, payment).
 - Keep deals SEPARATE. A different price, a different product or campaign, a different campaign month, its own brief, contract or invoice, or new content asked for after earlier content was delivered or posted all mean a separate deal. Never merge two campaigns into one deal, never add up payments from different deals, and never put one deal's deliverables or dates under another deal.
+- Every offer or proposal for new content is its own deal from the moment it is made, even if it is not agreed yet (status Negotiating, Waiting on brand or Awaiting my reply) or was declined (Declined). Never fold a new proposal, its contract, its concepts, its drafts or its payment into an earlier deal, and never leave a deal only in the summary.
+- Packages: when a brand books several pieces of content priced per piece (for example "3 videos at $1,000 each" or "$3,000 for 3 pieces") and the pieces get their own concepts, briefs, drafts or posting dates, list EACH piece as its own deal (e.g. "Winter package, video 1 of 3", "video 2 of 3") with its own price, deliverables, dates and status, so a piece that is already posted shows as Completed while the others are still In progress or pending. If the pieces are not separated in the emails yet, still list them as separate deals with the shared terms.
+- Payment, invoice or bank-detail emails belong to the deal they pay for; check which content and amount they refer to before assigning them.
 - Renegotiation of the SAME campaign updates that one deal: use the FINAL agreed price, deliverables and usage rights, and say in compensation_text what changed.
 - For every deal, each deliverable gets its own deliverable_items entry with its own draft_due and post_due. Use the latest date agreed for it; if a date was moved, use the new one and mention the old one in notes.
 - Status per deal: Completed only when that deal's content was delivered and approved or posted; In progress when agreed and content is still being made, reviewed or scheduled.
@@ -145,13 +148,14 @@ del _props["title"], _props["source_emails"]  # these only live on individual de
 
 
 class Extractor:
-    def __init__(self, model: str, client=None):
+    def __init__(self, model: str, client=None, careful_model: str | None = None):
         if client is None:
             import anthropic
 
             client = anthropic.Anthropic(api_key=os.environ["ANTHROPIC_API_KEY"])
         self.client = client
         self.model = model
+        self.careful_model = careful_model or model  # stronger model for long threads
 
     def extract(self, thread_text: str, previous: dict | None, today: str, note: str | None = None,
                 careful: bool = False) -> dict:
@@ -169,7 +173,7 @@ class Extractor:
             f"EMAIL THREAD (oldest first; quoted replies removed):\n{thread_text}"
         )
         resp = self.client.messages.create(
-            model=self.model,
+            model=self.careful_model if careful else self.model,
             max_tokens=16000 if careful else 4000,
             system=SYSTEM,
             tools=[TOOL],
@@ -234,12 +238,15 @@ class Extractor:
             "and accepted_date against the emails.\n"
             "3. Make sure each deliverable and date sits under the deal it belongs to.\n"
             "4. Fill source_emails for every deal.\n"
+            "5. Make sure every offer or proposal for new content, agreed or not, is listed as its own deal, "
+            "and that per-piece packages are split into one deal per piece. Do not drop a deal just because "
+            "it is not agreed yet.\n"
             "Keep anything in the draft that the emails support; fix or drop anything they do not.\n\n"
             f"DRAFT RECORD:\n{json.dumps(draft, indent=1, default=str)}\n\n"
             f"EMAIL THREAD (oldest first; quoted replies removed):\n{thread_text}"
         )
         resp = self.client.messages.create(
-            model=self.model,
+            model=self.careful_model,
             max_tokens=16000,
             system=SYSTEM,
             tools=[TOOL],
