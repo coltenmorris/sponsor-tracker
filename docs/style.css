@@ -29,6 +29,10 @@ html {
   background-color: var(--sky-mid);
 }
 body { margin: 0; min-height: 100vh; color: var(--ink); background: transparent; font: 15px/1.55 var(--text); -webkit-font-smoothing: antialiased; }
+/* A thin dark-blue outline around all white text so it stands out on the sky */
+body { --edge: rgba(12, 38, 70, 0.85); text-shadow: 1px 0 0 var(--edge), -1px 0 0 var(--edge), 0 1px 0 var(--edge), 0 -1px 0 var(--edge), 0 1px 3px rgba(12, 38, 70, 0.45); }
+.display, .board h2, .doc h1, .stat-v, .cal-num, .pop-head h3 { text-shadow: 1.5px 0 0 var(--edge), -1.5px 0 0 var(--edge), 0 1.5px 0 var(--edge), 0 -1.5px 0 var(--edge), 0 2px 6px rgba(12, 38, 70, 0.4); }
+.chip.on, #q::placeholder { text-shadow: none; }
 a { color: var(--ink); text-decoration-color: var(--rule-strong); text-underline-offset: 3px; }
 a:hover { text-decoration-color: currentColor; }
 .wrap { max-width: 1320px; margin: 0 auto; padding: 0 40px; }
