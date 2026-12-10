@@ -11,6 +11,7 @@ import os
 import re
 import sys
 from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 from pathlib import Path
 
 import yaml
@@ -131,8 +132,22 @@ def run(cfg: dict, gmail, extractor, store: Store, dry_run: bool = False, check_
     kw = keyword_regex(cfg["keywords"])
     platforms = set(cfg.get("platform_domains", []))
     stats = {"seen": len(thread_ids), "llm_calls": 0, "new": 0, "updated": 0, "ignored": 0, "errors": 0}
+    # Daily spending cap (New York days). Spend so far today is kept in the state file.
+    budget = cfg.get("daily_budget_usd")
+    day = now.astimezone(ZoneInfo("America/New_York")).date().isoformat()
+    spend = store.state.get("spend") or {}
+    spent_before = float(spend.get("usd", 0)) if spend.get("day") == day else 0.0
+    spent_start = getattr(extractor, "spent", 0.0)
+
+    def spent_today() -> float:
+        return spent_before + getattr(extractor, "spent", 0.0) - spent_start
 
     for i, tid in enumerate(thread_ids):
+        if budget is not None and spent_today() >= float(budget):
+            log.warning("Daily budget of $%.2f reached; %d thread(s) queued for the next run",
+                        float(budget), len(thread_ids) - i)
+            pending += thread_ids[i:]
+            break
         if stats["llm_calls"] >= cap:
             log.warning("Hit max_llm_calls_per_run; %d thread(s) queued for next run", len(thread_ids) - i)
             pending += thread_ids[i:]
@@ -263,6 +278,8 @@ def run(cfg: dict, gmail, extractor, store: Store, dry_run: bool = False, check_
 
     store.state["pending"] = pending[:500]
     store.state["last_run"] = now.replace(microsecond=0).isoformat()
+    store.state["spend"] = {"day": day, "usd": round(spent_today(), 6)}
+    stats["spent_today_usd"] = round(spent_today(), 4)
     store.prune_ignored()
     return stats
 
@@ -374,7 +391,8 @@ def main(argv=None) -> int:
         store = Store(state=sheet.read_state())  # state in a hidden tab of the Sheet
 
     extractor = Extractor(model=os.environ.get("CLAUDE_MODEL") or cfg["model"],
-                          careful_model=os.environ.get("CLAUDE_CAREFUL_MODEL") or cfg.get("careful_review_model"))
+                          careful_model=os.environ.get("CLAUDE_CAREFUL_MODEL") or cfg.get("careful_review_model"),
+                          prices={k: tuple(v) for k, v in (cfg.get("model_prices") or {}).items()})
     since = None
     if args.since:
         from zoneinfo import ZoneInfo
