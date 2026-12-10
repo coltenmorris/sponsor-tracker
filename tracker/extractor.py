@@ -163,7 +163,20 @@ class Extractor:
         no access, unsupported option), log the API's reason once and use the everyday model."""
         if careful and self.careful_ok and self.careful_model != self.model:
             try:
-                return self.client.messages.create(model=self.careful_model, **kw)
+                # Some models (e.g. Opus) do not accept a forced tool_choice, so let the model
+                # choose and check that it did call the tool.
+                ckw = dict(kw, tool_choice={"type": "auto"})
+                ckw["messages"] = kw["messages"][:-1] + [{
+                    "role": "user",
+                    "content": kw["messages"][-1]["content"] + "\n\nAnswer only by calling the "
+                               f"{kw['tool_choice']['name']} tool."}]
+                resp = self.client.messages.create(model=self.careful_model, **ckw)
+                if any(getattr(b, "type", None) == "tool_use" for b in resp.content):
+                    return resp
+                import logging
+                logging.getLogger("tracker").warning(
+                    "Careful-review model gave no structured answer; using %s for this thread.", self.model)
+                return self.client.messages.create(model=self.model, **kw)
             except Exception as e:
                 status = getattr(e, "status_code", None)
                 if status not in (400, 403, 404):

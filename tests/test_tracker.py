@@ -1239,6 +1239,7 @@ def test_careful_model_refused_falls_back_to_everyday_model():
     def create(**kw):
         models.append(kw["model"])
         if kw["model"] == "strong":
+            assert kw["tool_choice"] == {"type": "auto"}  # careful model is never forced
             raise Refused()
         class B: type = "tool_use"; input = {"is_partnership": True, "deals": [{"title": "x"}]}
         class R: content = [B()]
@@ -1248,3 +1249,20 @@ def test_careful_model_refused_falls_back_to_everyday_model():
     assert ex.extract("t", None, "2026-12-10", careful=True)["deals"]
     ex.audit("t", {}, "2026-12-10")
     assert models == ["strong", "everyday", "everyday"]  # refused once, then not tried again this run
+
+
+def test_careful_model_uses_auto_tool_choice_and_falls_back_without_tool_call():
+    from tracker.extractor import Extractor
+    seen = []
+    def create(**kw):
+        seen.append((kw["model"], kw["tool_choice"]["type"]))
+        class B: type = "tool_use"; input = {"is_partnership": True, "deals": [{"title": "x"}]}
+        class T: type = "text"; text = "hmm"
+        class R: content = [T()] if (kw["model"] == "strong" and len(seen) == 3) else [B()]
+        return R()
+    client = type("C", (), {"messages": type("M", (), {"create": staticmethod(create)})})()
+    ex = Extractor("everyday", client=client, careful_model="strong")
+    ex.extract("t", None, "2026-12-10", careful=True)          # strong, auto: tool called
+    ex.extract("t", None, "2026-12-10")                        # everyday, forced
+    ex.audit("t", {}, "2026-12-10")                            # strong gives text only -> everyday
+    assert seen == [("strong", "auto"), ("everyday", "tool"), ("strong", "auto"), ("everyday", "tool")]
