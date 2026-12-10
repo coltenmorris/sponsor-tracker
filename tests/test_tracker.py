@@ -825,7 +825,7 @@ def test_popup_details_are_complete_and_safe(tmp_path):
     assert d["accepted"] == "Nov 1, 2026: Sounds good, $800 works" and d["next"] == "Send draft"
     assert '<dialog id="pop"' in p1 and "textContent" in p1 and "innerHTML = d." not in p1
     # deals with no dates get a Details button
-    build_site([{**r, "deliverable_items": [], "thread_id": "X2"}], None, tmp_path, today="2026-12-02")
+    build_site([{**r, "deliverable_items": [], "deadlines_text": None, "thread_id": "X2"}], None, tmp_path, today="2026-12-02")
     assert 'class="due details" data-deal="X2-0"' in (tmp_path / "index.html").read_text()
 
 
@@ -1130,3 +1130,26 @@ def test_extractor_rules_cover_promised_draft_windows():
     from tracker.extractor import SYSTEM
 
     assert "Dec 12-13" in SYSTEM and "LAST day" in SYSTEM and "committed to it" in SYSTEM
+
+
+def test_promised_draft_date_from_notes():
+    from datetime import date
+    from tracker.dates import promised_draft, fill_promised_drafts
+    ref = date(2026, 12, 10)
+    assert promised_draft("Draft due date not stated; creator promised first draft by weekend of Dec 12-13.", ref) == "2026-12-13"
+    assert promised_draft("Post Dec 20, draft Dec 15", ref) == "2026-12-15"
+    assert promised_draft("First draft due 18 December", ref) == "2026-12-18"
+    assert promised_draft("Draft due Jan 3", ref) == "2027-01-03"
+    assert promised_draft("Draft sent Dec 5", ref) is None  # already happened
+    assert promised_draft("Go live Dec 17. Draft not stated", ref) is None
+    # KNOCK: post date set, draft only in the notes
+    rec = {"brand_name": "KNOCK", "status": "In progress", "last_message_date": "2026-12-10T11:37:29+09:00",
+           "deals": [{"status": "In progress", "post_due_date": "2026-12-17", "draft_due_date": None,
+                      "deadlines_text": "Target go-live around December 17. Creator promised first draft by this weekend (Dec 12-13).",
+                      "deliverable_items": [{"item": "1 Reel", "post_due": "2026-12-17", "draft_due": None,
+                                             "notes": "Creator promised first draft by weekend of Dec 12-13."}]},
+                     {"status": "Completed", "deadlines_text": "Draft by Dec 1", "draft_due_date": None}]}
+    fill_promised_drafts(rec)
+    assert rec["deals"][0]["draft_due_date"] == "2026-12-13"
+    assert rec["deals"][0]["deliverable_items"][0]["draft_due"] == "2026-12-13"
+    assert rec["deals"][1]["draft_due_date"] is None  # finished deals are left alone

@@ -15,6 +15,7 @@ from pathlib import Path
 
 import yaml
 
+from .dates import fill_promised_drafts
 from .emailparse import parse_thread, render_thread_for_llm, thread_chunks
 from .extractor import Extractor
 from .store import Store
@@ -177,6 +178,8 @@ def run(cfg: dict, gmail, extractor, store: Store, dry_run: bool = False, check_
             for deal in data.get("deals") or []:
                 enforce_acceptance(deal)
             fix_waiting_status(data, last_from_me=last.from_email == me)
+            # a draft date promised in the notes fills an empty draft due field
+            fill_promised_drafts(data, ref=(last.date_iso or "")[:10] or None)
 
             if not data.get("is_partnership"):
                 if prev:  # once tracked, keep tracking; just refresh

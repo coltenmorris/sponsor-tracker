@@ -37,6 +37,8 @@ Click any column heading to sort. Every row is one line; hover a cell to see the
 
 **Unanswered brand emails.** If a brand's email has been waiting on your reply for 3 weeks, the deal moves to **Awaiting reply** on the Unanswered tab, even in a conversation you already replied in. Replying moves it back. Change the wait with `needs_reply_unanswered_after_days`. The label always follows whoever sent the newest email: yours means **Waiting on brand**, theirs means **Needs reply**.
 
+**Promised draft dates.** If the notes for a deal say when a draft is coming (for example "creator promised first draft by Dec 12-13") but the draft due field is empty, the tracker fills it in from the notes, using the last day of a range. Drafts already sent or approved, and finished deals, are left alone.
+
 **Brand notes.** If the tracker gets a brand wrong, add a note under `brand_notes` in `config.yaml` in your own words (for example how many deals there really are). Claude treats the note as true when reading that brand's emails, while still taking dates, pay and deliverables from the emails. Adding, changing or removing a note re-reads that brand's threads once on the next sync.
 
 **Fixed deals.** When you know a brand's deals exactly, list them under `fixed_deals` in `config.yaml` (title, deliverables, pay, status: Completed, In progress, Agreed or Pending). They replace whatever the tracker reads from that brand's emails, and only the brand's main email thread is shown. No brands are set this way right now.
@@ -150,7 +152,7 @@ Optional repo **variable** (Variables tab) `CLAUDE_MODEL` overrides the model in
 
 ### 6. Run it
 
-**Actions > Sync partnerships > Run workflow.** If GitHub asks you to enable workflows first, click the button to allow them. The first run looks back 60 days (`initial_lookback_days`), then it runs twice a day on its own, at about 9 AM and 9 PM Eastern (GitHub can start scheduled runs a few minutes late). The workflow lists both the winter and summer UTC times and skips whichever is not 9 o'clock in New York, so daylight saving is handled. To change the times, edit the `cron` lines and the matching check in `.github/workflows/sync.yml`. You can also trigger a sync anytime with **Run workflow**. Open `PARTNERSHIPS.md` in the repo to see results.
+**Actions > Sync partnerships > Run workflow.** If GitHub asks you to enable workflows first, click the button to allow them. The first run looks back 60 days (`initial_lookback_days`), then it runs twice a day on its own, at about 9 AM and 9 PM Eastern (GitHub can start scheduled runs late, and on busy days it sometimes skips one). The workflow lists both the winter and summer UTC times and skips whichever is not 9 o'clock in New York, so daylight saving is handled. Each time also has two backup schedules, about 40 and 85 minutes later, that sync only if the regular run did not happen in the last 5 hours. To change the times, edit the `cron` lines and the matching check in `.github/workflows/sync.yml`. You can also trigger a sync anytime with **Run workflow**. Open `PARTNERSHIPS.md` in the repo to see results.
 
 ---
 

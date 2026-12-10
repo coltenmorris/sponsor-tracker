@@ -16,6 +16,9 @@ import re
 from datetime import datetime, timezone
 from html import escape
 from pathlib import Path
+import copy
+
+from .dates import fill_promised_drafts
 
 UNANSWERED_STATUSES = {"New inquiry", "Awaiting my reply"}
 ACCEPTED_STATUSES = {"Agreed", "Contract sent", "In progress", "Completed"}
@@ -981,6 +984,8 @@ def build_site(records: list[dict], last_run: str | None, out_dir: Path, today: 
                reply_after_days: int = QUIET_AFTER_DAYS, fixed_deals: dict | None = None) -> dict:
     """Write index.html and unanswered.html; return the counts."""
     groups = {k: [] for k in ("accepted", "past", "discussion", "unanswered", "declined", "quiet")}
+    # draft dates promised in the notes count too, even if the draft due field was left empty
+    records = [fill_promised_drafts(copy.deepcopy(r)) for r in records]
     records = apply_fixed_deals(records, fixed_deals)
     rows = [d for r in records for d in deal_rows(r)]
     # newest email first; within one thread, deals in order (Deal 1, Deal 2, ...)
