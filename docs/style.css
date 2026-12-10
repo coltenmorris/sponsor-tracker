@@ -298,7 +298,7 @@ body > footer p { max-width: 640px; }
   --glass-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), inset 0 -1px 0 rgba(255, 255, 255, 0.10),
     inset 1px 0 0 rgba(255, 255, 255, 0.14), 0 18px 40px -12px rgba(8, 30, 62, 0.45);
 }
-.table-wrap, .cal, header.site, dialog#pop {
+.table-wrap, .cal, dialog#pop {
   background: var(--glass-sheen), var(--glass-tint);
   -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
   border: 1px solid var(--glass-rim); box-shadow: var(--glass-shadow);
@@ -312,7 +312,7 @@ body > footer p { max-width: 640px; }
 .cal-ev { border-radius: 10px; background: rgba(255, 255, 255, 0.14); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3); }
 
 /* table header: a clearer strip of glass that stays readable while scrolling */
-table.deals thead th { background: rgba(22, 62, 108, 0.55); -webkit-backdrop-filter: blur(16px) saturate(170%); backdrop-filter: blur(16px) saturate(170%);
+table.deals thead th { background: rgba(26, 68, 116, 0.94); -webkit-backdrop-filter: blur(16px) saturate(170%); backdrop-filter: blur(16px) saturate(170%);
   border-bottom: 1px solid rgba(255, 255, 255, 0.28); }
 table.deals th:first-child, table.deals td:first-child { padding-left: 22px; }
 table.deals th:last-child, table.deals td:last-child { padding-right: 22px; }
@@ -321,9 +321,7 @@ table.deals tbody.multi tr.child .c-brand { padding-left: 40px; }
 table.deals tbody.multi tr.child .c-brand::before { left: 28px; }
 #needs tr.na-head th { padding-top: 6px; }
 
-/* floating glass navigation bar */
-header.site { top: 12px; margin: 12px 24px 0; border-radius: 22px; }
-header.site .wrap { padding: 0 24px; }
+/* navigation tabs */
 nav.tabs a { padding: 6px 14px; margin-left: 6px; border-radius: 999px; border-bottom: 0; }
 nav.tabs a.on { background: rgba(255, 255, 255, 0.2); border-bottom: 0; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45); }
 
@@ -346,8 +344,6 @@ dialog#pop { border-radius: 28px; --glass-tint: rgba(22, 60, 104, 0.62); }
 dialog#pop::backdrop { background: rgba(18, 48, 85, 0.25); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
 
 @media (max-width: 700px) {
-  header.site { margin: 8px 10px 0; top: 8px; border-radius: 20px; }
-  header.site .wrap { padding: 10px 16px; }
   nav.tabs a { margin: 0 4px 0 0; padding: 4px 10px; }
   nav.tabs a:first-child { margin-left: -10px; }
   .table-wrap, .cal { border-radius: 20px; }
@@ -358,4 +354,46 @@ dialog#pop::backdrop { background: rgba(18, 48, 85, 0.25); -webkit-backdrop-filt
   #needs td:first-child { padding-left: 10px; }
   #needs col.w-when { width: 92px; }
   dialog#pop { width: calc(100vw - 16px); max-width: none; margin: auto auto 8px; border-radius: 26px; }
+}
+
+/* ===== Solid top banner, solid status bubbles, nicer scrollbars ===== */
+header.site { position: sticky; top: 0; margin: 0; border: 0; border-radius: 0; box-shadow: 0 1px 0 rgba(10, 34, 64, 0.35);
+  background: #245a8e; -webkit-backdrop-filter: none; backdrop-filter: none; }
+
+/* page titles: one word, heavy */
+.display { font-weight: 600; letter-spacing: 0.02em; font-size: clamp(40px, 9vw, 140px); }
+@media (max-width: 700px) { .display { font-size: 11vw; } }
+
+/* status and date bubbles: solid fills so each kind is easy to tell apart */
+.pill, .due { border: 0; box-shadow: 0 1px 2px rgba(8, 30, 62, 0.3); font-weight: 600; }
+.pill.good { background: #3fb77a; color: #fff; }
+.pill.info { background: #e9f2ff; color: #1d4f85; }
+.pill.warn { background: #f4c04e; color: #3d2a00; }
+.pill.bad  { background: #ef7a6b; color: #fff; }
+.pill.mute { background: #8aa3bf; color: #fff; }
+.due { background: #e9f2ff; color: #1d4f85; }
+.due .due-k { opacity: 0.7; font-weight: 500; }
+.due.later { background: #e9f2ff; }
+.due.soon { background: #f4c04e; color: #3d2a00; }
+.due.over { background: #ef7a6b; color: #fff; }
+.due.details { background: #c9dcf2; color: #1d4f85; }
+button.due:hover { background: #ffffff; color: #1d4f85; }
+button.due.soon:hover { background: #f7cf72; color: #3d2a00; }
+button.due.over:hover { background: #f28f82; color: #fff; }
+
+/* keep the filter buttons clear of the table's top edge */
+.chips { padding: 4px 2px; margin-bottom: 12px; }
+.table-wrap { margin-top: 2px; }
+
+/* scrollbars: thin rounded glass thumb that sits inside the table's rounded border */
+.table-wrap { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.45) transparent; }
+.table-wrap::-webkit-scrollbar { width: 10px; height: 10px; }
+.table-wrap::-webkit-scrollbar-track { background: transparent; margin: 40px 0 18px; }
+.table-wrap::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.4); border-radius: 999px; border: 3px solid transparent; background-clip: padding-box; }
+.table-wrap::-webkit-scrollbar-thumb:hover { background-color: rgba(255, 255, 255, 0.65); }
+.table-wrap::-webkit-scrollbar-corner { background: transparent; }
+.table-wrap::-webkit-scrollbar-button { display: none; height: 0; width: 0; }
+@media (min-width: 701px) and (max-width: 1240px) {
+  .c-brand { width: 160px; } .c-type { width: 72px; } .c-status { width: 132px; } .c-pay { width: 100px; }
+  .c-due { width: 244px; } .c-last { width: 128px; }
 }

@@ -866,7 +866,7 @@ def _page(title: str, active: str, counts: dict, last_sync: str, content: str,
 </header>
 <main class="wrap board">
   <section class="hero">
-    <h1 class="display">{words[0]} {words[1]}</h1>
+    <h1 class="display">{words[1]}</h1>
     <p class="lede">Every brand deal in one inbox, read twice a day.<br>Synced {_e(last_sync)}.</p>
     <div class="hero-aside">{aside}</div>
     <label class="search"><span>Search</span><input id="q" type="search" placeholder="Brand, deliverable, status" aria-label="Search deals"></label>
