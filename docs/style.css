@@ -393,7 +393,7 @@ button.due.over:hover { background: #f28f82; color: #fff; }
 .table-wrap::-webkit-scrollbar-corner { background: transparent; }
 .table-wrap::-webkit-scrollbar-button { display: none; height: 0; width: 0; }
 @media (min-width: 701px) and (max-width: 1240px) {
-  .c-brand { width: 160px; } .c-type { width: 72px; } .c-status { width: 132px; } .c-pay { width: 100px; }
+  .c-brand { width: 150px; } .c-type { width: 72px; } .c-status { width: 156px; } .c-pay { width: 100px; }
   .c-due { width: 244px; } .c-last { width: 128px; }
 }
 
@@ -402,3 +402,6 @@ button.due.over:hover { background: #f28f82; color: #fff; }
 table.deals tbody tr > * { border-bottom: 0; }
 table.deals tr.group-head .chev { position: absolute; left: 8px; top: 50%; width: 10px; margin: -0.7em 0 0; line-height: 1.4; text-align: center; }
 @media (max-width: 700px) { table.deals tr.group-head .chev { left: 2px; } }
+
+/* Section headings (Needs action, This week, Accepted, In discussion, ...) heavy like the page title */
+.board h2 { font-weight: 600; letter-spacing: 0.02em; }
