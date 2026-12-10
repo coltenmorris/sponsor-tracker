@@ -644,7 +644,7 @@ def test_due_column_tooltip_and_coming_up(tmp_path):
     deals = p1[p1.index('id="deals"'):p1.index('id="discussion"')]
     assert 'data-date="2026-12-05" data-kind="Draft"' in deals and "Next due" in deals
     assert "draft Dec 5, 2026, post by Dec 12, 2026, keep live 30 days" in deals  # deliverable tooltip
-    needs = p1[p1.index('id="needs"'):p1.index('class="stats"')]
+    needs = p1[p1.index('id="needs"'):p1.index('class="sec')]
     assert needs.count('class="na-item"') == 4  # KNOCK draft + 2 posts, Laka post (browser trims to the window)
     assert "Yope" not in needs  # only accepted deals are commitments
     assert 'data-date="2026-12-20" data-kind="Post"' in p1[p1.index('id="discussion"'):]
@@ -760,8 +760,8 @@ def test_needs_action_at_top_grouped_by_brand(tmp_path):
     build_site([_knock()], None, tmp_path, today="2026-12-02")
     p1 = (tmp_path / "index.html").read_text()
     body = p1[p1.index("<main"):]
-    assert body.index("Needs action") < body.index('class="stats"') < body.index('id="deals"')  # very top
-    needs = p1[p1.index('id="needs"'):p1.index('class="stats"')]
+    assert body.index('class="stats"') < body.index('id="needs"') < body.index('class="cal"') < body.index('id="deals"')
+    needs = p1[p1.index('id="needs"'):p1.index('class="sec')]
     assert needs.count('class="na-brand"') == 1 and ">KNOCK<" in needs  # one brand header
     # each line says Draft or Post and names the actual deliverable
     assert '<span class="kind draft">Draft</span></td><td class="c-what" title="1 dedicated Instagram Reel">' in needs
@@ -795,7 +795,7 @@ def test_needs_action_includes_dates_beyond_two_weeks(tmp_path):
              "deliverable_items": [{"item": "1 Dedicated Instagram Reel", "post_due": "2026-12-17"}]}
     build_site([knock], None, tmp_path, today="2026-12-02")
     p1 = (tmp_path / "index.html").read_text()
-    needs = p1[p1.index('id="needs"'):p1.index('class="stats"')]
+    needs = p1[p1.index('id="needs"'):p1.index('class="sec')]
     assert 'data-date="2026-12-17"' in needs and "1 Dedicated Instagram Reel" in needs
     assert 'data-next="2026-12-17"' in p1
     assert "n >= -LATE" in p1 and "<= WINDOW" not in p1  # browser: no upper limit, so the filter keeps it
@@ -912,7 +912,7 @@ def test_week_calendar_under_needs_action(tmp_path):
     build_site([knock, done], None, tmp_path, today="2026-12-02")
     p1 = (tmp_path / "index.html").read_text()
     body = p1[p1.index("<main"):]
-    assert body.index('id="needs"') < body.index('class="cal"') < body.index('class="stats"')
+    assert body.index('class="hero"') < body.index('id="needs"') < body.index('class="cal"') < body.index('id="deals"')
     assert 'cal-nav cal-prev' in p1 and 'cal-nav cal-next' in p1 and 'class="cal-today"' in p1
     raw = _re.search(r'<script type="application/json" id="cal-json">(.*?)</script>', p1, _re.S).group(1)
     assert "<" not in raw

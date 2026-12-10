@@ -18,6 +18,8 @@ Your Gmail access and API keys are stored as GitHub secrets, which are never vis
 
 ### Website (GitHub Pages)
 
+The site uses an editorial look: oversized thin condensed titles ("THE DEALS"), small quiet text and hairline tables on a near-black background with a soft, slowly drifting glow (`docs/bg.js`) and soft-focus cherry blossom branches swaying at the edges. Fonts (Saira Condensed and Inter, SIL Open Font License) are bundled in `docs/fonts/`, so pages load no third-party fonts. Motion stops for visitors who have reduced motion turned on.
+
 Every sync also rebuilds a two-page deal board in `docs/`, served at **https://coltenmorris.github.io/sponsor-tracker/** once Pages is on (Settings > Pages > Deploy from a branch > `main` / `/docs`):
 
 | Page | What it shows |
@@ -41,7 +43,7 @@ Click any column heading to sort. Every row is one line; hover a cell to see the
 
 **Repeat deals.** A brand can do several deals with you, at different prices and with different deliverables. Each deal is tracked separately, even when they happen in the same email thread (a new campaign after an earlier one becomes a new deal; renegotiating a campaign updates it). On the page, a brand with more than one deal in a table is one collapsed row that looks like any other row (status, total pay, "2 deals"), with a small ▸; click it to show each deal on its own line. Searching or using the Needs action filter opens groups that match. Long threads read in parts get one extra read that merges the same deal named differently in different parts. Sorting keeps a brand's deals together. Each deal appears in the table that fits it, so a finished deal can be under Accepted while the same brand's new pitch is under In discussion.
 
-"Replied" is detected from the thread itself (any message sent from your account), not guessed. The background is a slow animated gradient wave (`docs/bg.js`); it shows as a still image for visitors who have reduced motion turned on.
+"Replied" is detected from the thread itself (any message sent from your account), not guessed. 
 
 ### Historic sync
 
