@@ -105,7 +105,7 @@ thead .c-brand { z-index: 3; }
 .c-brand a { color: var(--ink); text-decoration: none; }
 .c-brand a:hover { text-decoration: underline; }
 .c-type { width: 92px; color: var(--ink-2); } .c-status { width: 156px; } .c-pay { width: 124px; }
-.c-dates { width: 116px; } .c-score { width: 78px; } .c-last { width: 124px; color: var(--ink-2); }
+.c-dates { width: 116px; } .c-score { width: 78px; } .c-last { width: 140px; color: var(--ink-2); }
 .c-deliv { color: var(--ink-2); }
 .empty-row td { text-align: center; color: var(--muted); }
 .short { display: none; }
@@ -251,7 +251,7 @@ body > footer p { max-width: 640px; }
   table.deals, table.compact { min-width: 0; font-size: 13px; }
   table.deals .c-ind, table.deals .c-deliv, table.deals .c-dates, table.deals .c-type, table.deals .c-paid { display: none; }
   table.deals thead th { font-size: 10px; letter-spacing: 0.06em; }
-  .c-brand { width: 31%; background: rgb(30, 74, 120); }
+  .c-brand { width: 31%; }
   #deals .c-status { width: 24%; } #deals .c-pay { width: 18%; } #deals .c-due { width: 27%; } #deals .c-last { display: none; }
   #discussion .c-status { width: 24%; } #discussion .c-pay { width: 18%; } #discussion .c-due { width: 27%; } #discussion .c-last { display: none; }
   #inbox .c-brand { width: 42%; } #inbox .c-pay { width: 32%; } #inbox .c-last { width: 26%; }
@@ -286,3 +286,76 @@ body > footer p { max-width: 640px; }
   table.deals thead th:not([aria-sort]) button::after { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .chev { transition: none; } }
+
+/* ===== Liquid glass =====
+   Frosted, slightly tinted panels with a bright rim and a soft top highlight, like Apple's Liquid Glass.
+   The blur and colour boost pick up the sky and the pink snow behind each panel. */
+:root {
+  --glass-tint: rgba(18, 50, 90, 0.36);
+  --glass-sheen: linear-gradient(165deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.07) 38%, rgba(255, 255, 255, 0.02) 60%, rgba(255, 255, 255, 0.09) 100%);
+  --glass-rim: rgba(255, 255, 255, 0.38);
+  --glass-blur: blur(22px) saturate(135%);
+  --glass-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), inset 0 -1px 0 rgba(255, 255, 255, 0.10),
+    inset 1px 0 0 rgba(255, 255, 255, 0.14), 0 18px 40px -12px rgba(8, 30, 62, 0.45);
+}
+.table-wrap, .cal, header.site, dialog#pop {
+  background: var(--glass-sheen), var(--glass-tint);
+  -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-rim); box-shadow: var(--glass-shadow);
+}
+.table-wrap, .cal { border-radius: 24px; }
+.table-wrap { border-top-color: rgba(255, 255, 255, 0.5); }
+.cal { padding: 0 6px 6px; border-top-color: rgba(255, 255, 255, 0.5); }
+.cal-bar { padding: 14px 12px; }
+.cal-grid { border-top: 1px solid var(--rule); }
+.cal-day.is-today { background: rgba(255, 255, 255, 0.12); border-radius: 16px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35); }
+.cal-ev { border-radius: 10px; background: rgba(255, 255, 255, 0.14); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3); }
+
+/* table header: a clearer strip of glass that stays readable while scrolling */
+table.deals thead th { background: rgba(22, 62, 108, 0.55); -webkit-backdrop-filter: blur(16px) saturate(170%); backdrop-filter: blur(16px) saturate(170%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.28); }
+table.deals th:first-child, table.deals td:first-child { padding-left: 22px; }
+table.deals th:last-child, table.deals td:last-child { padding-right: 22px; }
+table.deals tbody tr:hover > * { background: rgba(255, 255, 255, 0.1); }
+table.deals tbody.multi tr.child .c-brand { padding-left: 40px; }
+table.deals tbody.multi tr.child .c-brand::before { left: 28px; }
+#needs tr.na-head th { padding-top: 6px; }
+
+/* floating glass navigation bar */
+header.site { top: 12px; margin: 12px 24px 0; border-radius: 22px; }
+header.site .wrap { padding: 0 24px; }
+nav.tabs a { padding: 6px 14px; margin-left: 6px; border-radius: 999px; border-bottom: 0; }
+nav.tabs a.on { background: rgba(255, 255, 255, 0.2); border-bottom: 0; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45); }
+
+/* glass capsules: chips, search, buttons, pills */
+.chip, .cal-today, .pop-x, #q {
+  background: linear-gradient(170deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.06));
+  -webkit-backdrop-filter: blur(14px) saturate(170%); backdrop-filter: blur(14px) saturate(170%);
+  border: 1px solid rgba(255, 255, 255, 0.4); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 6px 16px -8px rgba(8, 30, 62, 0.45);
+}
+.chip:hover, .cal-today:hover:not(:disabled), .pop-x:hover { background: linear-gradient(170deg, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0.12)); }
+.chip.on { background: rgba(255, 255, 255, 0.9); color: #1f4f80; border-color: #fff; }
+#q { padding: 9px 18px; border-radius: 999px; }
+#q:focus { border-color: rgba(255, 255, 255, 0.8); }
+.cal-nav { border-radius: 50%; }
+.pill, .due { background: rgba(255, 255, 255, 0.12); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25); }
+button.due:hover { background: rgba(255, 255, 255, 0.24); }
+
+/* pop-up as a sheet of glass */
+dialog#pop { border-radius: 28px; --glass-tint: rgba(22, 60, 104, 0.62); }
+dialog#pop::backdrop { background: rgba(18, 48, 85, 0.25); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+
+@media (max-width: 700px) {
+  header.site { margin: 8px 10px 0; top: 8px; border-radius: 20px; }
+  header.site .wrap { padding: 10px 16px; }
+  nav.tabs a { margin: 0 4px 0 0; padding: 4px 10px; }
+  nav.tabs a:first-child { margin-left: -10px; }
+  .table-wrap, .cal { border-radius: 20px; }
+  table.deals th:first-child, table.deals td:first-child { padding-left: 14px; }
+  table.deals th:last-child, table.deals td:last-child { padding-right: 14px; }
+  .cal-day.is-today { border-radius: 14px; }
+  #needs td:last-child { padding-right: 8px; }
+  #needs td:first-child { padding-left: 10px; }
+  #needs col.w-when { width: 92px; }
+  dialog#pop { width: calc(100vw - 16px); max-width: none; margin: auto auto 8px; border-radius: 26px; }
+}
