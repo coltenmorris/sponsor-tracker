@@ -29,10 +29,6 @@ html {
   background-color: var(--sky-mid);
 }
 body { margin: 0; min-height: 100vh; color: var(--ink); background: transparent; font: 15px/1.55 var(--text); -webkit-font-smoothing: antialiased; }
-/* A thin dark-blue outline around all white text so it stands out on the sky */
-body { --edge: rgba(12, 38, 70, 0.85); text-shadow: 1px 0 0 var(--edge), -1px 0 0 var(--edge), 0 1px 0 var(--edge), 0 -1px 0 var(--edge), 0 1px 3px rgba(12, 38, 70, 0.45); }
-.display, .board h2, .doc h1, .stat-v, .cal-num, .pop-head h3 { text-shadow: 1.5px 0 0 var(--edge), -1.5px 0 0 var(--edge), 0 1.5px 0 var(--edge), 0 -1.5px 0 var(--edge), 0 2px 6px rgba(12, 38, 70, 0.4); }
-.chip.on, #q::placeholder { text-shadow: none; }
 a { color: var(--ink); text-decoration-color: var(--rule-strong); text-underline-offset: 3px; }
 a:hover { text-decoration-color: currentColor; }
 .wrap { max-width: 1320px; margin: 0 auto; padding: 0 40px; }
@@ -86,12 +82,13 @@ a.stat:hover .stat-l { color: var(--ink); text-decoration: underline; text-under
 .chip:focus-visible { outline: 1px solid var(--pink); outline-offset: 3px; }
 
 /* Tables */
-.table-wrap { overflow: auto; max-height: 72vh; border-top: 1px solid var(--rule-strong); border-bottom: 1px solid var(--rule); }
+.table-wrap { overflow: auto; max-height: 72vh; border-top: 1px solid var(--rule-strong); border-bottom: 1px solid var(--rule);
+  background: linear-gradient(180deg, rgba(18, 52, 92, 0.55) 0%, rgba(22, 62, 108, 0.42) 100%); }
 table.deals { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 14px; table-layout: fixed; min-width: 1000px; }
 table.compact { min-width: 520px; }
 table.deals th, table.deals td { height: 48px; padding: 0 14px; text-align: left; vertical-align: middle; border-bottom: 1px solid var(--rule);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-table.deals thead th { position: sticky; top: 0; z-index: 2; height: 38px; background: var(--panel);
+table.deals thead th { position: sticky; top: 0; z-index: 2; height: 38px; background: rgb(24, 64, 108);
   font-size: 11px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
 table.deals thead th button { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; width: 100%; }
 table.deals thead th.num button { justify-content: flex-end; }
@@ -163,7 +160,9 @@ button.due:focus-visible { outline: 1px solid var(--pink); outline-offset: 2px; 
 .na-empty td { text-align: center; color: var(--muted); }
 
 /* Week calendar */
-.cal { margin: 10px 0 0; border-top: 1px solid var(--rule-strong); border-bottom: 1px solid var(--rule); }
+.cal { margin: 10px 0 0; border-top: 1px solid var(--rule-strong); border-bottom: 1px solid var(--rule);
+  background: linear-gradient(180deg, rgba(18, 52, 92, 0.5) 0%, rgba(22, 62, 108, 0.36) 100%); }
+.cal .cal-bar { padding-left: 12px; padding-right: 12px; }
 .cal-bar { display: flex; align-items: center; gap: 10px; padding: 14px 0; }
 .cal-today { font: inherit; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink); background: transparent;
   border: 1px solid var(--rule-strong); border-radius: 999px; padding: 6px 14px; cursor: pointer; }
@@ -252,7 +251,7 @@ body > footer p { max-width: 640px; }
   table.deals, table.compact { min-width: 0; font-size: 13px; }
   table.deals .c-ind, table.deals .c-deliv, table.deals .c-dates, table.deals .c-type, table.deals .c-paid { display: none; }
   table.deals thead th { font-size: 10px; letter-spacing: 0.06em; }
-  .c-brand { width: 31%; background: var(--panel); }
+  .c-brand { width: 31%; background: rgb(30, 74, 120); }
   #deals .c-status { width: 24%; } #deals .c-pay { width: 18%; } #deals .c-due { width: 27%; } #deals .c-last { display: none; }
   #discussion .c-status { width: 24%; } #discussion .c-pay { width: 18%; } #discussion .c-due { width: 27%; } #discussion .c-last { display: none; }
   #inbox .c-brand { width: 42%; } #inbox .c-pay { width: 32%; } #inbox .c-last { width: 26%; }
