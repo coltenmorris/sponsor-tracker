@@ -1,4 +1,4 @@
-/* Slow flowing gradient wave background (blue / purple), rendered with WebGL.
+/* Soft-focus bloom background (dark, lilac and blue), rendered with WebGL.
    Falls back to the static CSS gradient on body if WebGL is unavailable, and
    draws a single still frame for visitors who prefer reduced motion. */
 (function () {
@@ -8,34 +8,35 @@
   if (!gl) { canvas.remove(); return; }
 
   var vert = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
+  // Near-black with a soft, out-of-focus bloom that drifts slowly, streaked sideways
+  // like motion blur (lilac and blue around a pale core).
   var frag = [
     'precision mediump float;',
     'uniform vec2 r;uniform float t;',
-    // palette
-    'const vec3 INK=vec3(0.055,0.047,0.200);',   // deep indigo
-    'const vec3 ROY=vec3(0.165,0.247,0.878);',   // royal blue
-    'const vec3 SKY=vec3(0.137,0.600,0.910);',   // sky blue
-    'const vec3 AQU=vec3(0.200,0.860,0.850);',   // aqua hint
-    'const vec3 VIO=vec3(0.420,0.290,0.940);',   // violet
-    'const vec3 LAV=vec3(0.860,0.840,0.985);',   // lavender light
+    'const vec3 BG=vec3(0.043,0.043,0.051);',
+    'const vec3 LIL=vec3(0.62,0.58,0.95);',
+    'const vec3 BLU=vec3(0.36,0.52,0.95);',
+    'const vec3 PALE=vec3(0.93,0.92,0.98);',
+    'float blob(vec2 p, vec2 c, vec2 s){ vec2 d=(p-c)/s; return exp(-dot(d,d)); }',
     'void main(){',
-    '  vec2 uv=gl_FragCoord.xy/r; vec2 p=uv*vec2(r.x/r.y,1.);',
-    '  float s=t*0.06;',
-    // soft domain warp so the waves drift and fold slowly
-    '  vec2 q=vec2(sin(p.y*1.6+s*1.3)+sin(p.x*0.8-s*0.9), cos(p.x*1.2-s*0.7)+sin(p.y*1.3+s*0.5));',
-    '  float w=uv.y+0.24*sin(p.x*1.8+s*1.6+q.x*0.9)+0.08*q.y;',
-    '  float w2=uv.y+0.18*sin(p.x*1.3-s*1.1+q.y*1.1+1.7);',
-    '  vec3 c=mix(INK,ROY,smoothstep(-0.20,0.42,w));',
-    '  c=mix(c,SKY,smoothstep(0.22,0.52,w2)*smoothstep(0.80,0.40,w)*0.70);',
-    '  c=mix(c,AQU,smoothstep(0.30,0.55,w2)*smoothstep(0.75,0.45,w2)*smoothstep(0.85,0.15,uv.x)*0.35);',
-    '  c=mix(c,VIO,smoothstep(0.48,0.88,w+0.15*q.x));',
-    '  c=mix(c,vec3(0.30,0.16,0.80),smoothstep(0.75,1.25,w+0.2*q.y)*0.75);',
-    '  c=mix(c,INK,smoothstep(0.30,-0.25,w)*0.55);',
-    // glowing lavender ribbon along the main wave, plus a fainter second one
-    '  float rib=exp(-pow((w-0.50)*4.2,2.));',
-    '  float rib2=exp(-pow((w2-0.80)*6.0,2.));',
-    '  c=mix(c,LAV,rib*0.55+rib2*0.18);',
-    '  gl_FragColor=vec4(c,1.);',
+    '  vec2 uv=gl_FragCoord.xy/r; float a=r.x/r.y; vec2 p=vec2(uv.x*a,uv.y);',
+    '  float s=t*0.05;',
+    // the bloom drifts in a slow loop, centred right of middle
+    '  vec2 c=vec2(a*0.62+0.10*sin(s*0.9),0.52+0.07*sin(s*1.3+1.0));',
+    // motion-blur streaks: copies of the bloom smeared horizontally
+    '  float m=0.0;',
+    '  for(int i=-4;i<=4;i++){ float k=float(i)/4.0; m+=blob(p,c+vec2(k*0.16+0.02*sin(s*2.0+k*3.0),k*0.012),vec2(0.17,0.21))*(1.0-abs(k)*0.6); }',
+    '  m/=5.2;',
+    '  float core=blob(p,c+vec2(0.0,0.01*sin(s*3.0)),vec2(0.16,0.18));',
+    '  float halo=blob(p,c+vec2(-0.05,-0.04),vec2(0.42,0.38));',
+    '  float far=blob(p,vec2(a*0.12+0.05*sin(s*0.7),0.18+0.04*cos(s)),vec2(0.35,0.28));',
+    '  vec3 col=BG;',
+    '  col+=BLU*halo*0.12+BLU*far*0.06;',
+    '  col+=mix(BLU,LIL,0.5+0.5*sin(s*0.6))*m*0.30;',
+    '  col+=PALE*core*0.08+LIL*core*0.06;',
+    // keep the left side (where the big title sits) quieter
+    '  col*=mix(0.75,1.0,smoothstep(0.0,0.7,uv.x));',
+    '  gl_FragColor=vec4(col,1.);',
     '}'
   ].join('\n');
 
