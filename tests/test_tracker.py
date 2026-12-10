@@ -403,7 +403,7 @@ def test_page_one_has_active_and_past_accepted(tmp_path):
     assert "Hoka" in p1 and "Maurten" in p1 and "Whoop" not in p1
     assert 'data-section="quiet"' in p2 and "Whoop" in p2
     assert c["deals"] == 2 and c["discussion"] == 1 and c["past"] == 1 and c["inbox"] == 1
-    assert 'id="bg"' in p1 and "bg.js" in p2
+    assert 'id="snow"' in p1 and "snow.js" in p2
 
 
 def test_no_paid_out_section_and_label_cleanup(tmp_path):
@@ -440,10 +440,10 @@ def test_assets_are_cache_busted(tmp_path):
     from tracker.site import build_site
 
     (tmp_path / "style.css").write_text("a{}")
-    (tmp_path / "bg.js").write_text("1")
+    (tmp_path / "snow.js").write_text("1")
     build_site([], None, tmp_path)
     first = (tmp_path / "index.html").read_text()
-    assert "style.css?v=" in first and 'style.css?v=0"' not in first and "bg.js?v=" in first
+    assert "style.css?v=" in first and 'style.css?v=0"' not in first and "snow.js?v=" in first
     (tmp_path / "style.css").write_text("a{color:red}")
     build_site([], None, tmp_path)
     assert (tmp_path / "index.html").read_text() != first  # new CSS gives a new link

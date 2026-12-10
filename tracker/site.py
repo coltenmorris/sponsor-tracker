@@ -838,59 +838,6 @@ def _safe_json(obj) -> str:
             .replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026"))
 
 
-def _blossom_layer() -> str:
-    """Soft-focus cherry blossom branches swaying at the left and right edges, plus a few
-    petals drifting down the side margins, all behind the content. Drawn once as SVG
-    symbols and reused, so there are no image files."""
-    # one petal pointing up from the centre, with the notch at its tip
-    petal = ("M0,0 C-24,-16 -38,-50 -30,-80 C-25,-96 -13,-100 -5,-92 L0,-84 L5,-92 "
-             "C13,-100 25,-96 30,-80 C38,-50 24,-16 0,0 Z")
-    petals = "".join(f'<path d="{petal}" transform="rotate({a})" fill="url(#cb-petal)"/>' for a in (0, 72, 144, 216, 288))
-    stamens = "".join(
-        f'<g transform="rotate({a})"><line x1="0" y1="0" x2="0" y2="-{l}" stroke="#d9587e" stroke-width="1.6"/>'
-        f'<circle cx="0" cy="-{l}" r="3.2" fill="#f6d57a"/></g>'
-        for a, l in ((10, 30), (45, 26), (80, 32), (118, 27), (150, 31), (190, 28), (226, 33), (262, 26), (300, 30), (334, 27))
-    )
-    branch = (
-        '<path d="M10,590 C60,500 70,430 120,360 C160,300 170,240 230,170 C260,135 300,110 330,60" '
-        'stroke="#2a1a1f" stroke-width="9" stroke-linecap="round" fill="none"/>'
-        '<path d="M120,360 C170,350 210,330 250,300" stroke="#2a1a1f" stroke-width="5" stroke-linecap="round" fill="none"/>'
-        '<path d="M230,170 C200,140 190,110 195,80" stroke="#2a1a1f" stroke-width="4" stroke-linecap="round" fill="none"/>'
-        '<path d="M70,470 C40,440 30,410 35,380" stroke="#2a1a1f" stroke-width="4" stroke-linecap="round" fill="none"/>'
-    )
-    blooms_on_branch = "".join(
-        f'<use href="#blossom" x="{x - s / 2}" y="{y - s / 2}" width="{s}" height="{s}" transform="rotate({r} {x} {y})"/>'
-        for x, y, s, r in ((330, 60, 110, 10), (300, 100, 86, -20), (250, 300, 104, 30), (226, 330, 70, -12),
-                           (195, 80, 80, 40), (120, 360, 92, 0), (150, 250, 66, 25), (35, 380, 84, -30),
-                           (70, 470, 60, 15), (262, 150, 60, -35))
-    ) + "".join(
-        f'<ellipse cx="{x}" cy="{y}" rx="9" ry="13" transform="rotate({r} {x} {y})" fill="#f7a8bf"/>'
-        for x, y, r in ((340, 40, 20), (265, 290, -30), (180, 210, 15), (90, 430, 40), (210, 120, -20))
-    )
-    symbol = (
-        '<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>'
-        '<radialGradient id="cb-petal" cx="0" cy="0" r="100" gradientUnits="userSpaceOnUse">'
-        '<stop offset="0" stop-color="#e0507a"/><stop offset=".25" stop-color="#f48fb0"/>'
-        '<stop offset=".6" stop-color="#fbc9d8"/><stop offset="1" stop-color="#fff3f6"/></radialGradient>'
-        f'<symbol id="blossom" viewBox="-110 -110 220 220">{petals}<circle r="9" fill="#c93a66"/>{stamens}</symbol>'
-        f'<symbol id="petal" viewBox="-40 -100 80 100"><path d="{petal}" fill="url(#cb-petal)"/></symbol>'
-        f'<symbol id="branch" viewBox="0 0 400 600">{branch}{blooms_on_branch}</symbol>'
-        # mirrored copies, drawn inside the symbol so the page never flips (and misplaces) them
-        f'<symbol id="branch-r" viewBox="0 0 400 600"><g transform="translate(400,0) scale(-1,1)">{branch}{blooms_on_branch}</g></symbol>'
-        f'<symbol id="branch-d" viewBox="0 0 400 600"><g transform="translate(0,600) scale(1,-1)">{branch}{blooms_on_branch}</g></symbol>'
-        '</defs></svg>'
-    )
-    branches = "".join(
-        f'<svg class="cb {cls}" viewBox="0 0 400 600" aria-hidden="true" focusable="false"><use href="#{sym}"/></svg>'
-        for cls, sym in (("cb1", "branch"), ("cb2", "branch-d"), ("cb3", "branch-r"), ("cb4", "branch-r"))
-    )
-    falling = "".join(
-        f'<svg class="pt pt{i}" viewBox="-40 -100 80 100" aria-hidden="true" focusable="false"><use href="#petal"/></svg>'
-        for i in range(1, 9)
-    )
-    return symbol + f'<div class="blooms" aria-hidden="true">{branches}{falling}</div>'
-
-
 def _page(title: str, active: str, counts: dict, last_sync: str, content: str,
           css_v: str = "0", js_v: str = "0", details: dict | None = None,
           words: tuple[str, str] = ("The", "Deals"), aside: str = "") -> str:
@@ -905,12 +852,12 @@ def _page(title: str, active: str, counts: dict, last_sync: str, content: str,
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title} · Partnership Tracker</title>
-<link rel="preload" href="fonts/saira-condensed-latin-200-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/inter-latin-200-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css?v={css_v}">
-<script src="bg.js?v={js_v}" defer></script>
+<script src="snow.js?v={js_v}" defer></script>
 </head>
 <body>
-<canvas id="bg" aria-hidden="true"></canvas>{_blossom_layer()}<div class="grain" aria-hidden="true"></div>
+<canvas id="snow" aria-hidden="true"></canvas>
 <header class="site">
   <div class="wrap">
     <a class="brand" href="index.html">Partnership Tracker</a>
@@ -919,7 +866,7 @@ def _page(title: str, active: str, counts: dict, last_sync: str, content: str,
 </header>
 <main class="wrap board">
   <section class="hero">
-    <h1 class="display"><span class="w1">{words[0]}</span><span class="w2">{words[1]}</span></h1>
+    <h1 class="display">{words[0]} {words[1]}</h1>
     <p class="lede">Every brand deal in one inbox, read twice a day.<br>Synced {_e(last_sync)}.</p>
     <div class="hero-aside">{aside}</div>
     <label class="search"><span>Search</span><input id="q" type="search" placeholder="Brand, deliverable, status" aria-label="Search deals"></label>
@@ -1067,13 +1014,13 @@ def build_site(records: list[dict], last_run: str | None, out_dir: Path, today: 
     action_chip = ('<div class="chips"><button type="button" class="chip action-chip" aria-pressed="false">'
                    'Needs action</button></div>')
     page1 = (_needs_action(groups["accepted"], today)
-             + '<h2 class="sec right">This week</h2>'
+             + '<h2 class="sec">This week</h2>'
              + _calendar(groups["accepted"])
              + action_chip
              + f'<h2>Accepted <span class="count">{len(accepted)}</span></h2>'
              + '<p class="hint">You agreed to both the pay and the deliverables. Hover a status to see your reply.</p>'
              + _table(accepted, MAIN_COLS, "deals", "No accepted deals yet.", row_attr=next_attr, today=today)
-             + f'<h2 class="right">In discussion <span class="count">{n["discussion"]}</span></h2>'
+             + f'<h2>In discussion <span class="count">{n["discussion"]}</span></h2>'
              + '<p class="hint">You have replied, but have not agreed to final terms yet.</p>'
              + _table(groups["discussion"], DISCUSS_COLS, "discussion", "Nothing in discussion.",
                       row_attr=next_attr, today=today))
@@ -1090,7 +1037,7 @@ def build_site(records: list[dict], last_run: str | None, out_dir: Path, today: 
                       lambda r: f' data-section="{r["_section"]}"'))
 
     out_dir.mkdir(parents=True, exist_ok=True)
-    v = {"css_v": _asset_version(out_dir, "style.css"), "js_v": _asset_version(out_dir, "bg.js")}
+    v = {"css_v": _asset_version(out_dir, "style.css"), "js_v": _asset_version(out_dir, "snow.js")}
     d1 = {deal_id(r): deal_details(r) for k in ("accepted", "past", "discussion") for r in groups[k]}
     d2 = {deal_id(r): deal_details(r) for k in ("unanswered", "declined", "quiet") for r in groups[k]}
     stats2 = ('<div class="stats">'

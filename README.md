@@ -18,7 +18,7 @@ Your Gmail access and API keys are stored as GitHub secrets, which are never vis
 
 ### Website (GitHub Pages)
 
-The site uses an editorial look: oversized thin condensed titles ("THE DEALS"), small quiet text and hairline tables on a near-black background with a soft, slowly drifting glow (`docs/bg.js`) and soft-focus cherry blossom branches swaying at the edges. Fonts (Saira Condensed and Inter, SIL Open Font License) are bundled in `docs/fonts/`, so pages load no third-party fonts. Motion stops for visitors who have reduced motion turned on.
+The site uses a sky-blue editorial look: oversized thin uppercase titles on one line ("THE DEALS"), white text and hairline tables on a clear blue background and a subtle pink snow of petals drifting down the screen (`docs/snow.js`). Fonts (Inter, SIL Open Font License) are bundled in `docs/fonts/`, so pages load no third-party fonts. Motion stops for visitors who have reduced motion turned on.
 
 Every sync also rebuilds a two-page deal board in `docs/`, served at **https://coltenmorris.github.io/sponsor-tracker/** once Pages is on (Settings > Pages > Deploy from a branch > `main` / `/docs`):
 
