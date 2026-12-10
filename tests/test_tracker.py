@@ -311,7 +311,7 @@ def test_main_storage_modes(tmp_path, monkeypatch, in_repo):
     monkeypatch.setattr(gc, "credentials_from_env", lambda: None)
     monkeypatch.setattr(gc, "Gmail", lambda creds: FakeGmail({"T1": t1}))
     monkeypatch.setattr(gc, "Sheet", FakeSheet)
-    monkeypatch.setattr(tm, "Extractor", lambda model: FakeExtractor())
+    monkeypatch.setattr(tm, "Extractor", lambda model, **kw: FakeExtractor())
     monkeypatch.setattr(tm, "ROOT", tmp_path)
     monkeypatch.setattr(tm, "load_config", lambda p=None: {**CFG, "save_deals_to_repo": in_repo})
     monkeypatch.setattr("tracker.verify.has_mx", lambda d: True)
@@ -1196,3 +1196,33 @@ def test_long_threads_get_a_careful_full_read_and_audit():
     from tracker.site import deal_details, deal_rows
     rows = deal_rows(store.partnerships["LT"])
     assert deal_details(rows[0])["sources"] == "#1 offer; #2 ME agreed" and rows[0].get("source_emails") != rows[1].get("source_emails")
+
+
+def test_single_deal_without_status_falls_back_to_the_thread():
+    from tracker.site import deal_rows
+    rec = {"brand_name": "VeyesBeauty", "status": "Awaiting my reply", "creator_accepted": "Not yet",
+           "compensation_text": "10% commission", "deals": [{"title": "Deal", "status": None, "creator_accepted": None}]}
+    row = deal_rows(rec)[0]
+    assert row["status"] == "Awaiting my reply" and row["creator_accepted"] == "Not yet"
+    assert row["compensation_text"] == "10% commission"
+    two = {**rec, "deals": [{"title": "A", "status": "Completed"}, {"title": "B", "status": None}]}
+    assert deal_rows(two)[1]["status"] is None  # with several deals, no borrowing from another deal
+
+
+def test_careful_rules_cover_proposals_and_packages():
+    from tracker.extractor import CAREFUL, Extractor
+    assert "even if it is not agreed yet" in CAREFUL and "EACH piece as its own deal" in CAREFUL
+
+    class Client:
+        def __init__(self): self.models = []
+        class messages: pass
+    c = Client()
+    def create(**kw):
+        c.models.append(kw["model"])
+        class B: type = "tool_use"; input = {"is_partnership": True, "deals": [{"title": "x"}]}
+        class R: content = [B()]
+        return R()
+    c.messages = type("M", (), {"create": staticmethod(create)})
+    ex = Extractor("everyday", client=c, careful_model="strong")
+    ex.extract("t", None, "2026-12-10"); ex.extract("t", None, "2026-12-10", careful=True); ex.audit("t", {}, "2026-12-10")
+    assert c.models == ["everyday", "strong", "strong"]

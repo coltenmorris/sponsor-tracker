@@ -22,6 +22,9 @@ max_llm_calls_per_run: 60
 # Each deal also records which emails it came from (shown as "From the emails" in
 # the pop-up). Costs about 2 Claude calls per long-thread update.
 careful_review_min_messages: 6
+# Model for the careful review (stronger and slower than the everyday model).
+# Override with the CLAUDE_CAREFUL_MODEL repo variable.
+careful_review_model: claude-opus-5-5
 # Threads longer than this many characters are read in parts (no audit pass).
 careful_review_max_chars: 300000
 

@@ -148,10 +148,15 @@ def deal_rows(record: dict) -> list[dict]:
     # Brand and thread details are shared; deal terms are not, so a deal never shows another
     # deal's pay, dates or status just because it left that field empty.
     base = {k: v for k, v in record.items() if k != "deals" and k not in DEAL_ONLY}
+    if len(deals) == 1:
+        # a thread with one deal: that deal IS the thread's deal, so empty terms fall back to it
+        base = {k: v for k, v in record.items() if k != "deals"}
     rows = []
     for i, d in enumerate(deals):
         row = dict(base)
         for k, v in d.items():
+            if v is None and len(deals) == 1 and record.get(k) is not None:
+                continue  # keep the thread's value instead of an empty one
             row[k] = v
         row["_deal_i"], row["_deal_n"] = i, len(deals)
         rows.append(row)
