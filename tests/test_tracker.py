@@ -958,7 +958,11 @@ def test_brand_note_reaches_extractor_and_rereads_once():
     cfg["brand_notes"]["Dr. Althea"] = "three deals: Sept, Nov, and one in progress"
     run(cfg, FakeGmail({"DA": t}), ex, store, check_dns=False)
     assert ex.notes[-1].startswith("three deals") and len(ex.notes) == 2  # changed note: re-read once
-    assert "Dr. Althea" in CFG["brand_notes"]
+    cfg["brand_notes"] = {}
+    run(cfg, FakeGmail({"DA": t}), ex, store, check_dns=False)
+    assert ex.notes[-1] is None and len(ex.notes) == 3  # note removed: re-read once, fresh, with no note
+    run(cfg, FakeGmail({"DA": t}), ex, store, check_dns=False)
+    assert len(ex.notes) == 3
 
 
 def test_industry_is_not_tracked_or_shown(tmp_path):
@@ -1049,7 +1053,10 @@ def test_fixed_deals_for_dr_althea(tmp_path):
     import yaml as _yaml
     from tracker.site import build_site
 
-    fixed = _yaml.safe_load(open("config.yaml"))["fixed_deals"]
+    deal = {"deliverables": ["UGC video", "Instagram Reel"], "pay": 1000}
+    fixed = {"Dr. Althea": [{**deal, "title": "Deal 1", "status": "Completed"},
+                            {**deal, "title": "Deal 2", "status": "Completed"},
+                            {**deal, "title": "Deal 3 (pending)", "status": "Pending"}]}
     messy = {"thread_id": "LONG", "brand_name": "Dr. Althea", "message_count": 67, "i_replied": True,
              "last_from_me": True, "last_message_date": "2026-12-02",
              "deals": [{"title": f"dup {i}", "status": "Completed", "creator_accepted": "Accepted",

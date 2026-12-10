@@ -109,12 +109,12 @@ def run(cfg: dict, gmail, extractor, store: Store, dry_run: bool = False, check_
                 if r.get("deadline_version", 0) < DEADLINE_VERSION
                 and (r.get("status") in UNFINISHED_ACCEPTED
                      or any(isinstance(d, dict) and d.get("status") in UNFINISHED_ACCEPTED for d in r.get("deals") or []))}
-    # A brand note that is new or changed re-reads that brand's threads once.
+    # A brand note that is new, changed or removed re-reads that brand's threads once.
     notes = cfg.get("brand_notes") or {}
     for tid, r in store.partnerships.items():
         bn = brand_note(notes, r.get("brand_name"))
-        if bn and r.get("note_hash") != bn[1]:
-            refresh.add(tid)
+        if (bn and r.get("note_hash") != bn[1]) or (not bn and r.get("note_hash")):
+            refresh.add(tid)  # also when a note is removed, so the thread is read fresh without it
     thread_ids = list(dict.fromkeys(carry + sorted(refresh) + listed))
     pending: list[str] = []
     # threads already tracked first, so updates never get crowded out
