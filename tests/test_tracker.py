@@ -13,6 +13,7 @@ from tracker.verify import registrable, verify_sender
 ME = "me@gmail.com"
 CFG = load_config()
 PLATFORMS = set(CFG["platform_domains"])
+PLAIN = {**CFG, "careful_review_min_messages": 10**6}  # careful review off: tests of the normal read
 
 
 def raw_msg(mid, tid, frm, body, subject="Collab?", ts=1_700_000_000_000, reply_to=None, auth="", html=False):
@@ -115,7 +116,7 @@ class FakeExtractor:
     def __init__(self):
         self.calls = 0
 
-    def extract(self, text, previous, today, note=None):
+    def extract(self, text, previous, today, note=None, **kw):
         self.calls += 1
         if "Nike" not in text:
             return {"is_partnership": False, "reason_if_not": "newsletter", "deliverables": [], "red_flags": []}
@@ -677,7 +678,7 @@ def test_long_thread_is_read_in_full_parts_in_order():
         def __init__(self):
             super().__init__(); self.seen = []
 
-        def extract(self, text, previous, today, note=None):
+        def extract(self, text, previous, today, note=None, **kw):
             self.seen.append((text[:12], previous is not None))
             out = super().extract("Nike " + text, previous, today)
             out["deals"] = (previous or {}).get("deals", []) + [{"title": f"part {len(self.seen)}", "deliverables": ["1 Reel"]}]
@@ -685,7 +686,7 @@ def test_long_thread_is_read_in_full_parts_in_order():
 
     ex = Recorder()
     store = Store(state={})
-    run({**CFG, "max_llm_calls_per_run": 100}, FakeGmail({"DA": raws}), ex, store, check_dns=False)
+    run({**PLAIN, "max_llm_calls_per_run": 100}, FakeGmail({"DA": raws}), ex, store, check_dns=False)
     assert len(ex.seen) == len(chunks)
     assert ex.seen[0][1] is False and all(p for _, p in ex.seen[1:])  # each part builds on the last
     assert [d["title"] for d in store.partnerships["DA"]["deals"]] == [f"part {i}" for i in range(1, len(chunks) + 1)]
@@ -693,7 +694,7 @@ def test_long_thread_is_read_in_full_parts_in_order():
     # a plain new reply on a tracked thread is one call, not a full re-read
     ex2 = Recorder()
     raws.append(raw_msg("m40", "DA", "Mina <mina@drlathea.com>", "Thanks!", ts=1_700_000_100_000))
-    run({**CFG, "max_llm_calls_per_run": 100}, FakeGmail({"DA": raws}), ex2, store, check_dns=False)
+    run({**PLAIN, "max_llm_calls_per_run": 100}, FakeGmail({"DA": raws}), ex2, store, check_dns=False)
     assert len(ex2.seen) == 1
 
 
@@ -742,7 +743,7 @@ def test_chunked_read_keeps_deals_when_a_part_returns_none():
         def __init__(self):
             super().__init__(); self.n = 0
 
-        def extract(self, text, previous, today, note=None):
+        def extract(self, text, previous, today, note=None, **kw):
             self.n += 1
             out = super().extract("Nike " + text, previous, today)
             out["deals"] = ([{"title": "Sept Reel", "status": "Completed", "creator_accepted": "Accepted",
@@ -750,7 +751,7 @@ def test_chunked_read_keeps_deals_when_a_part_returns_none():
             return out
 
     store = Store(state={})
-    run({**CFG, "max_llm_calls_per_run": 100}, FakeGmail({"DA": raws}), Forgetful(), store, check_dns=False)
+    run({**PLAIN, "max_llm_calls_per_run": 100}, FakeGmail({"DA": raws}), Forgetful(), store, check_dns=False)
     assert [d["title"] for d in store.partnerships["DA"]["deals"]] == ["Sept Reel"]
 
 
@@ -943,7 +944,7 @@ def test_brand_note_reaches_extractor_and_rereads_once():
         def __init__(self):
             super().__init__(); self.notes = []
 
-        def extract(self, text, previous, today, note=None):
+        def extract(self, text, previous, today, note=None, **kw):
             self.notes.append(note)
             out = super().extract(text, previous, today)
             out["brand_name"] = "Dr. Althea"
@@ -991,7 +992,7 @@ def test_long_thread_duplicates_are_consolidated_and_placeholders_dropped():
         def __init__(self):
             super().__init__(); self.n = 0; self.consolidated = None
 
-        def extract(self, text, previous, today, note=None):
+        def extract(self, text, previous, today, note=None, **kw):
             self.n += 1
             out = super().extract("Nike " + text, previous, today)
             out["deals"] = [
@@ -1008,7 +1009,7 @@ def test_long_thread_duplicates_are_consolidated_and_placeholders_dropped():
                     {"title": "New deal", "status": "In progress", "creator_accepted": "Accepted", "deliverables": ["1 video"]}]
 
     ex, store = Renamer(), Store(state={})
-    run({**CFG, "max_llm_calls_per_run": 100}, FakeGmail({"DA": raws}), ex, store, check_dns=False)
+    run({**PLAIN, "max_llm_calls_per_run": 100}, FakeGmail({"DA": raws}), ex, store, check_dns=False)
     assert ex.consolidated and ex.consolidated > 3  # duplicates piled up across parts before the merge
     assert [d["title"] for d in store.partnerships["DA"]["deals"]] == ["Sept Reel", "Nov Reel", "New deal"]
 
@@ -1153,3 +1154,45 @@ def test_promised_draft_date_from_notes():
     assert rec["deals"][0]["draft_due_date"] == "2026-12-13"
     assert rec["deals"][0]["deliverable_items"][0]["draft_due"] == "2026-12-13"
     assert rec["deals"][1]["draft_due_date"] is None  # finished deals are left alone
+
+
+def test_long_threads_get_a_careful_full_read_and_audit():
+    raws = [raw_msg(f"c{i}", "LT", ME if i % 2 else "Mina <mina@knock.kr>",
+                    "KNOCK collab: 1 Reel for $1,500. sponsorship" if i == 0 else f"update {i}", ts=1_700_000_000_000 + i * 1000)
+            for i in range(8)]
+
+    class Careful(FakeExtractor):
+        def __init__(self):
+            super().__init__(); self.log = []
+
+        def extract(self, text, previous, today, note=None, **kw):
+            self.log.append(("extract", kw.get("careful"), "Email #1 of 8" in text, "Email #8 of 8" in text))
+            out = super().extract("Nike " + text, previous, today)
+            out["deals"] = [{"title": "Both campaigns blended", "status": "In progress", "creator_accepted": "Accepted",
+                             "deliverables": ["1 Reel", "2 TikToks"]}]
+            return out
+
+        def audit(self, text, record, today, note=None):
+            self.log.append(("audit", "Both campaigns blended" in str(record), "Email #8 of 8" in text))
+            out = dict(record)
+            out["deals"] = [{"title": "Fall Reel", "status": "Completed", "creator_accepted": "Accepted",
+                             "deliverables": ["1 Reel"], "source_emails": "#1 offer; #2 ME agreed"},
+                            {"title": "Winter TikToks", "status": "In progress", "creator_accepted": "Accepted",
+                             "deliverables": ["2 TikToks"], "source_emails": "#6 new offer; #7 ME agreed"}]
+            return out
+
+    ex, store = Careful(), Store(state={})
+    run(CFG, FakeGmail({"LT": raws}), ex, store, check_dns=False)
+    assert ex.log == [("extract", True, True, True), ("audit", True, True)]  # full read, then audit
+    rec = store.partnerships["LT"]
+    assert [d["title"] for d in rec["deals"]] == ["Fall Reel", "Winter TikToks"]  # blended deal split
+    assert rec["deals"][1]["source_emails"].startswith("#6") and rec["careful_version"] >= 1
+    run(CFG, FakeGmail({"LT": raws}), ex, store, check_dns=False)
+    assert len(ex.log) == 2  # nothing new: no re-read
+    rec["careful_version"] = 0  # a long thread read before careful review existed
+    run(CFG, FakeGmail({"LT": raws}), ex, store, check_dns=False)
+    assert len(ex.log) == 4  # re-read once with the careful review
+
+    from tracker.site import deal_details, deal_rows
+    rows = deal_rows(store.partnerships["LT"])
+    assert deal_details(rows[0])["sources"] == "#1 offer; #2 ME agreed" and rows[0].get("source_emails") != rows[1].get("source_emails")

@@ -31,8 +31,19 @@ DEAL_FIELDS = [
     "title", "partnership_type", "deliverables", "deliverable_items", "draft_due_date", "post_due_date",
     "start_date", "end_date", "deadlines_text",
     "compensation_amount", "compensation_currency", "compensation_type", "compensation_text",
-    "status", "creator_accepted", "acceptance_evidence", "accepted_date",
+    "status", "creator_accepted", "acceptance_evidence", "accepted_date", "source_emails",
 ]
+
+# Extra care for long threads (more than a few emails), where several deals, renegotiations
+# and deadline changes pile up and are easy to blend together.
+CAREFUL = """THIS IS A LONG THREAD. Read every email, oldest to newest, and be meticulous:
+- Build a timeline first: for each email note who sent it and what it changes (offer, counteroffer, agreement, brief, product shipped, draft due or sent, feedback, approval, posting date, posted, invoice, payment).
+- Keep deals SEPARATE. A different price, a different product or campaign, a different campaign month, its own brief, contract or invoice, or new content asked for after earlier content was delivered or posted all mean a separate deal. Never merge two campaigns into one deal, never add up payments from different deals, and never put one deal's deliverables or dates under another deal.
+- Renegotiation of the SAME campaign updates that one deal: use the FINAL agreed price, deliverables and usage rights, and say in compensation_text what changed.
+- For every deal, each deliverable gets its own deliverable_items entry with its own draft_due and post_due. Use the latest date agreed for it; if a date was moved, use the new one and mention the old one in notes.
+- Status per deal: Completed only when that deal's content was delivered and approved or posted; In progress when agreed and content is still being made, reviewed or scheduled.
+- Fill source_emails for every deal with the email numbers it comes from and what each shows, e.g. "#3 brand offered $1,000 for 1 Reel; #5 ME agreed; #11 draft sent; #14 posted Nov 10".
+- Check every number and date against the emails before answering."""
 
 TOOL = {
     "name": "record_partnership",
@@ -113,6 +124,11 @@ TOOL = {
 
 _props = TOOL["input_schema"]["properties"]
 _props["title"] = {"type": ["string", "null"], "description": "Short name for this deal, e.g. 'Fall Reel campaign'."}
+_props["source_emails"] = {
+    "type": ["string", "null"],
+    "description": "Which emails this deal is based on, by email number, and what each shows "
+                   "(e.g. '#3 offer $1,000 for 1 Reel; #5 ME agreed; #11 draft sent; #14 posted').",
+}
 TOOL["input_schema"]["properties"]["deals"] = {
     "type": "array",
     "minItems": 1,
@@ -125,7 +141,7 @@ TOOL["input_schema"]["properties"]["deals"] = {
         "required": ["title", "status", "creator_accepted", "deliverables"],
     },
 }
-del _props["title"]  # title only lives on individual deals
+del _props["title"], _props["source_emails"]  # these only live on individual deals
 
 
 class Extractor:
@@ -137,7 +153,8 @@ class Extractor:
         self.client = client
         self.model = model
 
-    def extract(self, thread_text: str, previous: dict | None, today: str, note: str | None = None) -> dict:
+    def extract(self, thread_text: str, previous: dict | None, today: str, note: str | None = None,
+                careful: bool = False) -> dict:
         prev = json.dumps(previous, indent=1, default=str) if previous else "(none, first time seeing this thread)"
         note_block = (
             "NOTE FROM THE CREATOR ABOUT THIS BRAND (treat as true). It describes the creator's whole "
@@ -147,12 +164,13 @@ class Extractor:
             "mention.\n" + note + "\n\n"
         ) if note else ""
         user = (
-            f"Today is {today}.\n\n{note_block}PREVIOUS RECORD:\n{prev}\n\n"
+            f"Today is {today}.\n\n{note_block}" + (CAREFUL + "\n\n" if careful else "")
+            + f"PREVIOUS RECORD:\n{prev}\n\n"
             f"EMAIL THREAD (oldest first; quoted replies removed):\n{thread_text}"
         )
         resp = self.client.messages.create(
             model=self.model,
-            max_tokens=4000,
+            max_tokens=16000 if careful else 4000,
             system=SYSTEM,
             tools=[TOOL],
             tool_choice={"type": "tool", "name": TOOL["name"]},
@@ -176,13 +194,17 @@ class Extractor:
             "These deals were extracted from ONE long email thread that was read in parts, so the same real "
             "deal may appear several times under different titles. Merge duplicates into ONE entry per real "
             "deal, oldest first, keeping the most complete and most recent details for each (amounts, "
-            "deliverables, dates, status, acceptance). Do not invent deals or details.\n\n"
+            "deliverables, dates, status, acceptance). Do not invent deals or details.\n"
+            "Only merge entries that are clearly the SAME campaign. Keep entries separate when they have a "
+            "different price, product, campaign month, brief, contract or invoice, or when one was requested "
+            "after the other was delivered or posted. Never add payments together across deals, and keep each "
+            "deal's own deliverables, dates and source_emails with it.\n\n"
             f"THREAD SUMMARY:\n{record.get('summary') or ''}\n\n"
             f"DEALS:\n{json.dumps(deals, indent=1, default=str)}"
         )
         resp = self.client.messages.create(
             model=self.model,
-            max_tokens=4000,
+            max_tokens=16000,
             system=SYSTEM,
             tools=[DEALS_TOOL],
             tool_choice={"type": "tool", "name": DEALS_TOOL["name"]},
@@ -193,6 +215,41 @@ class Extractor:
                 merged = clean(dict(block.input)).get("deals") or []
                 return [d for d in merged if isinstance(d, dict)] or deals
         return deals
+
+
+    def audit(self, thread_text: str, record: dict, today: str, note: str | None = None) -> dict:
+        """Second, independent check of a long thread: compare the extracted record with every
+        email and return a corrected record (split blended deals, fix dates, amounts, statuses)."""
+        note_block = f"NOTE FROM THE CREATOR ABOUT THIS BRAND (treat as true):\n{note}\n\n" if note else ""
+        draft = {k: v for k, v in record.items() if k not in ("history", "verification")}
+        user = (
+            f"Today is {today}.\n\n{note_block}{CAREFUL}\n\n"
+            "AUDIT TASK: below is a DRAFT RECORD made from this email thread, then the full thread. Check the "
+            "draft against the emails, field by field and deal by deal, and return the corrected record. "
+            "In particular:\n"
+            "1. Are there deals that blend two separate campaigns? Split them. Are there two entries for one "
+            "campaign? Merge them. Is any deal missing? Add it. Never add placeholder deals the emails do not support.\n"
+            "2. For each deal check the final agreed price and currency, every deliverable, usage rights, "
+            "draft and posting dates (latest agreed versions), status, creator_accepted, acceptance evidence "
+            "and accepted_date against the emails.\n"
+            "3. Make sure each deliverable and date sits under the deal it belongs to.\n"
+            "4. Fill source_emails for every deal.\n"
+            "Keep anything in the draft that the emails support; fix or drop anything they do not.\n\n"
+            f"DRAFT RECORD:\n{json.dumps(draft, indent=1, default=str)}\n\n"
+            f"EMAIL THREAD (oldest first; quoted replies removed):\n{thread_text}"
+        )
+        resp = self.client.messages.create(
+            model=self.model,
+            max_tokens=16000,
+            system=SYSTEM,
+            tools=[TOOL],
+            tool_choice={"type": "tool", "name": TOOL["name"]},
+            messages=[{"role": "user", "content": user}],
+        )
+        for block in resp.content:
+            if getattr(block, "type", None) == "tool_use":
+                return clean(dict(block.input))
+        raise RuntimeError("Model returned no structured output")
 
 
 DEALS_TOOL = {

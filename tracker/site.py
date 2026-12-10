@@ -134,6 +134,7 @@ DEAL_ONLY = {
     "title", "partnership_type", "deliverables", "deliverable_items", "draft_due_date", "post_due_date",
     "start_date", "end_date", "deadlines_text", "compensation_amount", "compensation_currency",
     "compensation_type", "compensation_text", "status", "creator_accepted", "acceptance_evidence", "accepted_date",
+    "source_emails",
 }
 
 
@@ -403,6 +404,7 @@ def deal_details(r: dict) -> dict:
                  if r.get("_section") == "unanswered" and r.get("i_replied") and r.get("last_from_me") is False
                  else r.get("next_step") or ""),
         "summary": r.get("summary") or "",
+        "sources": r.get("source_emails") or "",
         "agency": r.get("agency_name") or "",
         "gmail": f"https://mail.google.com/mail/#all/{r.get('thread_id')}",
     }
@@ -755,6 +757,7 @@ SCRIPT = """
     var dl = el('dl', 'pop-dl');
     row(dl, 'Pay', d.pay); row(dl, 'Deadlines', d.deadlines); row(dl, 'You agreed', d.accepted);
     row(dl, 'Next step', d.next); row(dl, 'Agency', d.agency); row(dl, 'Summary', d.summary);
+    row(dl, 'From the emails', d.sources);
     body.appendChild(dl);
     var a = el('a', 'pop-link', 'Open the email thread'); a.href = d.gmail; a.target = '_blank'; a.rel = 'noopener';
     body.appendChild(a);

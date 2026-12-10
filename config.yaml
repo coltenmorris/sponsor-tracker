@@ -14,7 +14,16 @@ initial_lookback_days: 60
 lookback_overlap_minutes: 90
 
 # Hard cap on Claude calls per run (cost guard). Extra threads queue for next run.
-max_llm_calls_per_run: 40
+max_llm_calls_per_run: 60
+
+# Careful review for long threads. A thread with at least this many emails is read
+# in full, from scratch, every time it changes, with extra checks that keep separate
+# deals and deliverables apart, and then audited a second time against the emails.
+# Each deal also records which emails it came from (shown as "From the emails" in
+# the pop-up). Costs about 2 Claude calls per long-thread update.
+careful_review_min_messages: 6
+# Threads longer than this many characters are read in parts (no audit pass).
+careful_review_max_chars: 300000
 
 # Claude model used for extraction. Override with the CLAUDE_MODEL repo variable.
 model: claude-sonnet-5-5
