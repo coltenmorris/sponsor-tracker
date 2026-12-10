@@ -101,33 +101,15 @@ needs_reply_unanswered_after_days: 21
 
 # Notes about specific brands, in your own words. Claude treats them as true
 # when reading that brand's emails (it still takes dates, pay and deliverables
-# from the emails). Adding or changing a note re-reads that brand's threads
+# from the emails). Adding, changing or removing a note re-reads that brand's threads
 # once on the next sync. Match is on the brand name, ignoring case.
-brand_notes:
-  Dr. Althea: >-
-    I have three deals with Dr. Althea, all in the long email thread with
-    them, each a UGC video plus an Instagram Reel for $1,000: deal 1 and
-    deal 2 are completed, and deal 3 is pending (still being discussed).
-    Other Dr. Althea emails are only outreach.
+brand_notes: {}
 
 # Exact deals for a brand, when you know them. These replace whatever the
 # tracker reads from that brand's emails on the website.
 # status: Completed, In progress, Agreed (all count as accepted) or Pending
 # (still being discussed). Only the brand's main email thread is shown.
-fixed_deals:
-  Dr. Althea:
-    - title: Deal 1
-      deliverables: [UGC video, Instagram Reel]
-      pay: 1000
-      status: Completed
-    - title: Deal 2
-      deliverables: [UGC video, Instagram Reel]
-      pay: 1000
-      status: Completed
-    - title: Deal 3 (pending)
-      deliverables: [UGC video, Instagram Reel]
-      pay: 1000
-      status: Pending
+fixed_deals: {}
 
 # Brands to keep off the Deals page. While a deal with one of these brands is
 # still "in discussion", it is shown on the Unanswered tab (Awaiting reply)
