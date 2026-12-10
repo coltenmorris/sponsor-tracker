@@ -28,6 +28,9 @@ EXTRACT_VERSION = 5
 # deadline rules improve.
 DEADLINE_VERSION = 1
 UNFINISHED_ACCEPTED = {"Agreed", "Contract sent", "In progress"}
+# Long threads (careful_review_min_messages or more emails) are read in full, from scratch, with
+# extra instructions and then audited in a second pass. Bump to re-read every long thread once.
+CAREFUL_VERSION = 1
 from .verify import verify_sender
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -110,6 +113,11 @@ def run(cfg: dict, gmail, extractor, store: Store, dry_run: bool = False, check_
                 if r.get("deadline_version", 0) < DEADLINE_VERSION
                 and (r.get("status") in UNFINISHED_ACCEPTED
                      or any(isinstance(d, dict) and d.get("status") in UNFINISHED_ACCEPTED for d in r.get("deals") or []))}
+    careful_min = int(cfg.get("careful_review_min_messages") or 6)
+    careful_chars = int(cfg.get("careful_review_max_chars") or 300000)
+    refresh |= {tid for tid, r in store.partnerships.items()
+                if (r.get("message_count") or 0) >= careful_min
+                and r.get("careful_version", 0) < CAREFUL_VERSION}
     # A brand note that is new, changed or removed re-reads that brand's threads once.
     notes = cfg.get("brand_notes") or {}
     for tid, r in store.partnerships.items():
@@ -147,7 +155,31 @@ def run(cfg: dict, gmail, extractor, store: Store, dry_run: bool = False, check_
             inbound0 = next((m for m in msgs if m.from_email != me), msgs[0])
             bn = brand_note(notes, (prev or {}).get("brand_name"), inbound0.from_name, msgs[0].subject)
             note = bn[0] if bn else None
-            if prev and tid not in refresh:
+            careful = len(msgs) >= careful_min
+            if careful:
+                # Long thread: read every email in full, from scratch, then audit the result.
+                chunks = thread_chunks(msgs, me, max_chars=careful_chars, per_message=15000)
+                if VERBOSE:
+                    log.info("Careful read of a %d-email thread (%d part(s))", len(msgs), len(chunks))
+                previous = None
+                data = None
+                for chunk in chunks:
+                    stats["llm_calls"] += 1
+                    before = data
+                    data = extractor.extract(chunk, before, now.date().isoformat(), note=note, careful=True)
+                    keep_earlier_deals(data, before)
+                if len(chunks) > 1 and len(data.get("deals") or []) > 1 and hasattr(extractor, "consolidate"):
+                    stats["llm_calls"] += 1
+                    data["deals"] = extractor.consolidate(data, now.date().isoformat(), note=note)
+                if len(chunks) == 1 and hasattr(extractor, "audit"):
+                    stats["llm_calls"] += 1
+                    try:
+                        checked = extractor.audit(chunks[0], data, now.date().isoformat(), note=note)
+                        if checked.get("deals"):
+                            data = checked
+                    except Exception:
+                        log.warning("Audit pass failed for one thread; keeping the first read")
+            elif prev and tid not in refresh:
                 # Ongoing deal, just a new reply: the record so far plus the latest emails is enough.
                 stats["llm_calls"] += 1
                 data = extractor.extract(render_thread_for_llm(msgs, me), previous, now.date().isoformat(), note=note)
@@ -209,6 +241,7 @@ def run(cfg: dict, gmail, extractor, store: Store, dry_run: bool = False, check_
                 "i_replied": any(m.from_email == me for m in msgs),
                 "extract_version": EXTRACT_VERSION,
                 "deadline_version": DEADLINE_VERSION,
+                "careful_version": CAREFUL_VERSION if len(msgs) >= careful_min else 0,
                 "note_hash": bn[1] if bn else None,
             }
             changes = store.upsert(tid, data, ver, meta)

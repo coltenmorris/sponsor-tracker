@@ -191,9 +191,9 @@ def render_thread_for_llm(msgs: list[Message], me: str, max_chars: int = 40000,
     return text
 
 
-def _block(m: Message, me: str, per_message: int) -> str:
+def _block(m: Message, me: str, per_message: int, num: str = "") -> str:
     who = "ME (the creator)" if m.from_email == me else f"{m.from_name} <{m.from_email}>"
-    return (f"--- Message {m.id} | {m.date_iso} | From: {who}\n"
+    return (f"--- {num}Message {m.id} | {m.date_iso} | From: {who}\n"
             f"Subject: {m.subject}\n"
             f"Reply-To: {m.reply_to or '(none)'}\n"
             f"Link domains: {', '.join(m.link_domains[:15]) or '(none)'}\n\n{m.body[:per_message]}\n")
@@ -202,7 +202,8 @@ def _block(m: Message, me: str, per_message: int) -> str:
 def thread_chunks(msgs: list[Message], me: str, max_chars: int = 40000, per_message: int = 5000) -> list[str]:
     """Split a thread into chronological parts that each fit max_chars, so a long
     conversation can be read in full, part by part. Short threads give one part."""
-    blocks = [_block(m, me, per_message) for m in msgs]
+    n_msgs = len(msgs)
+    blocks = [_block(m, me, per_message, f"Email #{i} of {n_msgs} | ") for i, m in enumerate(msgs, 1)]
     parts, cur, size = [], [], 0
     for b in blocks:
         if cur and size + len(b) > max_chars:
