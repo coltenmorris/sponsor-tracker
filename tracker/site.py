@@ -71,11 +71,11 @@ QUIET_AFTER_DAYS = 21
 
 
 def unanswered_counteroffer(r: dict, today: str, days: int = QUIET_AFTER_DAYS) -> bool:
-    """You counter-offered, your counteroffer is still the newest email, and the brand has not
-    replied for `days` days."""
+    """The brand went quiet: the deal is not accepted, your email (a reply or a counteroffer) is
+    still the newest one, and the brand has not answered for `days` days."""
     if r.get("fixed"):
         return False
-    if r.get("creator_accepted") != "Counter-offered" or not r.get("last_from_me"):
+    if r.get("creator_accepted") in ("Accepted", "Declined") or not r.get("last_from_me"):
         return False
     if r.get("_deal_i", 0) != r.get("_deal_n", 1) - 1:  # only the thread's latest deal
         return False
@@ -391,8 +391,10 @@ def deal_details(r: dict) -> dict:
         "deadlines": r.get("deadlines_text") or "",
         "accepted": (f'{_date(r.get("accepted_date"))}: {r["acceptance_evidence"]}' if r.get("acceptance_evidence")
                      and r.get("accepted_date") else r.get("acceptance_evidence") or ""),
-        "next": (f"Went quiet: the brand has not replied to your counteroffer since {_date(r.get('last_message_date'))}."
-                 if r.get("_section") == "quiet" and r.get("creator_accepted") == "Counter-offered"
+        "next": (f"Went quiet: the brand has not replied to "
+                 f"{'your counteroffer' if r.get('creator_accepted') == 'Counter-offered' else 'your last email'} "
+                 f"since {_date(r.get('last_message_date'))}."
+                 if r.get("_section") == "quiet" and r.get("last_from_me")
                  else (f"Waiting on your reply since {_date(r.get('last_message_date'))}. "
                        + (r.get("next_step") or "")).strip()
                  if r.get("_section") == "unanswered" and r.get("i_replied") and r.get("last_from_me") is False
@@ -451,8 +453,9 @@ def _cell(r: dict, c: str, child: bool = False, today: str | None = None) -> str
     if c == "status":
         st = norm_status(r)
         tip = st
-        if r.get("_section") == "quiet" and r.get("creator_accepted") == "Counter-offered":
-            tip = f"Went quiet: no reply to your counteroffer since {_date(r.get('last_message_date'))}."
+        if r.get("_section") == "quiet" and r.get("last_from_me"):
+            what = "your counteroffer" if r.get("creator_accepted") == "Counter-offered" else "your last email"
+            tip = f"Went quiet: no reply to {what} since {_date(r.get('last_message_date'))}."
         elif r.get("acceptance_evidence"):
             tip = f'{st}. You agreed{" on " + _date(r.get("accepted_date")) if r.get("accepted_date") else ""}: "{r["acceptance_evidence"]}"'
         elif r.get("creator_accepted") == "Counter-offered":
@@ -906,8 +909,8 @@ def _needs_action(accepted: list[dict], today: str) -> str:
             f'<tr class="na-item" data-date="{_e(d)}">'
             f'<td class="c-kind"><span class="kind {kind.lower()}">{_e(kind)}</span></td>'
             f'<td class="c-what" title="{_e(what)}">{_e(what)}</td>'
-            f'<td class="c-when num">{_due_span(d, kind, deal_id(r))}</td></tr>'
-            for d, kind, what, _ in items
+            f'<td class="c-when num">{_due_span(d, kind, deal_id(rec))}</td></tr>'
+            for d, kind, what, rec in items
         )
         bodies.append(
             f'<tbody class="na-brand"><tr class="na-head"><th scope="rowgroup" colspan="3">'
