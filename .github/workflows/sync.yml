@@ -6,13 +6,24 @@ name: Sync partnerships
 
 on:
   # Twice a day, 9 AM and 9 PM Eastern. GitHub schedules are in UTC and ignore daylight
-  # saving, so both the winter (EST) and summer (EDT) times are listed; the first step
+  # saving, so both the winter (EST) and summer (EDT) times are listed; the gate step
   # lets only the one that is really 9 o'clock in New York go ahead.
+  # GitHub sometimes drops scheduled runs when it is busy, so each time also has two
+  # backups (about 40 and 85 minutes later). A backup only syncs if no sync has
+  # happened in the last 5 hours, so a normal day still gets just two syncs.
   schedule:
-    - cron: "2 14 * * *"   # 9:02 AM EST (winter)
-    - cron: "2 2 * * *"    # 9:02 PM EST (winter)
-    - cron: "2 13 * * *"   # 9:02 AM EDT (summer)
-    - cron: "2 1 * * *"    # 9:02 PM EDT (summer)
+    - cron: "2 14 * * *"    # 9:02 AM EST (winter)
+    - cron: "2 2 * * *"     # 9:02 PM EST (winter)
+    - cron: "2 13 * * *"    # 9:02 AM EDT (summer)
+    - cron: "2 1 * * *"     # 9:02 PM EDT (summer)
+    - cron: "41 14 * * *"   # backups, winter
+    - cron: "41 2 * * *"
+    - cron: "27 15 * * *"
+    - cron: "27 3 * * *"
+    - cron: "41 13 * * *"   # backups, summer
+    - cron: "41 1 * * *"
+    - cron: "27 14 * * *"
+    - cron: "27 2 * * *"
   workflow_dispatch:         # "Run workflow" button for a manual sync
     inputs:
       backfill_since:
@@ -37,6 +48,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
+      - uses: actions/checkout@v4
+
       - name: Only run at 9 AM / 9 PM New York time
         id: gate
         env:
@@ -44,16 +57,25 @@ jobs:
         run: |
           if [ "${{ github.event_name }}" != "schedule" ]; then echo "run=yes" >> "$GITHUB_OUTPUT"; exit 0; fi
           offset=$(TZ=America/New_York date +%z)   # -0500 in winter, -0400 in summer
+          backup=no
           case "$SCHEDULE" in
             "2 14 * * *"|"2 2 * * *") want="-0500" ;;
             "2 13 * * *"|"2 1 * * *") want="-0400" ;;
+            "41 14 * * *"|"41 2 * * *"|"27 15 * * *"|"27 3 * * *") want="-0500"; backup=yes ;;
+            "41 13 * * *"|"41 1 * * *"|"27 14 * * *"|"27 2 * * *") want="-0400"; backup=yes ;;
             *) want="$offset" ;;
           esac
-          if [ "$offset" = "$want" ]; then echo "run=yes" >> "$GITHUB_OUTPUT"
-          else echo "run=no" >> "$GITHUB_OUTPUT"; echo "Not 9 o'clock in New York for this schedule; skipping."; fi
-
-      - uses: actions/checkout@v4
-        if: steps.gate.outputs.run == 'yes'
+          if [ "$offset" != "$want" ]; then
+            echo "run=no" >> "$GITHUB_OUTPUT"; echo "Not 9 o'clock in New York for this schedule; skipping."; exit 0
+          fi
+          if [ "$backup" = "yes" ]; then
+            age=$(python3 -c "import json,datetime as d;r=json.load(open('data/state.json')).get('last_run');print(int((d.datetime.now(d.timezone.utc)-d.datetime.fromisoformat(r)).total_seconds()//60) if r else 99999)" 2>/dev/null || echo 99999)
+            if [ "$age" -lt 300 ]; then
+              echo "run=no" >> "$GITHUB_OUTPUT"; echo "Backup schedule: last sync was $age minutes ago; skipping."; exit 0
+            fi
+            echo "Backup schedule: the regular sync did not run, syncing now."
+          fi
+          echo "run=yes" >> "$GITHUB_OUTPUT"
 
       - uses: actions/setup-python@v5
         if: steps.gate.outputs.run == 'yes'
