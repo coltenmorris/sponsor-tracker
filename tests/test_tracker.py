@@ -1099,3 +1099,27 @@ def test_timephoria_plain_reply_goes_quiet(tmp_path):
     p2 = (tmp_path / "unanswered.html").read_text()
     assert c["quiet"] == 1 and c["discussion"] == 1 and ">TIMEPHORIA<" in p2
     assert "has not replied to your last email since Sep 10, 2026" in p2
+
+
+def test_unfinished_accepted_deals_reread_once_for_deadline_rules():
+    from tracker.main import DEADLINE_VERSION, EXTRACT_VERSION
+
+    t1 = [raw_msg("m1", "KN", "jen@nike.com", "Nike sponsorship Reel $800"), raw_msg("m2", "KN", ME, "Draft this weekend", ts=1_700_000_100_000)]
+    t2 = [raw_msg("x1", "DN", "a@nike.com", "Nike sponsorship old"), raw_msg("x2", "DN", ME, "Thanks", ts=1_700_000_100_000)]
+    base = {"i_replied": True, "creator_accepted": "Accepted", "deals": [], "extract_version": EXTRACT_VERSION}
+    store = Store(state={"partnerships": {
+        "KN": {**base, "thread_id": "KN", "status": "In progress", "last_message_id": "m2"},
+        "DN": {**base, "thread_id": "DN", "status": "Completed", "last_message_id": "x2"},
+    }})
+    ex = FakeExtractor()
+    run(CFG, FakeGmail({"KN": t1, "DN": t2}), ex, store, check_dns=False)
+    assert ex.calls == 1  # only the unfinished accepted deal
+    assert store.partnerships["KN"]["deadline_version"] == DEADLINE_VERSION
+    run(CFG, FakeGmail({"KN": t1, "DN": t2}), ex, store, check_dns=False)
+    assert ex.calls == 1  # and only once
+
+
+def test_extractor_rules_cover_promised_draft_windows():
+    from tracker.extractor import SYSTEM
+
+    assert "Dec 12-13" in SYSTEM and "LAST day" in SYSTEM and "committed to it" in SYSTEM

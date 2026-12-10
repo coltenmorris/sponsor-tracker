@@ -23,6 +23,10 @@ ACCEPTED_STATUSES = {"Agreed", "Contract sent", "In progress", "Completed"}
 # Bump whenever extraction improves in a way that should be applied to existing deals.
 # Threads you've replied in (and accepted deals) read with an older version are re-read in full once.
 EXTRACT_VERSION = 5
+# Bump to re-read only accepted, unfinished deals (cheaper than EXTRACT_VERSION) when the
+# deadline rules improve.
+DEADLINE_VERSION = 1
+UNFINISHED_ACCEPTED = {"Agreed", "Contract sent", "In progress"}
 from .verify import verify_sender
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -101,6 +105,10 @@ def run(cfg: dict, gmail, extractor, store: Store, dry_run: bool = False, check_
     refresh = {tid for tid, r in store.partnerships.items()
                if (r.get("i_replied") or r.get("status") in ACCEPTED_STATUSES)
                and r.get("extract_version", 0) < EXTRACT_VERSION}
+    refresh |= {tid for tid, r in store.partnerships.items()
+                if r.get("deadline_version", 0) < DEADLINE_VERSION
+                and (r.get("status") in UNFINISHED_ACCEPTED
+                     or any(isinstance(d, dict) and d.get("status") in UNFINISHED_ACCEPTED for d in r.get("deals") or []))}
     # A brand note that is new or changed re-reads that brand's threads once.
     notes = cfg.get("brand_notes") or {}
     for tid, r in store.partnerships.items():
@@ -197,6 +205,7 @@ def run(cfg: dict, gmail, extractor, store: Store, dry_run: bool = False, check_
                 "last_from_me": last.from_email == me,
                 "i_replied": any(m.from_email == me for m in msgs),
                 "extract_version": EXTRACT_VERSION,
+                "deadline_version": DEADLINE_VERSION,
                 "note_hash": bn[1] if bn else None,
             }
             changes = store.upsert(tid, data, ver, meta)
