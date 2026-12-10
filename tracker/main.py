@@ -1,4 +1,4 @@
-"""Daily sync: Gmail -> Claude extraction -> sender verification -> tracker files.
+"""Scheduled sync (9 AM and 9 PM Eastern): Gmail -> Claude extraction -> sender verification -> tracker files.
 
 Run locally:   python -m tracker.main
 Dry run:       python -m tracker.main --dry-run   (no files written, prints results)

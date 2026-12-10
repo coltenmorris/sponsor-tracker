@@ -5,8 +5,14 @@ name: Sync partnerships
 # nothing is committed. Run logs show only counts either way.
 
 on:
+  # Twice a day, 9 AM and 9 PM Eastern. GitHub schedules are in UTC and ignore daylight
+  # saving, so both the winter (EST) and summer (EDT) times are listed; the first step
+  # lets only the one that is really 9 o'clock in New York go ahead.
   schedule:
-    - cron: "17 12 * * *"  # once a day at 12:17 UTC = 7:17 AM Eastern (8:17 AM during daylight saving)
+    - cron: "2 14 * * *"   # 9:02 AM EST (winter)
+    - cron: "2 2 * * *"    # 9:02 PM EST (winter)
+    - cron: "2 13 * * *"   # 9:02 AM EDT (summer)
+    - cron: "2 1 * * *"    # 9:02 PM EDT (summer)
   workflow_dispatch:         # "Run workflow" button for a manual sync
     inputs:
       backfill_since:
@@ -31,16 +37,35 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
+      - name: Only run at 9 AM / 9 PM New York time
+        id: gate
+        env:
+          SCHEDULE: ${{ github.event.schedule }}
+        run: |
+          if [ "${{ github.event_name }}" != "schedule" ]; then echo "run=yes" >> "$GITHUB_OUTPUT"; exit 0; fi
+          offset=$(TZ=America/New_York date +%z)   # -0500 in winter, -0400 in summer
+          case "$SCHEDULE" in
+            "2 14 * * *"|"2 2 * * *") want="-0500" ;;
+            "2 13 * * *"|"2 1 * * *") want="-0400" ;;
+            *) want="$offset" ;;
+          esac
+          if [ "$offset" = "$want" ]; then echo "run=yes" >> "$GITHUB_OUTPUT"
+          else echo "run=no" >> "$GITHUB_OUTPUT"; echo "Not 9 o'clock in New York for this schedule; skipping."; fi
+
       - uses: actions/checkout@v4
+        if: steps.gate.outputs.run == 'yes'
 
       - uses: actions/setup-python@v5
+        if: steps.gate.outputs.run == 'yes'
         with:
           python-version: "3.12"
           cache: pip
 
       - run: pip install -r requirements.txt
+        if: steps.gate.outputs.run == 'yes'
 
       - name: Run tracker
+        if: steps.gate.outputs.run == 'yes'
         env:
           GMAIL_CLIENT_ID: ${{ secrets.GMAIL_CLIENT_ID }}
           GMAIL_CLIENT_SECRET: ${{ secrets.GMAIL_CLIENT_SECRET }}
@@ -57,6 +82,7 @@ jobs:
           python -m tracker.main $ARGS
 
       - name: Commit updated tracker
+        if: steps.gate.outputs.run == 'yes'
         run: |
           [ -f PARTNERSHIPS.md ] || { echo "Repo saving is off; nothing to commit"; exit 0; }
           git config user.name "partnership-bot"

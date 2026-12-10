@@ -1,5 +1,5 @@
 # Where deal data is saved.
-#   true:  every daily run commits PARTNERSHIPS.md and data/ to this repo, so
+#   true:  every sync commits PARTNERSHIPS.md and data/ to this repo, so
 #          ANYONE who can see the repo sees every deal. On a public repo that is
 #          the whole internet. The Google Sheet is optional (also updated if set).
 #   false: nothing about your deals is ever written to the repo; everything goes
