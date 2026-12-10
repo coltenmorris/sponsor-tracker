@@ -82,16 +82,13 @@ a.stat:hover .stat-l { color: var(--ink); text-decoration: underline; text-under
 .chip:focus-visible { outline: 1px solid var(--pink); outline-offset: 3px; }
 
 /* Tables */
-/* Darker panel behind tables and the calendar, fading out softly at the left and right edges */
-.table-wrap, .cal { --panel-bg: rgba(18, 54, 96, 0.5);
-  --fade: 64px; margin-left: calc(-1 * var(--fade)); margin-right: calc(-1 * var(--fade)); padding-left: var(--fade); padding-right: var(--fade);
-  background: linear-gradient(90deg, rgba(18, 54, 96, 0) 0, var(--panel-bg) calc(var(--fade) + 24px), var(--panel-bg) calc(100% - var(--fade) - 24px), rgba(18, 54, 96, 0) 100%); }
-.table-wrap { overflow: auto; max-height: 72vh; }
+.table-wrap { overflow: auto; max-height: 72vh; border-top: 1px solid var(--rule-strong); border-bottom: 1px solid var(--rule);
+  background: linear-gradient(180deg, rgba(18, 52, 92, 0.55) 0%, rgba(22, 62, 108, 0.42) 100%); }
 table.deals { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 14px; table-layout: fixed; min-width: 1000px; }
 table.compact { min-width: 520px; }
 table.deals th, table.deals td { height: 48px; padding: 0 14px; text-align: left; vertical-align: middle; border-bottom: 1px solid var(--rule);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-table.deals thead th { position: sticky; top: 0; z-index: 2; height: 38px; background: rgba(16, 46, 84, 0.62); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+table.deals thead th { position: sticky; top: 0; z-index: 2; height: 38px; background: rgb(24, 64, 108);
   font-size: 11px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
 table.deals thead th button { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; width: 100%; }
 table.deals thead th.num button { justify-content: flex-end; }
@@ -100,13 +97,6 @@ table.deals thead th[aria-sort="descending"] button::after { content: "↓"; opa
 table.deals thead th[aria-sort="ascending"] button::after { content: "↑"; opacity: 1; color: var(--ink); }
 table.deals thead th button:focus-visible { outline: 1px solid var(--pink); outline-offset: 3px; }
 table.deals tbody tr:hover > * { background: var(--hover); }
-/* header and row lines fade out at the edges too */
-table.deals thead th:first-child { background: linear-gradient(90deg, rgba(16, 46, 84, 0), rgba(16, 46, 84, 0.62) 80px); }
-table.deals thead th:last-child { background: linear-gradient(270deg, rgba(16, 46, 84, 0), rgba(16, 46, 84, 0.62) 80px); }
-table.deals tr > :first-child { border-image: linear-gradient(90deg, rgba(255, 255, 255, 0), var(--rule) 80px) 1; }
-table.deals tr > :last-child { border-image: linear-gradient(270deg, rgba(255, 255, 255, 0), var(--rule) 80px) 1; }
-table.deals tr > :only-child { border-image: linear-gradient(90deg, rgba(255, 255, 255, 0), var(--rule) 80px, var(--rule) calc(100% - 80px), rgba(255, 255, 255, 0)) 1; }
-.cal-grid { border-image: linear-gradient(90deg, rgba(255, 255, 255, 0), var(--rule) 7%, var(--rule) 93%, rgba(255, 255, 255, 0)) 1; }
 table.deals tbody tr:last-child > * { border-bottom: 0; }
 table.deals tr[hidden], table.deals tbody[hidden] { display: none; }
 table.deals .num { text-align: right; font-variant-numeric: tabular-nums; }
@@ -170,7 +160,9 @@ button.due:focus-visible { outline: 1px solid var(--pink); outline-offset: 2px; 
 .na-empty td { text-align: center; color: var(--muted); }
 
 /* Week calendar */
-.cal { margin-top: 10px; }
+.cal { margin: 10px 0 0; border-top: 1px solid var(--rule-strong); border-bottom: 1px solid var(--rule);
+  background: linear-gradient(180deg, rgba(18, 52, 92, 0.5) 0%, rgba(22, 62, 108, 0.36) 100%); }
+.cal .cal-bar { padding-left: 12px; padding-right: 12px; }
 .cal-bar { display: flex; align-items: center; gap: 10px; padding: 14px 0; }
 .cal-today { font: inherit; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink); background: transparent;
   border: 1px solid var(--rule-strong); border-radius: 999px; padding: 6px 14px; cursor: pointer; }
@@ -247,7 +239,6 @@ body > footer p { max-width: 640px; }
 @media (max-width: 700px) {
   .wrap { padding: 0 18px; }
   .board { padding: 0 18px 28px; }
-  .table-wrap, .cal { --fade: 18px; }
   header.site .wrap { height: auto; padding-top: 12px; padding-bottom: 10px; flex-direction: column; align-items: flex-start; gap: 6px; }
   nav.tabs a { margin: 0 18px 0 0; }
   .hero { grid-template-columns: 1fr; padding: 34px 0 14px; row-gap: 18px; }
@@ -260,7 +251,7 @@ body > footer p { max-width: 640px; }
   table.deals, table.compact { min-width: 0; font-size: 13px; }
   table.deals .c-ind, table.deals .c-deliv, table.deals .c-dates, table.deals .c-type, table.deals .c-paid { display: none; }
   table.deals thead th { font-size: 10px; letter-spacing: 0.06em; }
-  .c-brand { width: 31%; }
+  .c-brand { width: 31%; background: rgb(30, 74, 120); }
   #deals .c-status { width: 24%; } #deals .c-pay { width: 18%; } #deals .c-due { width: 27%; } #deals .c-last { display: none; }
   #discussion .c-status { width: 24%; } #discussion .c-pay { width: 18%; } #discussion .c-due { width: 27%; } #discussion .c-last { display: none; }
   #inbox .c-brand { width: 42%; } #inbox .c-pay { width: 32%; } #inbox .c-last { width: 26%; }
