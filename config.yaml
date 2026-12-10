@@ -13,6 +13,15 @@ initial_lookback_days: 60
 # between scheduled runs (GitHub schedules can start a few minutes late).
 lookback_overlap_minutes: 90
 
+# Spending cap per day (New York time), in US dollars, counted from the token usage of
+# each Claude call. When it is reached, the remaining emails wait for the next run.
+daily_budget_usd: 0.10
+
+# Prices per million tokens [input, output] used for the budget. Defaults are built in;
+# add a line here if Anthropic changes a price or you use another model.
+model_prices:
+  claude-haiku-5-5: [0.10, 0.50]
+
 # Hard cap on Claude calls per run (cost guard). Extra threads queue for next run.
 max_llm_calls_per_run: 60
 
@@ -24,12 +33,12 @@ max_llm_calls_per_run: 60
 careful_review_min_messages: 6
 # Model for the careful review (stronger and slower than the everyday model).
 # Override with the CLAUDE_CAREFUL_MODEL repo variable.
-careful_review_model: claude-opus-5-5
+careful_review_model: null   # null = same as model (Haiku). Opus/Sonnet cost 20 to 40x more.
 # Threads longer than this many characters are read in parts (no audit pass).
-careful_review_max_chars: 300000
+careful_review_max_chars: 280000   # keeps each Haiku call under 100K tokens (the cheaper price tier)
 
 # Claude model used for extraction. Override with the CLAUDE_MODEL repo variable.
-model: claude-sonnet-5-5
+model: claude-haiku-5-5
 
 # Spam folder is skipped by default. Set true if brand emails land there.
 include_spam: false

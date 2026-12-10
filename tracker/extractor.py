@@ -147,8 +147,31 @@ TOOL["input_schema"]["properties"]["deals"] = {
 del _props["title"], _props["source_emails"]  # these only live on individual deals
 
 
+# USD per million tokens: (input, output). Haiku 5.5 costs 5x more on prompts over 100K tokens.
+# Override in config.yaml (model_prices). Used only for the daily budget.
+PRICES = {
+    "claude-haiku-5-5": (0.10, 0.50),
+    "claude-sonnet-5-5": (2.00, 10.00),
+    "claude-opus-5-5": (4.00, 20.00),
+}
+LONG_PROMPT_TOKENS = {"claude-haiku-5-5": (100_000, 5.0)}  # (threshold, multiplier)
+
+
+def call_cost(model: str, usage, prices: dict | None = None) -> float:
+    """Dollar cost of one API call from its usage block. Unknown models count at Opus rates
+    so the budget errs on the safe side."""
+    prices = {**PRICES, **(prices or {})}
+    pin, pout = prices.get(model, PRICES["claude-opus-5-5"])
+    inp = (getattr(usage, "input_tokens", 0) or 0) + (getattr(usage, "cache_creation_input_tokens", 0) or 0) \
+        + (getattr(usage, "cache_read_input_tokens", 0) or 0)
+    out = getattr(usage, "output_tokens", 0) or 0
+    th = LONG_PROMPT_TOKENS.get(model)
+    mult = th[1] if th and inp > th[0] else 1.0
+    return (inp * pin + out * pout) * mult / 1_000_000
+
+
 class Extractor:
-    def __init__(self, model: str, client=None, careful_model: str | None = None):
+    def __init__(self, model: str, client=None, careful_model: str | None = None, prices: dict | None = None):
         if client is None:
             import anthropic
 
@@ -157,6 +180,15 @@ class Extractor:
         self.model = model
         self.careful_model = careful_model or model  # stronger model for long threads
         self.careful_ok = True  # set False for the rest of the run if the careful model is refused
+        self.prices = prices or {}
+        self.spent = 0.0  # dollars spent on API calls by this extractor
+
+    def _call(self, **kw):
+        resp = self.client.messages.create(**kw)
+        usage = getattr(resp, "usage", None)
+        if usage is not None:
+            self.spent += call_cost(kw["model"], usage, self.prices)
+        return resp
 
     def _create(self, careful: bool, **kw):
         """Call the API. Careful calls use the careful model; if the API refuses it (wrong name,
@@ -170,13 +202,13 @@ class Extractor:
                     "role": "user",
                     "content": kw["messages"][-1]["content"] + "\n\nAnswer only by calling the "
                                f"{kw['tool_choice']['name']} tool."}]
-                resp = self.client.messages.create(model=self.careful_model, **ckw)
+                resp = self._call(model=self.careful_model, **ckw)
                 if any(getattr(b, "type", None) == "tool_use" for b in resp.content):
                     return resp
                 import logging
                 logging.getLogger("tracker").warning(
                     "Careful-review model gave no structured answer; using %s for this thread.", self.model)
-                return self.client.messages.create(model=self.model, **kw)
+                return self._call(model=self.model, **kw)
             except Exception as e:
                 status = getattr(e, "status_code", None)
                 if status not in (400, 403, 404):
@@ -187,7 +219,7 @@ class Extractor:
                 logging.getLogger("tracker").warning(
                     "Careful-review model %s was refused (%s %s); using %s instead for this run.",
                     self.careful_model, status, reason, self.model)
-        return self.client.messages.create(model=self.model, **kw)
+        return self._call(model=self.model, **kw)
 
     def extract(self, thread_text: str, previous: dict | None, today: str, note: str | None = None,
                 careful: bool = False) -> dict:

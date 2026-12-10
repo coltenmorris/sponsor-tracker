@@ -1266,3 +1266,32 @@ def test_careful_model_uses_auto_tool_choice_and_falls_back_without_tool_call():
     ex.extract("t", None, "2026-12-10")                        # everyday, forced
     ex.audit("t", {}, "2026-12-10")                            # strong gives text only -> everyday
     assert seen == [("strong", "auto"), ("everyday", "tool"), ("strong", "auto"), ("everyday", "tool")]
+
+
+def test_daily_budget_stops_calls_and_carries_over():
+    class Costly(FakeExtractor):
+        spent = 0.0
+        def extract(self, text, previous, today, note=None, **kw):
+            self.spent += 0.006
+            return super().extract(text, previous, today)
+
+    threads = {f"B{i}": [raw_msg(f"b{i}", f"B{i}", "Ana <ana@nike.com>", "Nike sponsorship offer", ts=1_700_000_000_000 + i)]
+               for i in range(4)}
+    ex, store = Costly(), Store(state={})
+    stats = run({**CFG, "daily_budget_usd": 0.01}, FakeGmail(threads), ex, store, check_dns=False)
+    assert stats["new"] == 2 and len(store.state["pending"]) == 2  # stopped once $0.01 was reached
+    assert abs(store.state["spend"]["usd"] - 0.012) < 1e-9
+    stats = run({**CFG, "daily_budget_usd": 0.01}, FakeGmail(threads), ex, store, check_dns=False)
+    assert stats["llm_calls"] == 0  # same day, budget already used: nothing more today
+    store.state["spend"]["day"] = "2000-01-01"  # a new day
+    run({**CFG, "daily_budget_usd": 0.01}, FakeGmail(threads), ex, store, check_dns=False)
+    assert len(store.partnerships) == 4 and not store.state["pending"]
+
+
+def test_call_cost_uses_prices_and_haiku_long_prompt_tier():
+    from tracker.extractor import call_cost
+    U = lambda i, o: type("U", (), {"input_tokens": i, "output_tokens": o})()
+    assert abs(call_cost("claude-haiku-5-5", U(50_000, 2_000)) - 0.006) < 1e-9
+    assert abs(call_cost("claude-haiku-5-5", U(150_000, 2_000)) - 0.08) < 1e-9  # 5x over 100K tokens
+    assert abs(call_cost("claude-sonnet-5-5", U(1_000_000, 0)) - 2.0) < 1e-9
+    assert call_cost("mystery-model", U(1_000_000, 0)) == 4.0  # unknown: counted at the high rate
