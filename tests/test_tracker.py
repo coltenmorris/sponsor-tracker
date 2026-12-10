@@ -1226,3 +1226,25 @@ def test_careful_rules_cover_proposals_and_packages():
     ex = Extractor("everyday", client=c, careful_model="strong")
     ex.extract("t", None, "2026-12-10"); ex.extract("t", None, "2026-12-10", careful=True); ex.audit("t", {}, "2026-12-10")
     assert c.models == ["everyday", "strong", "strong"]
+
+
+def test_careful_model_refused_falls_back_to_everyday_model():
+    from tracker.extractor import Extractor
+
+    class Refused(Exception):
+        status_code = 400
+        message = "model does not support this option"
+
+    models = []
+    def create(**kw):
+        models.append(kw["model"])
+        if kw["model"] == "strong":
+            raise Refused()
+        class B: type = "tool_use"; input = {"is_partnership": True, "deals": [{"title": "x"}]}
+        class R: content = [B()]
+        return R()
+    client = type("C", (), {"messages": type("M", (), {"create": staticmethod(create)})})()
+    ex = Extractor("everyday", client=client, careful_model="strong")
+    assert ex.extract("t", None, "2026-12-10", careful=True)["deals"]
+    ex.audit("t", {}, "2026-12-10")
+    assert models == ["strong", "everyday", "everyday"]  # refused once, then not tried again this run

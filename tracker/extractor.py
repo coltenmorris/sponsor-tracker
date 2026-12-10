@@ -156,6 +156,25 @@ class Extractor:
         self.client = client
         self.model = model
         self.careful_model = careful_model or model  # stronger model for long threads
+        self.careful_ok = True  # set False for the rest of the run if the careful model is refused
+
+    def _create(self, careful: bool, **kw):
+        """Call the API. Careful calls use the careful model; if the API refuses it (wrong name,
+        no access, unsupported option), log the API's reason once and use the everyday model."""
+        if careful and self.careful_ok and self.careful_model != self.model:
+            try:
+                return self.client.messages.create(model=self.careful_model, **kw)
+            except Exception as e:
+                status = getattr(e, "status_code", None)
+                if status not in (400, 403, 404):
+                    raise
+                self.careful_ok = False
+                import logging
+                reason = str(getattr(e, "message", "") or "")[:300]
+                logging.getLogger("tracker").warning(
+                    "Careful-review model %s was refused (%s %s); using %s instead for this run.",
+                    self.careful_model, status, reason, self.model)
+        return self.client.messages.create(model=self.model, **kw)
 
     def extract(self, thread_text: str, previous: dict | None, today: str, note: str | None = None,
                 careful: bool = False) -> dict:
@@ -172,8 +191,8 @@ class Extractor:
             + f"PREVIOUS RECORD:\n{prev}\n\n"
             f"EMAIL THREAD (oldest first; quoted replies removed):\n{thread_text}"
         )
-        resp = self.client.messages.create(
-            model=self.careful_model if careful else self.model,
+        resp = self._create(
+            careful,
             max_tokens=16000 if careful else 4000,
             system=SYSTEM,
             tools=[TOOL],
@@ -206,8 +225,8 @@ class Extractor:
             f"THREAD SUMMARY:\n{record.get('summary') or ''}\n\n"
             f"DEALS:\n{json.dumps(deals, indent=1, default=str)}"
         )
-        resp = self.client.messages.create(
-            model=self.model,
+        resp = self._create(
+            False,
             max_tokens=16000,
             system=SYSTEM,
             tools=[DEALS_TOOL],
@@ -245,8 +264,8 @@ class Extractor:
             f"DRAFT RECORD:\n{json.dumps(draft, indent=1, default=str)}\n\n"
             f"EMAIL THREAD (oldest first; quoted replies removed):\n{thread_text}"
         )
-        resp = self.client.messages.create(
-            model=self.careful_model,
+        resp = self._create(
+            True,
             max_tokens=16000,
             system=SYSTEM,
             tools=[TOOL],
