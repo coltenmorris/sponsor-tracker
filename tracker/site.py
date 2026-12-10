@@ -852,7 +852,7 @@ def _page(title: str, active: str, counts: dict, last_sync: str, content: str,
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title} · Partnership Tracker</title>
-<link rel="preload" href="fonts/inter-latin-200-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/inter-latin-300-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css?v={css_v}">
 <script src="snow.js?v={js_v}" defer></script>
 </head>
