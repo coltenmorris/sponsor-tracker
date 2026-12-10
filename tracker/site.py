@@ -890,7 +890,7 @@ def _page(title: str, active: str, counts: dict, last_sync: str, content: str,
 def _needs_action(accepted: list[dict], today: str) -> str:
     """Brands with deliverables due: each deliverable with Draft or Post and its date.
     Built from accepted, unfinished deals: every upcoming deadline, plus late ones (up to 14
-    days). The browser applies the dates, so it stays right between daily syncs."""
+    days). The browser applies the dates, so it stays right between syncs."""
     brands: dict[str, list] = {}
     for r in accepted:
         if norm_status(r) in ("Completed", "Declined"):

@@ -1,6 +1,6 @@
 # Partnership Tracker
 
-Watches one Gmail inbox once a day, finds sponsorship, partnership and collab emails, checks whether the sender really belongs to the brand, and keeps a running tracker that updates as each email chain continues.
+Watches one Gmail inbox twice a day (9 AM and 9 PM Eastern), finds sponsorship, partnership and collab emails, checks whether the sender really belongs to the brand, and keeps a running tracker that updates as each email chain continues.
 
 **Where results go** (set by `save_deals_to_repo` in `config.yaml`, currently `true`):
 
@@ -45,7 +45,7 @@ Click any column heading to sort. Every row is one line; hover a cell to see the
 
 ### Historic sync
 
-To pull in older deals once, go to **Actions > Sync partnerships > Run workflow**, enter a date in **Historic sync** (e.g. `2026-06-15`), and click **Run workflow**. It searches Gmail from that date using the sponsorship keywords, reads up to 400 matching threads (change with **Max emails**), and anything beyond that is picked up by the following daily runs. Leave the fields blank for a normal sync.
+To pull in older deals once, go to **Actions > Sync partnerships > Run workflow**, enter a date in **Historic sync** (e.g. `2026-06-15`), and click **Run workflow**. It searches Gmail from that date using the sponsorship keywords, reads up to 400 matching threads (change with **Max emails**), and anything beyond that is picked up by the following scheduled runs. Leave the fields blank for a normal sync.
 
 ### Changing who can see deals later
 
@@ -103,7 +103,7 @@ Every score includes the reasons, so you can see exactly why something was flagg
 1. Go to <https://console.cloud.google.com/>, create a project (e.g. "Partnership Tracker").
 2. **APIs & Services > Library**: enable **Gmail API** and **Google Sheets API**.
 3. **APIs & Services > OAuth consent screen** (Google Auth Platform): choose **External**, fill in the app name and your email, and add the Gmail account you want tracked as a **test user**.
-4. **Publish the app** (Audience > Publish app, status "In production"). This matters: while the app is in "Testing", Google expires sign-ins after 7 days and the daily job would stop working. For personal use you do not need Google's verification; you will just click through an "unverified app" warning once.
+4. **Publish the app** (Audience > Publish app, status "In production"). This matters: while the app is in "Testing", Google expires sign-ins after 7 days and the scheduled job would stop working. For personal use you do not need Google's verification; you will just click through an "unverified app" warning once.
 5. **Credentials > Create credentials > OAuth client ID > Desktop app**. Download the JSON file.
 
 ### 2. Get a refresh token (on your computer)
@@ -148,7 +148,7 @@ Optional repo **variable** (Variables tab) `CLAUDE_MODEL` overrides the model in
 
 ### 6. Run it
 
-**Actions > Sync partnerships > Run workflow.** If GitHub asks you to enable workflows first, click the button to allow them. The first run looks back 60 days (`initial_lookback_days`), then it runs once a day on its own (7:17 AM Eastern). To change the time, edit the `cron` line in `.github/workflows/sync.yml` (times are in UTC). You can also trigger a sync anytime with **Run workflow**. Open `PARTNERSHIPS.md` in the repo to see results.
+**Actions > Sync partnerships > Run workflow.** If GitHub asks you to enable workflows first, click the button to allow them. The first run looks back 60 days (`initial_lookback_days`), then it runs twice a day on its own, at about 9 AM and 9 PM Eastern (GitHub can start scheduled runs a few minutes late). The workflow lists both the winter and summer UTC times and skips whichever is not 9 o'clock in New York, so daylight saving is handled. To change the times, edit the `cron` lines and the matching check in `.github/workflows/sync.yml`. You can also trigger a sync anytime with **Run workflow**. Open `PARTNERSHIPS.md` in the repo to see results.
 
 ---
 
