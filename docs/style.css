@@ -308,7 +308,7 @@ body > footer p { max-width: 640px; }
 .cal { padding: 0 6px 6px; border-top-color: rgba(255, 255, 255, 0.5); }
 .cal-bar { padding: 14px 12px; }
 .cal-grid { border-top: 1px solid var(--rule); }
-.cal-day.is-today { background: rgba(255, 255, 255, 0.12); border-radius: 16px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35); }
+.cal-day.is-today { background: rgba(255, 255, 255, 0.1); border-radius: 0; box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.75); }
 .cal-ev { border-radius: 10px; background: rgba(255, 255, 255, 0.14); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3); }
 
 /* table header: a clearer strip of glass that stays readable while scrolling */
@@ -349,7 +349,6 @@ dialog#pop::backdrop { background: rgba(18, 48, 85, 0.25); -webkit-backdrop-filt
   .table-wrap, .cal { border-radius: 20px; }
   table.deals th:first-child, table.deals td:first-child { padding-left: 14px; }
   table.deals th:last-child, table.deals td:last-child { padding-right: 14px; }
-  .cal-day.is-today { border-radius: 14px; }
   #needs td:last-child { padding-right: 8px; }
   #needs td:first-child { padding-left: 10px; }
   #needs col.w-when { width: 92px; }
