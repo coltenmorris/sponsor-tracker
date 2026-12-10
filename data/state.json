@@ -289,9 +289,24 @@
       "at": "2026-12-08T23:30:46+00:00",
       "last_message_id": "1a2574161a5dc25b",
       "reason": "Platform notification: Creatorland network invite from Faith O'Moore; the mentioned paid opportunity is not described in the email."
+    },
+    "1a25c643fb673e28": {
+      "at": "2026-12-10T02:57:30+00:00",
+      "last_message_id": "1a25c643fb673e28",
+      "reason": "Promotional marketing email from KOVE offering a discounted subscription; no partnership proposed to the creator."
+    },
+    "1a25cc7fff6770a5": {
+      "at": "2026-12-10T02:57:27+00:00",
+      "last_message_id": "1a25cc7fff6770a5",
+      "reason": "Talent agency cold outreach requesting a meeting about representation; no specific brand deal proposed yet."
+    },
+    "1a25cd88cdc291d5": {
+      "at": "2026-12-10T02:57:24+00:00",
+      "last_message_id": "1a25cd88cdc291d5",
+      "reason": "Generic invitation to join a brand-collab matchmaking platform; no specific brand is proposing a deal."
     }
   },
-  "last_run": "2026-12-08T23:30:29+00:00",
+  "last_run": "2026-12-10T02:56:56+00:00",
   "partnerships": {
     "19ec90b2baef6a3c": {
       "agency_domain": "nichesocieties.com",
@@ -2463,13 +2478,14 @@
         }
       ],
       "i_replied": true,
-      "last_from_me": true,
-      "last_message_date": "2026-12-02T17:15:49-06:00",
-      "last_message_id": "1a2390afc5d10f6b",
+      "last_from_me": false,
+      "last_message_date": "2026-12-09T14:44:28-08:00",
+      "last_message_id": "1a25cfafc5c88d4d",
       "location": "Marina del Rey, CA, USA",
       "location_source": "email",
-      "message_count": 20,
+      "message_count": 21,
       "next_step": "Wait for Min Kwak to approve the revised invoice ($500 per video, $1,000 total) and process payment.",
+      "note_hash": null,
       "official_domain": "starface.world",
       "official_domain_source": "unknown",
       "partnership_type": "UGC (content for brand)",
@@ -2480,7 +2496,7 @@
       "subject": "Abby Winter | Starface UGC | Invoice",
       "summary": "Creator produced 2 UGC videos plus 60 days of paid usage for Starface via agency Arcus LLC. Invoice was revised to $500 per video after a $600 mistake; the revised invoice was sent 2026-12-02 and payment is pending.",
       "thread_id": "19f484b775524529",
-      "updated_at": "2026-12-03T14:20:44+00:00",
+      "updated_at": "2026-12-10T02:57:14+00:00",
       "verification": {
         "label": "NA (brand domain unknown)",
         "official_domain": "",
@@ -20145,24 +20161,25 @@
       "compensation_text": "$1,560 USD total: $1,500 collaboration fee plus $60 PayPal transaction fee covered by brand (brand confirmed Nov 12)",
       "compensation_type": "Flat fee",
       "creator_accepted": "Accepted",
-      "deadlines_text": "Target go-live around December 17, 2026 (campaign Weeks 3-4 of December). Draft due date not stated.",
+      "deadlines_text": "Target go-live around December 17, 2026 (campaign Weeks 3-4 of December). Creator promised first draft by this weekend (Dec 12-13); brand confirmed Dec 10 they want it then.",
       "deals": [
         {
           "acceptance_evidence": "Creator wrote \"Yay!! Happy we could make this work :)\" after brand confirmed $1,500 fee for 1 Reel + 14 days usage",
+          "acceptance_evidence_note": null,
           "accepted_date": "2026-11-11",
           "compensation_amount": 1560,
           "compensation_currency": "USD",
           "compensation_text": "$1,560 USD total: $1,500 collaboration fee plus $60 PayPal transaction fee covered by brand",
           "compensation_type": "Flat fee",
           "creator_accepted": "Accepted",
-          "deadlines_text": "Target go-live around December 17, 2026; campaign window December Weeks 3-4. Draft due date not stated.",
+          "deadlines_text": "Target go-live around December 17, 2026; campaign window December Weeks 3-4. Draft due date not stated; creator promised first draft by weekend of Dec 12-13.",
           "deliverable_items": [
             {
               "deliverables": [],
               "draft_due": null,
               "item": "1 Dedicated Instagram Reel (TT/IG)",
               "keep_live": "14 days paid usage",
-              "notes": "Target go-live around December 17 (campaign Weeks 3-4 of December). Content guide provided; product confidential until official December teaser.",
+              "notes": "Target go-live around December 17 (campaign Weeks 3-4 of December). Content guide provided; product confidential until official December teaser. Creator promised first draft by weekend of Dec 12-13.",
               "platform": "Instagram",
               "post_due": "2026-12-17",
               "red_flags": []
@@ -20174,15 +20191,11 @@
           ],
           "draft_due_date": null,
           "end_date": null,
-          "next_step": "Sign the final Modusign agreement if not done; reply to the Dec 8 check-in with a first-draft date; create the Reel for a December 17 go-live.",
           "partnership_type": "Paid sponsorship",
           "post_due_date": "2026-12-17",
-          "red_flags": [
-            "Requested PayPal account screenshots and ID/bank statements for contract verification"
-          ],
+          "red_flags": [],
           "start_date": "2026-11-25",
           "status": "In progress",
-          "summary": "1 dedicated Instagram Reel with 14 days paid usage for $1,560 USD total. Products received; content draft in progress; final agreement pending e-signature.",
           "title": "KNOCK Caramel Glaze Soiree Reel campaign"
         }
       ],
@@ -20192,7 +20205,7 @@
           "draft_due": null,
           "item": "1 Dedicated Instagram Reel (TT/IG)",
           "keep_live": "14 days paid usage",
-          "notes": "Target go-live around December 17 (campaign Weeks 3-4 of December); brand open to adjusting. Content guide provided; product confidential until official December teaser. Creator is back from travel Dec 4 and has received the package.",
+          "notes": "Target go-live around December 17 (campaign Weeks 3-4 of December). Brand open to adjusting. Content guide provided; product confidential until official December teaser. Creator says first draft by weekend of Dec 12-13 (brand asked for it Dec 10).",
           "platform": "Instagram",
           "post_due": "2026-12-17",
           "red_flags": []
@@ -20329,39 +20342,55 @@
               "to": "$1,560 USD total: $1,500 collaboration fee plus $60 PayPal transaction fee covered by brand (brand confirmed Nov 12)"
             }
           ]
+        },
+        {
+          "at": "2026-12-10T02:57:04+00:00",
+          "changes": [
+            {
+              "field": "deadlines_text",
+              "from": "Target go-live around December 17, 2026 (campaign Weeks 3-4 of December). Draft due date not stated.",
+              "to": "Target go-live around December 17, 2026 (campaign Weeks 3-4 of December). Creator promised first draft by this weekend (Dec 12-13); brand confirmed Dec 10 they want it then."
+            },
+            {
+              "field": "sender_score",
+              "from": 55,
+              "to": 45
+            }
+          ]
         }
       ],
       "i_replied": true,
       "last_from_me": false,
-      "last_message_date": "2026-12-08T17:07:20+09:00",
-      "last_message_id": "1a254b19c6ad2faf",
+      "last_message_date": "2026-12-10T11:37:29+09:00",
+      "last_message_id": "1a25dd057ab6c6e2",
       "location": "Seoul, Republic of Korea",
       "location_source": "email",
-      "message_count": 22,
-      "next_step": "Sign the final agreement sent via Modusign e-signature email if not already done; reply to Hyeonji's Dec 8 check-in with a first-draft date; keep products confidential; post the Reel around December 17.",
+      "message_count": 24,
+      "next_step": "Send the first draft by the weekend of Dec 12-13 as promised; confirm the Modusign e-signature agreement is signed; keep products confidential; post the Reel around December 17.",
       "note_hash": null,
       "official_domain": "knockofficial.com",
       "official_domain_source": "known",
       "partnership_type": "Paid sponsorship",
       "post_due_date": "2026-12-17",
       "red_flags": [
-        "Requested PayPal account screenshots and ID/bank statements for contract verification"
+        "Requested PayPal account screenshots and ID/bank statements for contract verification",
+        "Brand asked for Modusign e-signature agreement; final signature not yet confirmed"
       ],
       "start_date": "2026-11-25",
       "status": "In progress",
       "subject": "winterscopex X KNOCK | PAID COLLAB \u2013 Caramel Glaze Soir\u00e9e\u2728",
-      "summary": "KNOCK (via Benow Inc.) hired the creator for 1 dedicated Instagram Reel with 14 days paid usage for $1,560 USD total ($1,500 fee plus $60 PayPal fee covered by brand). Products were received; the creator is drafting content for a go-live around December 17. Brand checked on the draft on Dec 8; final Modusign e-signature still not confirmed.",
+      "summary": "KNOCK (via Benow Inc.) hired the creator for 1 dedicated Instagram Reel with 14 days paid usage for $1,560 USD total ($1,500 fee plus $60 PayPal fee covered by brand). Products arrived; the creator promised a first draft by this weekend and a go-live around December 17. Final Modusign e-signature still not confirmed.",
       "thread_id": "1a1c4a549cca66b9",
-      "updated_at": "2026-12-08T23:30:36+00:00",
+      "updated_at": "2026-12-10T02:57:04+00:00",
       "verification": {
         "label": "Unverified",
         "official_domain": "knockofficial.com",
         "reasons": [
-          "Content red flags (-10): Requested PayPal account screenshots and ID/bank statements for contract verification",
+          "Content red flags (-20): Requested PayPal account screenshots and ID/bank statements for contract verification; Brand asked for Modusign e-signature agreement; final signature not yet confirmed",
           "Sent by agency domain benow.co.kr, not knockofficial.com (+5). Confirm the agency actually represents the brand.",
           "Passed DMARC/DKIM authentication for the sender domain (+10)."
         ],
-        "score": 55,
+        "score": 45,
         "sender": "hj.lim@benow.co.kr",
         "sender_domain": "benow.co.kr"
       },
@@ -22360,7 +22389,7 @@
       "deadlines_text": "None stated",
       "deals": [
         {
-          "acceptance_evidence": "Winter: \"I would be happy to move forward with the collaboration at $1,000 USD.\"",
+          "acceptance_evidence": "Winter: \"I would be happy to move forward with the collaboration at $1,000 USD.\" Agreement signed Dec 9.",
           "accepted_date": "2026-12-02",
           "compensation_amount": 1000,
           "compensation_currency": "USD",
@@ -22374,7 +22403,7 @@
               "draft_due": null,
               "item": "1 integrated Instagram Reel (no paid usage rights)",
               "keep_live": null,
-              "notes": "Naturally featuring Dark Spot Correcting Glow Serum / Vegan Collagen Eye Serum before applying makeup. Brand (Dec 4) suggested a reference video style (instagram.com/p/DgIbSyppqDt/) and creator's own reel style (instagram.com/reel/DgWnCCYxHoo/). No deadlines stated.",
+              "notes": "No deadlines stated. Brand suggested reference style (instagram.com/p/DgIbSyppqDt/) and creator's own reel style (instagram.com/reel/DgWnCCYxHoo/). Products to ship by next week.",
               "platform": "Instagram",
               "post_due": null,
               "red_flags": []
@@ -22389,7 +22418,7 @@
           "post_due_date": null,
           "red_flags": [],
           "start_date": null,
-          "status": "Contract sent",
+          "status": "In progress",
           "title": "AXIS-Y integrated Instagram Reel"
         }
       ],
@@ -22399,7 +22428,7 @@
           "draft_due": null,
           "item": "1 integrated Instagram Reel (no paid usage rights)",
           "keep_live": null,
-          "notes": "Naturally featuring Dark Spot Correcting Glow Serum / Vegan Collagen Eye Serum before applying makeup. Brand (Dec 4) suggested reference video style (instagram.com/p/DgIbSyppqDt/) and creator's own reel style (instagram.com/reel/DgWnCCYxHoo/). No deadlines stated.",
+          "notes": "Naturally featuring Dark Spot Correcting Glow Serum / Vegan Collagen Eye Serum before applying makeup. Brand suggested reference video style (instagram.com/p/DgIbSyppqDt/) and creator's own reel style (instagram.com/reel/DgWnCCYxHoo/). No deadlines stated. Products to ship by next week (week of Dec 14).",
           "platform": "Instagram",
           "post_due": null,
           "red_flags": []
@@ -22510,28 +22539,43 @@
               "to": "Contract sent"
             }
           ]
+        },
+        {
+          "at": "2026-12-10T02:57:10+00:00",
+          "changes": [
+            {
+              "field": "partnership_type",
+              "from": "Paid sponsorship",
+              "to": "Paid sponsorship</partnership_type>\n<parameter name=\"status\">In progress"
+            },
+            {
+              "field": "status",
+              "from": "Contract sent",
+              "to": "Agreed"
+            }
+          ]
         }
       ],
       "i_replied": true,
       "last_from_me": false,
-      "last_message_date": "2026-12-07T11:46:12+09:00",
-      "last_message_id": "1a24e658c5ad6f92",
+      "last_message_date": "2026-12-10T11:10:24+09:00",
+      "last_message_id": "1a25db7e83df5b86",
       "location": null,
       "location_source": "unknown",
-      "message_count": 12,
-      "next_step": "Check your email for the Modusign agreement (resent Dec 7) and review it before signing. Ask for deliverable deadlines and confirm the content direction.",
+      "message_count": 15,
+      "next_step": "Agreement signed Dec 9. Reply to Semin with a content outline as requested; ask for posting deadlines and product shipment details (products ship by next week).",
       "note_hash": null,
       "official_domain": "axis-y.com",
       "official_domain_source": "known",
-      "partnership_type": "Paid sponsorship",
+      "partnership_type": "Paid sponsorship</partnership_type>\n<parameter name=\"status\">In progress",
       "post_due_date": null,
       "red_flags": [],
       "start_date": null,
-      "status": "Contract sent",
+      "status": "Agreed",
       "subject": "[AXIS-Y x @winterscopex] November Collaboration Inquiry",
-      "summary": "AXIS-Y (K-beauty skincare, Ulta and Amazon) agreed to a $1,000 USD flat fee for one integrated Instagram Reel without paid usage rights. The Modusign agreement was sent (resent Dec 7) and is awaiting the creator's review and signature. No posting deadlines have been stated.",
+      "summary": "AXIS-Y agreed to a $1,000 USD flat fee for one integrated Instagram Reel without paid usage rights. The creator signed the agreement on Dec 9; the brand says products ship next week and asks for a content outline. No posting deadlines have been stated.",
       "thread_id": "1a21a7d21a867874",
-      "updated_at": "2026-12-08T01:55:49+00:00",
+      "updated_at": "2026-12-10T02:57:10+00:00",
       "verification": {
         "label": "Verified",
         "official_domain": "axis-y.com",
@@ -25060,22 +25104,27 @@
       "agency_name": "GrowMaxValue",
       "brand_name": "CapCut",
       "company_type": "Marketing agency",
-      "compensation_amount": null,
-      "compensation_currency": null,
-      "compensation_text": "Not stated; brand asks for creator's rates",
-      "compensation_type": "To be negotiated",
-      "creator_accepted": "Not yet",
+      "compensation_amount": 1800,
+      "compensation_currency": "USD",
+      "compensation_text": "Creator's rate: $1,800 to $2,000 per Instagram Reel (brand has not responded to rate yet)",
+      "compensation_type": "Per deliverable",
+      "creator_accepted": "Counter-offered",
       "deadlines_text": "None stated",
       "deals": [
         {
-          "compensation_text": "Not stated; brand asks for creator's rates",
-          "compensation_type": "To be negotiated",
-          "creator_accepted": "Not yet",
+          "acceptance_evidence": null,
+          "accepted_date": null,
+          "compensation_amount": 1800,
+          "compensation_currency": "USD",
+          "compensation_text": "Creator's rate: $1,800 to $2,000 per Instagram Reel (brand has not responded to rate yet)",
+          "compensation_type": "Per deliverable",
+          "creator_accepted": "Counter-offered",
+          "deadlines_text": "None stated",
           "deliverable_items": [
             {
               "deliverables": [],
               "item": "3 Instagram Reels using CapCut",
-              "keep_live": null,
+              "keep_live": "14 days link in bio; 30-day ad usage",
               "notes": "Ad usage 30 days via ad code; link in bio for 14 days",
               "platform": "Instagram",
               "red_flags": []
@@ -25089,12 +25138,20 @@
           ],
           "partnership_type": "Paid sponsorship",
           "red_flags": [],
-          "status": "Awaiting my reply",
-          "summary": "GrowMaxValue, on behalf of CapCut, invites the creator to make 3 Instagram Reels featuring CapCut, with 30-day ad usage and 14-day link in bio. Creator has not yet responded or quoted rates.",
+          "status": "Waiting on brand",
           "title": "CapCut Instagram Reels campaign"
         }
       ],
-      "deliverable_items": null,
+      "deliverable_items": [
+        {
+          "deliverables": [],
+          "item": "3 Instagram Reels using CapCut",
+          "keep_live": "14 days link in bio; 30-day ad usage",
+          "notes": "Ad usage 30 days via ad code; link in bio for 14 days",
+          "platform": "Instagram",
+          "red_flags": []
+        }
+      ],
       "deliverables": [
         "3 Instagram Reels using CapCut",
         "30-day ad usage via ad code",
@@ -25105,15 +25162,51 @@
       "end_date": null,
       "extract_version": 5,
       "first_seen": "2026-12-08T23:31:04+00:00",
-      "history": [],
-      "i_replied": false,
-      "last_from_me": false,
-      "last_message_date": "2026-12-08T21:00:00+08:00",
-      "last_message_id": "1a255bea06e6b695",
+      "history": [
+        {
+          "at": "2026-12-10T02:57:19+00:00",
+          "changes": [
+            {
+              "field": "compensation_amount",
+              "from": null,
+              "to": 1800
+            },
+            {
+              "field": "compensation_currency",
+              "from": null,
+              "to": "USD"
+            },
+            {
+              "field": "compensation_type",
+              "from": "To be negotiated",
+              "to": "Per deliverable"
+            },
+            {
+              "field": "compensation_text",
+              "from": "Not stated; brand asks for creator's rates",
+              "to": "Creator's rate: $1,800 to $2,000 per Instagram Reel (brand has not responded to rate yet)"
+            },
+            {
+              "field": "status",
+              "from": "Awaiting my reply",
+              "to": "Waiting on brand"
+            },
+            {
+              "field": "creator_accepted",
+              "from": "Not yet",
+              "to": "Counter-offered"
+            }
+          ]
+        }
+      ],
+      "i_replied": true,
+      "last_from_me": true,
+      "last_message_date": "2026-12-09T07:22:10-08:00",
+      "last_message_id": "1a25b65d8bd366df",
       "location": null,
       "location_source": "unknown",
-      "message_count": 1,
-      "next_step": "Reply with your rates and availability, and ask for full campaign details and the auto-reply terms.",
+      "message_count": 2,
+      "next_step": "Wait for GrowMaxValue to send full campaign details and respond to your $1,800 to $2,000 per Reel rate.",
       "note_hash": null,
       "official_domain": "capcut.com",
       "official_domain_source": "known",
@@ -25121,11 +25214,11 @@
       "post_due_date": null,
       "red_flags": [],
       "start_date": null,
-      "status": "Awaiting my reply",
+      "status": "Waiting on brand",
       "subject": "CapCut x @winterscopex | Instagram Reels Collaboration Opportunity!",
-      "summary": "GrowMaxValue, on behalf of CapCut, invites the creator to make 3 Instagram Reels featuring CapCut, with 30-day ad usage and 14-day link in bio. Creator has not yet responded or quoted rates.",
+      "summary": "GrowMaxValue, on behalf of CapCut, invited the creator to make 3 Instagram Reels with 30-day ad usage and 14-day link in bio. Creator replied with a rate of $1,800 to $2,000 per Reel and asked for full campaign details; the brand has not yet responded.",
       "thread_id": "1a255bea06e6b695",
-      "updated_at": "2026-12-08T23:31:04+00:00",
+      "updated_at": "2026-12-10T02:57:19+00:00",
       "verification": {
         "label": "Likely legit",
         "official_domain": "capcut.com",
@@ -25290,6 +25383,183 @@
         "score": "NA",
         "sender": "bambam@collab.creafluentor.com",
         "sender_domain": "creafluentor.com"
+      },
+      "via_agency_or_platform": true
+    },
+    "1a259b8fb518b4d7": {
+      "acceptance_evidence": null,
+      "accepted_date": null,
+      "agency_domain": "byouclub.com",
+      "agency_name": "Byou Collaboration",
+      "brand_name": "re:nk",
+      "company_type": null,
+      "compensation_amount": null,
+      "compensation_currency": null,
+      "compensation_text": "Not stated (product seeding)",
+      "compensation_type": "Product only",
+      "creator_accepted": "Not yet",
+      "deadlines_text": null,
+      "deals": [
+        {
+          "acceptance_evidence": null,
+          "accepted_date": null,
+          "compensation_amount": null,
+          "compensation_currency": null,
+          "compensation_text": "Not stated (product seeding)",
+          "compensation_type": "Product only",
+          "creator_accepted": "Not yet",
+          "deadlines_text": null,
+          "deliverable_items": [],
+          "deliverables": [],
+          "partnership_type": "Gifting / product seeding",
+          "red_flags": [],
+          "status": "Awaiting my reply",
+          "title": "re:nk Cell to Cell Cream seeding campaign"
+        }
+      ],
+      "deliverable_items": null,
+      "deliverables": [],
+      "draft_due_date": null,
+      "end_date": null,
+      "extract_version": 5,
+      "first_seen": "2026-12-10T02:57:39+00:00",
+      "history": [],
+      "i_replied": false,
+      "last_from_me": false,
+      "last_message_date": "2026-12-08T23:33:40-08:00",
+      "last_message_id": "1a259b8fb518b4d7",
+      "location": null,
+      "location_source": "unknown",
+      "message_count": 1,
+      "next_step": "Reply to Byou Collaboration if interested in the re:nk Cell to Cell Cream seeding; review the brief and content guideline first.",
+      "note_hash": null,
+      "official_domain": "renk.us",
+      "official_domain_source": "known",
+      "partnership_type": "Gifting / product seeding",
+      "post_due_date": null,
+      "red_flags": [
+        "Campaign materials hosted on a shortened link service (ln.shorturl.es) rather than brand domain"
+      ],
+      "start_date": null,
+      "status": "Awaiting my reply",
+      "subject": "\ud83d\udc95Costco.com Favorite, Now In Stores | re:nk Cell to Cell Cream",
+      "summary": "Byou Collaboration, an agency, invites Winter to a product seeding campaign for re:nk Cell to Cell Cream, a Korean skincare product now in Costco stores. Compensation, deliverables and deadlines are not stated in the email; campaign details are in linked brand deck and content guideline.",
+      "thread_id": "1a259b8fb518b4d7",
+      "updated_at": "2026-12-10T02:57:39+00:00",
+      "verification": {
+        "label": "Unverified",
+        "official_domain": "renk.us",
+        "reasons": [
+          "Content red flags (-10): Campaign materials hosted on a shortened link service (ln.shorturl.es) rather than brand domain",
+          "Sent by agency domain byouclub.com, not renk.us (+5). Confirm the agency actually represents the brand.",
+          "Passed DMARC/DKIM authentication for the sender domain (+10)."
+        ],
+        "score": 55,
+        "sender": "collab@byouclub.com",
+        "sender_domain": "byouclub.com"
+      },
+      "via_agency_or_platform": true
+    },
+    "1a259f54e92788cd": {
+      "acceptance_evidence": null,
+      "accepted_date": null,
+      "agency_domain": "growmaxvalue.com",
+      "agency_name": "Growmaxvalue INC.",
+      "brand_name": "CapCut",
+      "company_type": "Mobile app / SaaS",
+      "compensation_amount": null,
+      "compensation_currency": null,
+      "compensation_text": "Fixed fee requested; creator asked to provide rate for the deliverables. No amount stated.",
+      "compensation_type": "To be negotiated",
+      "creator_accepted": "Not yet",
+      "deadlines_text": "Post within 45 days of confirming the collaboration.",
+      "deals": [
+        {
+          "compensation_amount": null,
+          "compensation_currency": null,
+          "compensation_text": "Fixed fee requested; creator asked to provide rate. No amount stated.",
+          "compensation_type": "To be negotiated",
+          "creator_accepted": "Not yet",
+          "deadlines_text": "Post within 45 days of confirming the collaboration.",
+          "deliverable_items": [
+            {
+              "deliverables": [],
+              "item": "3 Instagram Reels",
+              "keep_live": null,
+              "notes": "Post within 45 days of confirming the collaboration.",
+              "platform": "Instagram",
+              "post_due": null,
+              "red_flags": []
+            }
+          ],
+          "deliverables": [
+            "3 Instagram Reels",
+            "15 days of Ad Code usage"
+          ],
+          "draft_due_date": null,
+          "end_date": null,
+          "partnership_type": "Paid sponsorship",
+          "post_due_date": null,
+          "red_flags": [],
+          "start_date": null,
+          "status": "Awaiting my reply",
+          "title": "CapCut template Reel campaign"
+        }
+      ],
+      "deliverable_items": [
+        {
+          "deliverables": [],
+          "item": "3 Instagram Reels",
+          "keep_live": null,
+          "notes": "Posting within 45 days of confirming the collaboration. Creator has full creative freedom per brand.",
+          "platform": "Instagram",
+          "post_due": null,
+          "red_flags": []
+        }
+      ],
+      "deliverables": [
+        "3 Instagram Reels",
+        "15 days of Ad Code usage"
+      ],
+      "draft_due_date": null,
+      "end_date": null,
+      "extract_version": 5,
+      "first_seen": "2026-12-10T02:57:36+00:00",
+      "history": [],
+      "i_replied": false,
+      "last_from_me": false,
+      "last_message_date": "2026-12-09T16:39:27+08:00",
+      "last_message_id": "1a259f54e92788cd",
+      "location": null,
+      "location_source": "unknown",
+      "message_count": 1,
+      "next_step": "Reply with your rate for 3 Instagram Reels plus 15 days of Ad Code usage, and answer whether you are open to AI-related content.",
+      "note_hash": null,
+      "official_domain": "capcut.com",
+      "official_domain_source": "known",
+      "partnership_type": "Paid sponsorship",
+      "post_due_date": null,
+      "red_flags": [
+        "Sender name inconsistent (Kiki Sloan vs Kiki Solan) and email addresses differ (sloan vs solan, coco.miller address)",
+        "Agency acting for brand; verify CapCut authorization before sharing rates or content"
+      ],
+      "start_date": null,
+      "status": "Awaiting my reply",
+      "subject": "Paid Collaboration Opportunity with CapCut \ud83c\udf1f",
+      "summary": "Growmaxvalue INC. on behalf of CapCut invites a paid collaboration for 3 Instagram Reels promoting trending templates, with 15 days of Ad Code usage, posted within 45 days of confirmation. The creator must propose a fee; no budget is given. The brand also asks if the creator is open to AI-related content.",
+      "thread_id": "1a259f54e92788cd",
+      "updated_at": "2026-12-10T02:57:36+00:00",
+      "verification": {
+        "label": "Unverified",
+        "official_domain": "capcut.com",
+        "reasons": [
+          "Content red flags (-20): Sender name inconsistent (Kiki Sloan vs Kiki Solan) and email addresses differ (sloan vs solan, coco.miller address); Agency acting for brand; verify CapCut authorization before sharing rates or content",
+          "Sent by agency domain growmaxvalue.com, not capcut.com (+5). Confirm the agency actually represents the brand.",
+          "Passed DMARC/DKIM authentication for the sender domain (+10)."
+        ],
+        "score": 45,
+        "sender": "kiki.sloan@growmaxvalue.com",
+        "sender_domain": "growmaxvalue.com"
       },
       "via_agency_or_platform": true
     }
