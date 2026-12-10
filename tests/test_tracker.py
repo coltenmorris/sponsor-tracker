@@ -843,7 +843,8 @@ def test_counteroffer_goes_quiet_after_three_weeks(tmp_path):
     # brand replied since: not a quiet counteroffer; waiting on you for 3+ weeks, so Awaiting reply
     assert classify(counter("2026-09-14", last_from_me=False), today) == "unanswered"
     assert classify(counter("2026-11-25", last_from_me=False), today) == "discussion"
-    assert classify({**counter("2026-09-14"), "creator_accepted": "Not yet"}, today) == "discussion"  # not a counter
+    assert classify({**counter("2026-09-14"), "creator_accepted": "Not yet"}, today) == "quiet"  # plain reply, no answer
+    assert classify({**counter("2026-09-14"), "creator_accepted": "Accepted", "status": "Agreed"}, today) == "accepted"
     assert classify(counter("2026-11-25"), today, quiet_after_days=7) == "quiet"  # setting is respected
     # in a thread with several deals, only the latest deal can go quiet
     assert classify({**counter("2026-09-01"), "_deal_i": 0, "_deal_n": 2}, today) == "discussion"
@@ -1071,3 +1072,30 @@ def test_fixed_deals_for_dr_althea(tmp_path):
     assert acc.index(">Deal 1<") < acc.index(">Deal 2<")  # in order
     assert "Dr. Althea" not in p2  # outreach thread dropped
     assert c["accepted"] + c["past"] == 2 and c["discussion"] == 1
+
+
+def test_needs_action_bubbles_open_their_own_deal(tmp_path):
+    import re as _re
+    from tracker.site import build_site
+
+    knock = _knock(thread_id="KN", brand_name="KNOCK",
+                   deliverable_items=[{"item": "1 Dedicated Instagram Reel", "post_due": "2026-12-17"}])
+    mizumi = _knock(thread_id="MZ", brand_name="MizuMi",
+                    deliverable_items=[{"item": "1 video", "draft_due": "2026-12-15", "post_due": "2026-12-20"}])
+    build_site([knock, mizumi], None, tmp_path, today="2026-12-09")
+    p1 = (tmp_path / "index.html").read_text()
+    needs = p1[p1.index('id="needs"'):p1.index('class="cal"')]
+    items = _re.findall(r'class="na-item" data-date="([^"]+)".*?data-deal="([^"]+)"', needs, _re.S)
+    assert dict(items) == {"2026-12-15": "MZ-0", "2026-12-20": "MZ-0", "2026-12-17": "KN-0"}
+
+
+def test_timephoria_plain_reply_goes_quiet(tmp_path):
+    from tracker.site import build_site
+
+    tp = {"thread_id": "TP", "brand_name": "TIMEPHORIA", "status": "Waiting on brand", "creator_accepted": "Not yet",
+          "i_replied": True, "last_from_me": True, "last_message_date": "2026-09-10T09:49:24-05:00"}
+    gca = {**tp, "thread_id": "GC", "brand_name": "GCA", "last_message_date": "2026-12-05"}
+    c = build_site([tp, gca], None, tmp_path, today="2026-12-09")
+    p2 = (tmp_path / "unanswered.html").read_text()
+    assert c["quiet"] == 1 and c["discussion"] == 1 and ">TIMEPHORIA<" in p2
+    assert "has not replied to your last email since Sep 10, 2026" in p2

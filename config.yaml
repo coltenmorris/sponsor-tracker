@@ -89,8 +89,9 @@ platform_domains:
 apply_gmail_labels: false
 label_prefix: Partnerships
 
-# If you counter-offer and the brand has not replied after this many days, the
-# deal moves to "Went quiet" on the Unanswered tab. A reply moves it back.
+# If your email (a reply or a counteroffer) is the newest one and the brand has
+# not answered after this many days, the deal moves to "Went quiet" on the
+# Unanswered tab. A reply from the brand moves it back.
 counteroffer_quiet_after_days: 21
 
 # If a brand's email has been waiting on your reply for this many days (even in
