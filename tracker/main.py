@@ -30,7 +30,7 @@ DEADLINE_VERSION = 1
 UNFINISHED_ACCEPTED = {"Agreed", "Contract sent", "In progress"}
 # Long threads (careful_review_min_messages or more emails) are read in full, from scratch, with
 # extra instructions and then audited in a second pass. Bump to re-read every long thread once.
-CAREFUL_VERSION = 2
+CAREFUL_VERSION = 3
 from .verify import verify_sender
 
 ROOT = Path(__file__).resolve().parent.parent
