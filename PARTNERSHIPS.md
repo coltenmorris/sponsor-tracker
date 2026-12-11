@@ -1,11 +1,12 @@
 # Partnership tracker
 
-Last sync: 2026-12-11T07:04:33+00:00 (UTC). 374 partnership thread(s).
+Last sync: 2026-12-11T17:42:36+00:00 (UTC). 375 partnership thread(s).
 
 Sender check: score 0 to 100 for how confidently the sender's address belongs to the brand. NA means the brand's real domain could not be established.
 
 ## Needs caution
 
+- **Aelfriceden (Aelfric Eden)**: Likely legit (70). Content red flags (-20): Vague outreach with no compensation or deliverables stated; Brand name variant and Instagram handle mismatch to verify Sender domain aelfriceden.com matches the brand's official domain (+35). Official domain came only from the email itself, not independent knowledge (-5).
 - **Nucery**: Likely legit (70). Content red flags (-20): Vague terms, no deliverables or compensation stated; Unsolicited outreach Sender domain nucery.co matches the brand's official domain (+35). Official domain came only from the email itself, not independent knowledge (-5).
 - **JUDACREATIVE**: Likely legit (70). Content red flags (-20): Unsolicited revenue-share digital product pitch with no stated percentage or terms; Follow-up pitch is generic praise with no concrete terms Sender domain judacreative.cz matches the brand's official domain (+35). Official domain came only from the email itself, not independent knowledge (-5).
 - **JudyDoll**: Likely legit (75). Content red flags (-20): No cash compensation stated; Exclusive usage with no personal posting; scope and rights not detailed Sender domain judydoll.com matches the brand's official domain (+35). Passed DMARC/DKIM authentication for the sender domain (+10).
@@ -333,6 +334,7 @@ Sender check: score 0 to 100 for how confidently the sender's address belongs to
 
 | Brand | Company type | Location | Deal | Status | Deliverables | Dates | Compensation | Sender check | Last email |
 |---|---|---|---|---|---|---|---|---|---|
+| [Aelfriceden (Aelfric Eden)](https://mail.google.com/mail/#all/1a2645741519802e) | Fashion brand | Los Angeles, CA, USA | Other | New inquiry |  |  | Not stated | 70 Likely legit | 2026-12-11 |
 | [Nucery](https://mail.google.com/mail/#all/1a2627f2aa8e5871) | DTC fashion/jewelry brand | Sham Shui Po, Hong Kong | Gifting / product seeding | New inquiry |  |  | Not stated | 70 Likely legit | 2026-12-11 |
 | [JUDACREATIVE](https://mail.google.com/mail/#all/1a24c901a9a8060e) | Marketing agency |  | Affiliate / commission | Awaiting my reply | Creation of a premium digital product for creator's audience (e.g. 'The Everyday Makeup Masterclass' step-by-step video tutorials, proposed in follow-up) |  | Commission, Revenue share on digital product sales; no upfront cost to creator (percentage not stated) | 70 Likely legit | 2026-12-10 |
 | [JudyDoll](https://mail.google.com/mail/#all/1a25f4f20721f913) | Beauty brand (cosmetics) |  | UGC (content for brand) | Awaiting my reply | Pre-launch video for JudyDoll official channels (social media, ads), not posted to creator's own platforms |  | Product only, Early access to new products for free; long-term partnership potential. No monetary fee stated. | 75 Likely legit | 2026-12-10 |
