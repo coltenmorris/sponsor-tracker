@@ -62,6 +62,7 @@ header.site { position: relative; z-index: 5; }
 header.site .wrap { display: flex; align-items: baseline; gap: 24px; padding-top: 28px; padding-bottom: 14px; }
 header.site .wrap::after { content: ""; position: absolute; left: 32px; right: 32px; bottom: 0; border-bottom: 1px solid var(--rule); }
 header.site .brand { margin-right: auto; font-weight: 700; font-size: .95rem; letter-spacing: -.01em; color: var(--mist); text-decoration: none; }
+header.site .brand:hover { color: var(--fern); }
 nav.tabs { display: flex; gap: 24px; }
 nav.tabs a { color: var(--stone); font-weight: 500; font-size: .92rem; text-decoration: none; }
 nav.tabs a span { margin-left: 4px; color: var(--stone); font-variant-numeric: tabular-nums; }

@@ -870,7 +870,7 @@ def _page(title: str, active: str, counts: dict, last_sync: str, content: str,
 <div class="thermal" aria-hidden="true"><i></i><i></i><i></i></div>
 <header class="site">
   <div class="wrap">
-    <a class="brand" href="/" title="Back to winterscopex.com">@winterscopex</a>
+    <a class="brand" href="/" title="Back to winterscopex.com">Home</a>
     <nav class="tabs">{nav}</nav>
   </div>
 </header>
