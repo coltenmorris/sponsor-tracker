@@ -1,6 +1,6 @@
 # Partnership tracker
 
-Last sync: 2026-12-12T07:01:15+00:00 (UTC). 378 partnership thread(s).
+Last sync: 2026-12-12T16:35:38+00:00 (UTC). 378 partnership thread(s).
 
 Sender check: score 0 to 100 for how confidently the sender's address belongs to the brand. NA means the brand's real domain could not be established.
 
