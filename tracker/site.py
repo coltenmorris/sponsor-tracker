@@ -863,15 +863,14 @@ def _page(title: str, active: str, counts: dict, last_sync: str, content: str,
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title} · Partnership Tracker</title>
-<link rel="preload" href="fonts/inter-latin-300-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/schibsted-grotesk-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css?v={css_v}">
-<script src="snow.js?v={js_v}" defer></script>
 </head>
 <body>
-<canvas id="snow" aria-hidden="true"></canvas>
+<div class="thermal" aria-hidden="true"><i></i><i></i><i></i></div>
 <header class="site">
   <div class="wrap">
-    <a class="brand" href="/" title="Back to winterscopex.com">Winter Scopex</a>
+    <a class="brand" href="/" title="Back to winterscopex.com">@winterscopex</a>
     <nav class="tabs">{nav}</nav>
   </div>
 </header>
@@ -1050,7 +1049,7 @@ def build_site(records: list[dict], last_run: str | None, out_dir: Path, today: 
                       lambda r: f' data-section="{r["_section"]}"'))
 
     out_dir.mkdir(parents=True, exist_ok=True)
-    v = {"css_v": _asset_version(out_dir, "style.css"), "js_v": _asset_version(out_dir, "snow.js")}
+    v = {"css_v": _asset_version(out_dir, "style.css"), "js_v": "0"}
     d1 = {deal_id(r): deal_details(r) for k in ("accepted", "past", "discussion") for r in groups[k]}
     d2 = {deal_id(r): deal_details(r) for k in ("unanswered", "declined", "quiet") for r in groups[k]}
     stats2 = ('<div class="stats">'
