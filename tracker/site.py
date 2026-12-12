@@ -919,7 +919,7 @@ def _needs_action(accepted: list[dict], today: str) -> str:
         rows = "".join(
             f'<tr class="na-item" data-date="{_e(d)}">'
             f'<td class="c-kind"><span class="kind {kind.lower()}">{_e(kind)}</span></td>'
-            f'<td class="c-what" title="{_e(what)}">{_e(what)}</td>'
+            f'<td class="c-what" title="{_e(what)}"><span class="clamp">{_e(what)}</span></td>'
             f'<td class="c-when num">{_due_span(d, kind, deal_id(rec))}</td></tr>'
             for d, kind, what, rec in items
         )
