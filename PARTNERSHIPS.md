@@ -1,11 +1,14 @@
 # Partnership tracker
 
-Last sync: 2026-12-11T17:42:36+00:00 (UTC). 375 partnership thread(s).
+Last sync: 2026-12-12T07:01:15+00:00 (UTC). 378 partnership thread(s).
 
 Sender check: score 0 to 100 for how confidently the sender's address belongs to the brand. NA means the brand's real domain could not be established.
 
 ## Needs caution
 
+- **Kove Create**: Likely legit (70). Content red flags (-20): Unnamed end brand; asks for rate before details; Generic outreach from a platform, not a specific brand Sender domain kovecreatemarketing.de matches the brand's official domain (+35). Official domain came only from the email itself, not independent knowledge (-5).
+- **Valid**: Suspicious (35). Content red flags (-20): Asks creator to name own rate with no offer stated; Brand domain not verified; app store link only Sender domain validapp.lol matches the brand's official domain (+35). Official domain came only from the email itself, not independent knowledge (-5).
+- **Miss Mirage**: Likely legit (60). Content red flags (-30): Commission-only pay (10% on sales) with a free product offer; Vague brand with no verifiable track record; Compensation not clearly stated beyond commission and starter bonuses; Asks for creator to reply to receive platform invite Sender domain misssmirage.com matches the brand's official domain (+35). Official domain came only from the email itself, not independent knowledge (-5).
 - **Aelfriceden (Aelfric Eden)**: Likely legit (70). Content red flags (-20): Vague outreach with no compensation or deliverables stated; Brand name variant and Instagram handle mismatch to verify Sender domain aelfriceden.com matches the brand's official domain (+35). Official domain came only from the email itself, not independent knowledge (-5).
 - **Nucery**: Likely legit (70). Content red flags (-20): Vague terms, no deliverables or compensation stated; Unsolicited outreach Sender domain nucery.co matches the brand's official domain (+35). Official domain came only from the email itself, not independent knowledge (-5).
 - **JUDACREATIVE**: Likely legit (70). Content red flags (-20): Unsolicited revenue-share digital product pitch with no stated percentage or terms; Follow-up pitch is generic praise with no concrete terms Sender domain judacreative.cz matches the brand's official domain (+35). Official domain came only from the email itself, not independent knowledge (-5).
@@ -334,6 +337,10 @@ Sender check: score 0 to 100 for how confidently the sender's address belongs to
 
 | Brand | Company type | Location | Deal | Status | Deliverables | Dates | Compensation | Sender check | Last email |
 |---|---|---|---|---|---|---|---|---|---|
+| [Kove Create](https://mail.google.com/mail/#all/1a267214b736de5e) | Marketing agency |  | Paid sponsorship | Awaiting my reply | 1 Instagram Story with link |  | Not stated; brand asked for creator's rate | 70 Likely legit | 2026-12-11 |
+| [Valid](https://mail.google.com/mail/#all/1a268acdc4a07341) | Mobile app / SaaS |  | Paid sponsorship | Awaiting my reply | 1 Instagram Story featuring a unique Ask Me link for Valid<br>Creator to register for the app |  | To be negotiated, Brand asked for the creator's rate; no offer amount stated | 35 Suspicious | 2026-12-11 |
+| [Miss Mirage](https://mail.google.com/mail/#all/1a266e3c9a644265) | DTC startup |  | Affiliate / commission | New inquiry |  |  | Commission | 60 Likely legit | 2026-12-11 |
+| [iBeautyHQ](https://mail.google.com/mail/#all/1a23c486f7ac3286) | DTC startup |  | Other | Awaiting my reply |  |  | Not stated | 85 Verified | 2026-12-11 |
 | [Aelfriceden (Aelfric Eden)](https://mail.google.com/mail/#all/1a2645741519802e) | Fashion brand | Los Angeles, CA, USA | Other | New inquiry |  |  | Not stated | 70 Likely legit | 2026-12-11 |
 | [Nucery](https://mail.google.com/mail/#all/1a2627f2aa8e5871) | DTC fashion/jewelry brand | Sham Shui Po, Hong Kong | Gifting / product seeding | New inquiry |  |  | Not stated | 70 Likely legit | 2026-12-11 |
 | [JUDACREATIVE](https://mail.google.com/mail/#all/1a24c901a9a8060e) | Marketing agency |  | Affiliate / commission | Awaiting my reply | Creation of a premium digital product for creator's audience (e.g. 'The Everyday Makeup Masterclass' step-by-step video tutorials, proposed in follow-up) |  | Commission, Revenue share on digital product sales; no upfront cost to creator (percentage not stated) | 70 Likely legit | 2026-12-10 |
@@ -365,7 +372,6 @@ Sender check: score 0 to 100 for how confidently the sender's address belongs to
 | [Unknown (via Golden Whale Agency)](https://mail.google.com/mail/#all/1a24126c22c5235a) | Marketing agency |  | Paid sponsorship | Awaiting my reply |  |  | Not stated | 70 Likely legit | 2026-12-04 |
 | [101 Studio](https://mail.google.com/mail/#all/1a23e333e0ad2057) | Marketing agency | SoHo, New York, USA | Paid sponsorship | Awaiting my reply | 14-day link in bio<br>30 days of organic content usage<br>Instagram Collab post with 101 Studio's account |  | To be negotiated, Not stated; brand asked creator to share her rate | NA NA (brand domain unknown) | 2026-12-03 |
 | [JOOCYEE](https://mail.google.com/mail/#all/1a23ad13828037e9) | Beauty brand |  | Affiliate / commission | New inquiry | Content creation with complimentary JOOCYEE products<br>Promo code sharing with followers |  | Commission, 20% commission on every sale through creator's promo code, plus complimentary products, exclusive discount code for followers, and paid boosting support | 90 Verified | 2026-12-03 |
-| [iBeautyHQ](https://mail.google.com/mail/#all/1a23c486f7ac3286) | DTC startup |  | Other | New inquiry |  |  | Not stated | 80 Verified | 2026-12-03 |
 | [Laka](https://mail.google.com/mail/#all/1a1399b7d6a601a3) | Beauty brand (K-beauty cosmetics) | Seoul, South Korea | Paid sponsorship | Agreed | 1 edited vertical Instagram Reel featuring Kiss-Proof Gloss<br>3-month organic usage rights on Laka-owned channels<br>Posting the Reel on creator's own Instagram | No dates given; product launches in November 2026. Brief and timeline still pending from brand. | USD 2,000, Flat fee | 95 Verified | 2026-12-03 |
 | [Ketchup](https://mail.google.com/mail/#all/1a23ad5b3d5a28d9) | Mobile app / SaaS |  | Paid sponsorship | Awaiting my reply | Instagram Reel video<br>TikTok video |  | Not stated; brand asked the creator for a quote in USD. | 40 Unverified | 2026-12-03 |
 | [Lace & Romance](https://mail.google.com/mail/#all/1a23c09a12e77ae1) | Beauty brand |  | Paid sponsorship | New inquiry | 1x Instagram Reel (rate requested)<br>1x TikTok video (rate requested)<br>Instagram Reel + TikTok cross-posting (rate requested)<br>30- and 60-day Meta paid advertising authorization (rate requested) |  | Not stated | NA NA (brand domain unknown) | 2026-12-03 |
