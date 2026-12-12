@@ -20,7 +20,7 @@ Your Gmail access and API keys are stored as GitHub secrets, which are never vis
 
 The site uses a sky-blue look inspired by Apple's Liquid Glass: oversized thin uppercase titles on one line ("THE DEALS"), a floating glass navigation bar, and tables, calendar, buttons and pop-ups on frosted, rounded glass panels with a bright rim, all over a clear blue background with a subtle pink snow of petals drifting down the screen (`docs/snow.js`). Fonts (Inter, SIL Open Font License) are bundled in `docs/fonts/`, so pages load no third-party fonts. Motion stops for visitors who have reduced motion turned on.
 
-Every sync also rebuilds a two-page deal board in `docs/`, served at **https://winterscopex.com** (custom domain, set in `docs/CNAME`; the old https://coltenmorris.github.io/sponsor-tracker/ address redirects there) once Pages is on (Settings > Pages > Deploy from a branch > `main` / `/docs`):
+Every sync also rebuilds a two-page deal board in `docs/`, served at **https://winterscopex.com/sponsorships** (which opens winterscopex.com/sponsor-tracker/; the domain belongs to the [coltenmorris.github.io](https://github.com/coltenmorris/coltenmorris.github.io) home page repo, which GitHub uses for every project site) once Pages is on (Settings > Pages > Deploy from a branch > `main` / `/docs`):
 
 | Page | What it shows |
 |---|---|

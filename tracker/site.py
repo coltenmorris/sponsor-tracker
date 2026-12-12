@@ -871,7 +871,7 @@ def _page(title: str, active: str, counts: dict, last_sync: str, content: str,
 <canvas id="snow" aria-hidden="true"></canvas>
 <header class="site">
   <div class="wrap">
-    <a class="brand" href="index.html">Partnership Tracker</a>
+    <a class="brand" href="/" title="Back to winterscopex.com">Winter Scopex</a>
     <nav class="tabs">{nav}</nav>
   </div>
 </header>
