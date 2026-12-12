@@ -114,7 +114,7 @@ def run(cfg: dict, gmail, extractor, store: Store, dry_run: bool = False, check_
                 if r.get("deadline_version", 0) < DEADLINE_VERSION
                 and (r.get("status") in UNFINISHED_ACCEPTED
                      or any(isinstance(d, dict) and d.get("status") in UNFINISHED_ACCEPTED for d in r.get("deals") or []))}
-    careful_min = int(cfg.get("careful_review_min_messages") or 6)
+    careful_min = int(cfg.get("careful_review_min_messages") or 2)
     careful_chars = int(cfg.get("careful_review_max_chars") or 300000)
     refresh |= {tid for tid, r in store.partnerships.items()
                 if (r.get("message_count") or 0) >= careful_min
@@ -178,10 +178,18 @@ def run(cfg: dict, gmail, extractor, store: Store, dry_run: bool = False, check_
                     log.info("Careful read of a %d-email thread (%d part(s))", len(msgs), len(chunks))
                 previous = None
                 data = None
+                timeline = None
+                if len(chunks) == 1 and hasattr(extractor, "timeline"):
+                    stats["llm_calls"] += 1
+                    try:
+                        timeline = extractor.timeline(chunks[0], now.date().isoformat()) or None
+                    except Exception:
+                        log.warning("Timeline pass failed for one thread; reading without it")
                 for chunk in chunks:
                     stats["llm_calls"] += 1
                     before = data
-                    data = extractor.extract(chunk, before, now.date().isoformat(), note=note, careful=True)
+                    data = extractor.extract(chunk, before, now.date().isoformat(), note=note, careful=True,
+                                             **({"timeline": timeline} if timeline else {}))
                     keep_earlier_deals(data, before)
                 if len(chunks) > 1 and len(data.get("deals") or []) > 1 and hasattr(extractor, "consolidate"):
                     stats["llm_calls"] += 1
@@ -189,7 +197,8 @@ def run(cfg: dict, gmail, extractor, store: Store, dry_run: bool = False, check_
                 if len(chunks) == 1 and hasattr(extractor, "audit"):
                     stats["llm_calls"] += 1
                     try:
-                        checked = extractor.audit(chunks[0], data, now.date().isoformat(), note=note)
+                        checked = extractor.audit(chunks[0], data, now.date().isoformat(), note=note,
+                                                  **({"timeline": timeline} if timeline else {}))
                         if checked.get("deals"):
                             data = checked
                     except Exception:
