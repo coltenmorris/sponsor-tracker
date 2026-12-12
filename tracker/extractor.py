@@ -222,7 +222,7 @@ class Extractor:
         return self._call(model=self.model, **kw)
 
     def extract(self, thread_text: str, previous: dict | None, today: str, note: str | None = None,
-                careful: bool = False) -> dict:
+                careful: bool = False, timeline: str | None = None) -> dict:
         prev = json.dumps(previous, indent=1, default=str) if previous else "(none, first time seeing this thread)"
         note_block = (
             "NOTE FROM THE CREATOR ABOUT THIS BRAND (treat as true). It describes the creator's whole "
@@ -234,7 +234,8 @@ class Extractor:
         user = (
             f"Today is {today}.\n\n{note_block}" + (CAREFUL + "\n\n" if careful else "")
             + f"PREVIOUS RECORD:\n{prev}\n\n"
-            f"EMAIL THREAD (oldest first; quoted replies removed):\n{thread_text}"
+            + (f"TIMELINE FROM A FIRST READ (check it against the emails; the emails win):\n{timeline}\n\n" if timeline else "")
+            + f"EMAIL THREAD (oldest first; quoted replies removed):\n{thread_text}"
         )
         resp = self._create(
             careful,
@@ -285,7 +286,31 @@ class Extractor:
         return deals
 
 
-    def audit(self, thread_text: str, record: dict, today: str, note: str | None = None) -> dict:
+    def timeline(self, thread_text: str, today: str) -> str:
+        """First pass of a careful read: an email-by-email timeline, used to guide the extraction
+        and the audit so nothing in the middle of a long thread is skipped."""
+        user = (f"Today is {today}.\n\nRead EVERY email below, oldest to newest, and record one entry per "
+                "email with what it changes. Do not skip any email, even short ones.\n\n"
+                f"EMAIL THREAD (oldest first; quoted replies removed):\n{thread_text}")
+        resp = self._create(
+            False,
+            max_tokens=12000,
+            system=SYSTEM,
+            tools=[TIMELINE_TOOL],
+            tool_choice={"type": "tool", "name": TIMELINE_TOOL["name"]},
+            messages=[{"role": "user", "content": user}],
+        )
+        for block in resp.content:
+            if getattr(block, "type", None) == "tool_use":
+                d = dict(block.input)
+                lines = [f"#{e.get('email')} {e.get('date')} {e.get('from')}: {e.get('what_happened')}"
+                         + (f" [deal: {e['deal']}]" if e.get("deal") else "") for e in d.get("emails") or []]
+                found = [f"- {x}" for x in d.get("deals_found") or []]
+                return "\n".join(lines) + ("\nDEALS FOUND:\n" + "\n".join(found) if found else "")
+        return ""
+
+    def audit(self, thread_text: str, record: dict, today: str, note: str | None = None,
+              timeline: str | None = None) -> dict:
         """Second, independent check of a long thread: compare the extracted record with every
         email and return a corrected record (split blended deals, fix dates, amounts, statuses)."""
         note_block = f"NOTE FROM THE CREATOR ABOUT THIS BRAND (treat as true):\n{note}\n\n" if note else ""
@@ -307,7 +332,8 @@ class Extractor:
             "it is not agreed yet.\n"
             "Keep anything in the draft that the emails support; fix or drop anything they do not.\n\n"
             f"DRAFT RECORD:\n{json.dumps(draft, indent=1, default=str)}\n\n"
-            f"EMAIL THREAD (oldest first; quoted replies removed):\n{thread_text}"
+            + (f"TIMELINE FROM A FIRST READ (check it against the emails; the emails win):\n{timeline}\n\n" if timeline else "")
+            + f"EMAIL THREAD (oldest first; quoted replies removed):\n{thread_text}"
         )
         resp = self._create(
             True,
@@ -321,6 +347,34 @@ class Extractor:
             if getattr(block, "type", None) == "tool_use":
                 return clean(dict(block.input))
         raise RuntimeError("Model returned no structured output")
+
+
+TIMELINE_TOOL = {
+    "name": "record_timeline",
+    "description": "List every email in the thread, in order, with what it changes for any deal.",
+    "input_schema": {
+        "type": "object",
+        "properties": {
+            "emails": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "email": {"type": "integer", "description": "Email number (#1 is the oldest)."},
+                        "date": {"type": "string", "description": "YYYY-MM-DD"},
+                        "from": {"type": "string", "description": "'ME' for the creator, otherwise the sender's name or company."},
+                        "what_happened": {"type": "string", "description": "One or two sentences: offers, counteroffers, agreements, prices, deliverables, products, briefs, contracts, drafts (due, sent, feedback, approved), posting dates, posted, invoices, payments, declines. Include exact amounts and dates as written."},
+                        "deal": {"type": ["string", "null"], "description": "Which deal or campaign this email is about, in a few words (e.g. 'Sept Barrier Cream video', 'new 3-video package'). Use the same words for the same deal; a different price, product, campaign month or new content after earlier content went live is a different deal."},
+                    },
+                    "required": ["email", "date", "from", "what_happened"],
+                },
+            },
+            "deals_found": {"type": "array", "items": {"type": "string"},
+                            "description": "Every separate deal or proposal in the thread, oldest first, with its final terms in one line each."},
+        },
+        "required": ["emails", "deals_found"],
+    },
+}
 
 
 DEALS_TOOL = {

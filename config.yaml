@@ -25,12 +25,14 @@ model_prices:
 # Hard cap on Claude calls per run (cost guard). Extra threads queue for next run.
 max_llm_calls_per_run: 60
 
-# Careful review for long threads. A thread with at least this many emails is read
-# in full, from scratch, every time it changes, with extra checks that keep separate
-# deals and deliverables apart, and then audited a second time against the emails.
-# Each deal also records which emails it came from (shown as "From the emails" in
-# the pop-up). Costs about 2 Claude calls per long-thread update.
-careful_review_min_messages: 6
+# Careful review (in-depth read). Any thread with at least this many emails (so any
+# real back-and-forth) is read in full, from scratch, every time it changes, in three
+# Claude passes: (1) an email-by-email timeline, (2) the deal extraction guided by that
+# timeline, with strict rules that keep separate deals and deliverables apart, and
+# (3) an audit of the result against the emails. Each deal records which emails it came
+# from (shown as "From the emails" in the pop-up). With Haiku this costs about a cent
+# or less per thread update. Single outreach emails get the normal, cheaper read.
+careful_review_min_messages: 2
 # Model for the careful review (stronger and slower than the everyday model).
 # Override with the CLAUDE_CAREFUL_MODEL repo variable.
 careful_review_model: null   # null = same as model (Haiku). Opus/Sonnet cost 20 to 40x more.
