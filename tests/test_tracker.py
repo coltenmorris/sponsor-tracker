@@ -1295,3 +1295,28 @@ def test_call_cost_uses_prices_and_haiku_long_prompt_tier():
     assert abs(call_cost("claude-haiku-5-5", U(150_000, 2_000)) - 0.08) < 1e-9  # 5x over 100K tokens
     assert abs(call_cost("claude-sonnet-5-5", U(1_000_000, 0)) - 2.0) < 1e-9
     assert call_cost("mystery-model", U(1_000_000, 0)) == 4.0  # unknown: counted at the high rate
+
+
+def test_in_depth_read_builds_a_timeline_first_and_passes_it_on():
+    raws = [raw_msg("t0", "TL", "Mina <mina@knock.kr>", "KNOCK sponsorship: 1 Reel for $1,500", ts=1_700_000_000_000),
+            raw_msg("t1", "TL", ME, "Sounds good, agreed", ts=1_700_000_001_000)]
+
+    class Deep(FakeExtractor):
+        def __init__(self):
+            super().__init__(); self.log = []
+
+        def timeline(self, text, today):
+            self.log.append(("timeline", "Email #2 of 2" in text))
+            return "#1 brand offered $1,500 for 1 Reel\n#2 ME agreed"
+
+        def extract(self, text, previous, today, note=None, **kw):
+            self.log.append(("extract", kw.get("careful"), "#2 ME agreed" in (kw.get("timeline") or "")))
+            return super().extract("Nike " + text, previous, today)
+
+        def audit(self, text, record, today, note=None, timeline=None):
+            self.log.append(("audit", "#1 brand offered" in (timeline or "")))
+            return record
+
+    ex = Deep()
+    run(CFG, FakeGmail({"TL": raws}), ex, Store(state={}), check_dns=False)
+    assert ex.log == [("timeline", True), ("extract", True, True), ("audit", True)]  # 2-email thread read in depth
