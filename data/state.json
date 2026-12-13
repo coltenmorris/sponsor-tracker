@@ -306,7 +306,7 @@
       "reason": "Generic platform invitation to join a creator network (Statusphere/joinstatus); no specific brand collaboration offered yet."
     }
   },
-  "last_run": "2026-12-13T05:35:13+00:00",
+  "last_run": "2026-12-13T15:37:09+00:00",
   "partnerships": {
     "19ec90b2baef6a3c": {
       "acceptance_evidence": null,
@@ -9626,38 +9626,31 @@
       "acceptance_evidence": null,
       "accepted_date": null,
       "agency_domain": "frankiesbikinisagency.com",
-      "agency_name": "Frankies Bikinis Talent Acquisition",
+      "agency_name": "Frankies Bikinis (talent team)",
       "brand_name": "Frankies Bikinis",
+      "careful_version": 3,
       "company_type": "Apparel brand (swimwear)",
       "compensation_amount": null,
       "compensation_currency": null,
-      "compensation_text": "Described as a paid collaboration; amount not stated",
+      "compensation_text": "Described as a paid collaboration plus complimentary pieces from the collection; no amount stated.",
       "compensation_type": "Not stated",
       "creator_accepted": "Not yet",
+      "deadline_version": 1,
       "deadlines_text": null,
       "deals": [
         {
           "acceptance_evidence": null,
           "accepted_date": null,
-          "compensation_text": "Described as a paid collaboration; amount not stated",
+          "compensation_text": "Described as a paid collaboration plus complimentary pieces from the collection; no amount stated.",
           "compensation_type": "Not stated",
           "creator_accepted": "Not yet",
-          "deadlines_text": null,
           "deliverable_items": [],
-          "deliverables": [
-            "Paid collaboration",
-            "Complimentary pieces from the collection",
-            "Professionally produced content for portfolio",
-            "Exposure across brand social channels"
-          ],
-          "draft_due_date": null,
-          "end_date": null,
+          "deliverables": [],
           "partnership_type": "Paid sponsorship",
-          "post_due_date": null,
           "red_flags": [],
-          "start_date": null,
+          "source_emails": "#1 Aug 22 Francesca Aiello offered paid collaboration, complimentary pieces, produced content and brand social exposure, no amount or deliverables; #2 ME asked for verification and campaign details; #3 brand sent portal link and 5-digit code 56231 with Apply Now; #4 ME refused to trust outreach and asked for official Instagram DM confirmation. No acceptance by ME.",
           "status": "Waiting on brand",
-          "title": "Frankies Bikinis Biggest Shoot"
+          "title": "Frankies Bikinis shoot"
         }
       ],
       "deliverable_items": [],
@@ -9740,6 +9733,16 @@
               "to": "Described as a paid collaboration; amount not stated"
             }
           ]
+        },
+        {
+          "at": "2026-12-13T15:37:20+00:00",
+          "changes": [
+            {
+              "field": "compensation_text",
+              "from": "Described as a paid collaboration; amount not stated",
+              "to": "Described as a paid collaboration plus complimentary pieces from the collection; no amount stated."
+            }
+          ]
         }
       ],
       "i_replied": true,
@@ -9749,29 +9752,31 @@
       "location": null,
       "location_source": "unknown",
       "message_count": 4,
-      "next_step": "Ask the official Frankies Bikinis Instagram account or verified company contact to confirm the campaign through a known channel before using the portal or sharing details.",
+      "next_step": "Verify the outreach directly with the official Frankies Bikinis Instagram or website before submitting any information to the portal or replying with details.",
+      "note_hash": null,
       "official_domain": "frankiesbikinis.com",
       "official_domain_source": "known",
       "partnership_type": "Paid sponsorship",
       "post_due_date": null,
       "red_flags": [
-        "Sender uses agency domain frankiesbikinisagency.com instead of brand domain",
-        "Sending domain described by creator as not registered",
-        "Directs creator to an unfamiliar external application portal with access code",
-        "Compensation amount not stated",
-        "Sender did not verify identity when asked"
+        "Sender uses agency-style domain (frankiesbikinisagency.com) not the brand's site",
+        "Asks creator to submit info via 'Apply Now' portal with access code before any details",
+        "Unverified claim of founder/official status; creator requested DM verification",
+        "No compensation amount, deliverables or dates stated",
+        "Vague campaign description",
+        "Sender domain and portal link use non-brand domains (frankiesbikinis.social)"
       ],
       "start_date": null,
       "status": "Waiting on brand",
       "subject": "Frankies Bikinis Biggest Shoot",
-      "summary": "Frankies Bikinis talent team (via an agency-style domain) invited Winter to a paid shoot and asked her to apply through a portal. Winter asked for verification and the brand has not yet confirmed identity or terms.",
+      "summary": "Talent team outreach offering a paid shoot with complimentary pieces and brand social exposure. No amount, deliverables or dates given. The creator asked for verification and has not agreed; the sender pushed a portal sign-up with an access code.",
       "thread_id": "1a02575b08a61993",
-      "updated_at": "2026-12-03T14:21:07+00:00",
+      "updated_at": "2026-12-13T15:37:20+00:00",
       "verification": {
         "label": "Suspicious",
         "official_domain": "frankiesbikinis.com",
         "reasons": [
-          "Content red flags (-30): Sender uses agency domain frankiesbikinisagency.com instead of brand domain; Sending domain described by creator as not registered; Directs creator to an unfamiliar external application portal with access code; Compensation amount not stated; Sender did not verify identity when asked",
+          "Content red flags (-30): Sender uses agency-style domain (frankiesbikinisagency.com) not the brand's site; Asks creator to submit info via 'Apply Now' portal with access code before any details; Unverified claim of founder/official status; creator requested DM verification; No compensation amount, deliverables or dates stated; Vague campaign description; Sender domain and portal link use non-brand domains (frankiesbikinis.social)",
           "Sent by agency domain frankiesbikinisagency.com, not frankiesbikinis.com (+5). Confirm the agency actually represents the brand.",
           "Passed DMARC/DKIM authentication for the sender domain (+10).",
           "frankiesbikinisagency.com has no mail (MX) records (-15)."
@@ -10463,21 +10468,83 @@
       "via_agency_or_platform": false
     },
     "1a043e55155ef0ce": {
-      "agency_domain": "collab.veyesbeauty.com",
-      "agency_name": "VeyesBeauty",
+      "acceptance_evidence": null,
+      "accepted_date": null,
+      "agency_domain": null,
+      "agency_name": null,
       "brand_name": "VeyesBeauty",
-      "company_type": "Beauty brand (TikTok Shop seller)",
+      "careful_version": 3,
+      "company_type": "Beauty brand (lash products, TikTok Shop)",
       "compensation_amount": null,
       "compensation_currency": null,
-      "compensation_text": "10%-15% commission proposed, plus free lash products to test, paid collaborations, paid boosting for high-performing videos, and ongoing paid opportunities. Rates not finalized; creator asked to share rates.",
+      "compensation_text": "Proposed 10%-15% commission and/or paid collaborations, plus free lash products to test and paid boosting for high-performing videos. No fixed rate stated.",
       "compensation_type": "To be negotiated",
+      "creator_accepted": "Not yet",
+      "deadline_version": 1,
       "deadlines_text": null,
+      "deals": [
+        {
+          "acceptance_evidence": null,
+          "accepted_date": null,
+          "compensation_amount": null,
+          "compensation_currency": null,
+          "compensation_text": "Proposed 10%-15% commission and/or paid collaborations, plus free lash products to test and paid boosting for high-performing videos. No fixed rate stated.",
+          "compensation_type": "To be negotiated",
+          "creator_accepted": "Not yet",
+          "deadlines_text": null,
+          "deliverable_items": [],
+          "deliverables": [],
+          "draft_due_date": null,
+          "end_date": null,
+          "partnership_type": "Affiliate / commission",
+          "post_due_date": null,
+          "red_flags": [],
+          "source_emails": "#1 2026-08-27 Yoki (VeyesBeauty BD manager) proposed a long-term lash partnership: 10%-15% commission, free lash products to test, paid collaborations, paid boosting; asked creator to share rates. #2 2026-08-30 Yoki follow-up: Premium DIY Lash campaign invite sent a few days earlier; asked creator to reply if interested. No creator reply; no rates, deliverables or dates stated.",
+          "start_date": null,
+          "status": "Awaiting my reply",
+          "title": "VeyesBeauty long-term lash partnership / Premium DIY Lash campaign invite"
+        }
+      ],
+      "deliverable_items": [],
       "deliverables": [
         "Lash video content featuring VeyesBeauty products (Premium DIY Lash campaign)"
       ],
+      "draft_due_date": null,
       "end_date": null,
+      "extract_version": 5,
       "first_seen": "2026-12-03T00:57:45+00:00",
-      "history": [],
+      "history": [
+        {
+          "at": "2026-12-13T15:37:32+00:00",
+          "changes": [
+            {
+              "field": "company_type",
+              "from": "Beauty brand (TikTok Shop seller)",
+              "to": "Beauty brand (lash products, TikTok Shop)"
+            },
+            {
+              "field": "partnership_type",
+              "from": "Hybrid",
+              "to": "Affiliate / commission"
+            },
+            {
+              "field": "compensation_text",
+              "from": "10%-15% commission proposed, plus free lash products to test, paid collaborations, paid boosting for high-performing videos, and ongoing paid opportunities. Rates not finalized; creator asked to share rates.",
+              "to": "Proposed 10%-15% commission and/or paid collaborations, plus free lash products to test and paid boosting for high-performing videos. No fixed rate stated."
+            },
+            {
+              "field": "creator_accepted",
+              "from": null,
+              "to": "Not yet"
+            },
+            {
+              "field": "sender_score",
+              "from": 50,
+              "to": 85
+            }
+          ]
+        }
+      ],
       "i_replied": false,
       "last_from_me": false,
       "last_message_date": "2026-08-30T09:14:39-07:00",
@@ -10485,51 +10552,145 @@
       "location": null,
       "location_source": "unknown",
       "message_count": 2,
-      "next_step": "Reply to Yoki with your rates or preferred collaboration structure if interested; verify the collab.veyesbeauty.com sender and the brand's official TikTok Shop listing before sharing details.",
+      "next_step": "Reply to Yoki to say whether you are interested and ask for the specific rates, deliverables and campaign details.",
+      "note_hash": null,
       "official_domain": "veyesbeauty.com",
-      "official_domain_source": "email_only",
-      "partnership_type": "Hybrid",
-      "red_flags": [
-        "Sender uses a collab subdomain rather than the brand's main domain",
-        "Generic outreach praising content without specific details",
-        "Follow-up pressure with no concrete rate or contract terms"
-      ],
+      "official_domain_source": "known",
+      "partnership_type": "Affiliate / commission",
+      "post_due_date": null,
+      "red_flags": [],
       "start_date": null,
       "status": "Awaiting my reply",
       "subject": "VeyesBeauty x winterscopex \ud83e\udd0d Let\u2019s Build the Next High-GMV Lash Video Together",
-      "summary": "VeyesBeauty BD manager Yoki Luo invited the creator to a long-term lash content partnership, offering 10%-15% commission, free products, and paid options. A follow-up on the Premium DIY Lash campaign has had no reply yet; rates are still open.",
+      "summary": "BD manager Yoki from VeyesBeauty proposed a long-term lash content partnership on 2026-08-27 offering 10%-15% commission and/or paid collaborations, free lash products to test, and paid boosting for high-performing videos, with no fixed rate or deliverables stated. A 2026-08-30 follow-up said a Premium DIY Lash campaign invite was sent and asked for a reply; the creator has not responded.",
       "thread_id": "1a043e55155ef0ce",
-      "updated_at": "2026-12-03T00:57:45+00:00",
+      "updated_at": "2026-12-13T15:37:32+00:00",
       "verification": {
-        "label": "Unverified",
+        "label": "Verified",
         "official_domain": "veyesbeauty.com",
         "reasons": [
-          "Content red flags (-30): Sender uses a collab subdomain rather than the brand's main domain; Generic outreach praising content without specific details; Follow-up pressure with no concrete rate or contract terms",
-          "Sender domain veyesbeauty.com matches the brand's official domain (+35).",
-          "Official domain came only from the email itself, not independent knowledge (-5)."
+          "Sender domain veyesbeauty.com matches the brand's official domain (+35)."
         ],
-        "score": 50,
+        "score": 85,
         "sender": "yoki.luo@collab.veyesbeauty.com",
         "sender_domain": "veyesbeauty.com"
       },
       "via_agency_or_platform": false
     },
     "1a044327b06d40e8": {
+      "acceptance_evidence": null,
+      "accepted_date": null,
       "agency_domain": "partners.jellyotter.io",
-      "agency_name": "Jellyotter",
-      "brand_name": "Unnamed tech brand (via Jellyotter)",
-      "company_type": "Marketing agency",
+      "agency_name": "Jellyotter (partners.jellyotter.io)",
+      "brand_name": "Jellyotter",
+      "careful_version": 3,
+      "company_type": "Unknown (tech products)",
       "compensation_amount": null,
       "compensation_currency": null,
-      "compensation_text": "Not stated. Harper asked the creator to reply with their rate for three Reels.",
-      "compensation_type": "To be negotiated",
+      "compensation_text": "No compensation offered; brand asked creator for her package rate for three Reels.",
+      "compensation_type": "Not stated",
+      "creator_accepted": "Not yet",
+      "deadline_version": 1,
       "deadlines_text": null,
+      "deals": [
+        {
+          "compensation_text": "No compensation offered; brand asked creator to quote her package rate for three Reels.",
+          "compensation_type": "Not stated",
+          "creator_accepted": "Not yet",
+          "deliverable_items": [
+            {
+              "deliverables": [],
+              "draft_due": null,
+              "item": "Instagram Reel 1 of 3 (new tech product)",
+              "keep_live": null,
+              "notes": "Creator has full creative control; no product or dates given",
+              "platform": "Instagram",
+              "post_due": null,
+              "red_flags": []
+            },
+            {
+              "deliverables": [],
+              "draft_due": null,
+              "item": "Instagram Reel 2 of 3 (new tech product)",
+              "keep_live": null,
+              "notes": "Creator has full creative control; no product or dates given",
+              "platform": "Instagram",
+              "post_due": null,
+              "red_flags": []
+            },
+            {
+              "deliverables": [],
+              "draft_due": null,
+              "item": "Instagram Reel 3 of 3 (new tech product)",
+              "keep_live": null,
+              "notes": "Creator has full creative control; no product or dates given",
+              "platform": "Instagram",
+              "post_due": null,
+              "red_flags": []
+            }
+          ],
+          "deliverables": [
+            "3 Instagram Reels featuring new tech products"
+          ],
+          "draft_due_date": null,
+          "end_date": null,
+          "partnership_type": "Paid sponsorship",
+          "post_due_date": null,
+          "red_flags": [
+            "Brand offers no price, asks creator to name her rate first",
+            "Brand name and product details withheld until creator replies"
+          ],
+          "source_emails": "#1 2026-08-27 Harper (Jellyotter) proposed compensated campaign for three Instagram Reels on new tech products and asked for creator's package rate; #2 2026-08-30 follow-up asking for package rate, GRWM content noted as good fit; #3 2026-09-03 second follow-up asking for rate by email. No creator reply in thread.",
+          "start_date": null,
+          "status": "Awaiting my reply",
+          "title": "Tech product Reels campaign (Jellyotter)"
+        }
+      ],
+      "deliverable_items": null,
       "deliverables": [
         "3 Instagram Reels featuring new tech products"
       ],
+      "draft_due_date": null,
       "end_date": null,
+      "extract_version": 5,
       "first_seen": "2026-12-03T00:56:26+00:00",
-      "history": [],
+      "history": [
+        {
+          "at": "2026-12-13T15:37:44+00:00",
+          "changes": [
+            {
+              "field": "brand_name",
+              "from": "Unnamed tech brand (via Jellyotter)",
+              "to": "Jellyotter"
+            },
+            {
+              "field": "company_type",
+              "from": "Marketing agency",
+              "to": "Unknown (tech products)"
+            },
+            {
+              "field": "compensation_type",
+              "from": "To be negotiated",
+              "to": "Not stated"
+            },
+            {
+              "field": "compensation_text",
+              "from": "Not stated. Harper asked the creator to reply with their rate for three Reels.",
+              "to": "No compensation offered; brand asked creator for her package rate for three Reels."
+            },
+            {
+              "field": "creator_accepted",
+              "from": null,
+              "to": "Not yet"
+            },
+            {
+              "field": "sender_score",
+              "from": "NA",
+              "to": 60
+            }
+          ]
+        }
+      ],
       "i_replied": false,
       "last_from_me": false,
       "last_message_date": "2026-09-03T23:43:35+00:00",
@@ -10537,29 +10698,33 @@
       "location": null,
       "location_source": "unknown",
       "message_count": 3,
-      "next_step": "Reply to Harper with your rate for a three-Reel package, and ask for the brand name, product details, and campaign brief before agreeing.",
-      "official_domain": null,
-      "official_domain_source": "unknown",
+      "next_step": "Reply only if you want to quote a rate; ask for brand details, product list, and compensation first.",
+      "note_hash": null,
+      "official_domain": "partners.jellyotter.io",
+      "official_domain_source": "email_only",
       "partnership_type": "Paid sponsorship",
+      "post_due_date": null,
       "red_flags": [
-        "Brand not named; only an agency sender domain given",
-        "Repeated follow-ups without product or brand details",
-        "Asks creator to quote rate before sharing any campaign details"
+        "Brand offers no price, asks creator to name her rate first",
+        "Brand name and product details withheld until creator replies",
+        "Vague sender domain partners.jellyotter.io, brand not clearly identified"
       ],
       "start_date": null,
       "status": "Awaiting my reply",
       "subject": "Tech product Reels opportunity for winterscopex",
-      "summary": "Jellyotter (Harper) has sent three follow-up emails from 2026-08-27 to 2026-09-03 proposing a paid campaign for three Instagram Reels featuring unnamed new tech products. No rate, brand name, or product details have been provided, and no reply from the creator is recorded.",
+      "summary": "Harper from Jellyotter (partners.jellyotter.io) sent three messages (Aug 27, Aug 30, Sep 3, 2026) asking the creator to quote a package rate for three Instagram Reels featuring new tech products. No compensation, product details, or brand information has been provided, and the creator has not replied.",
       "thread_id": "1a044327b06d40e8",
-      "updated_at": "2026-12-03T00:56:26+00:00",
+      "updated_at": "2026-12-13T15:37:44+00:00",
       "verification": {
-        "label": "NA (brand domain unknown)",
-        "official_domain": "",
+        "label": "Likely legit",
+        "official_domain": "jellyotter.io",
         "reasons": [
-          "Could not determine the brand's official domain, so the sender cannot be matched.",
-          "Content red flags (-30): Brand not named; only an agency sender domain given; Repeated follow-ups without product or brand details; Asks creator to quote rate before sharing any campaign details"
+          "Content red flags (-30): Brand offers no price, asks creator to name her rate first; Brand name and product details withheld until creator replies; Vague sender domain partners.jellyotter.io, brand not clearly identified",
+          "Sender domain jellyotter.io matches the brand's official domain (+35).",
+          "Official domain came only from the email itself, not independent knowledge (-5).",
+          "Passed DMARC/DKIM authentication for the sender domain (+10)."
         ],
-        "score": "NA",
+        "score": 60,
         "sender": "harper@partners.jellyotter.io",
         "sender_domain": "jellyotter.io"
       },
@@ -11040,22 +11205,106 @@
       "via_agency_or_platform": true
     },
     "1a05a634626b2437": {
+      "acceptance_evidence": null,
+      "accepted_date": null,
       "agency_domain": null,
       "agency_name": null,
       "brand_name": "BuyBeautyKorea",
-      "company_type": "DTC startup",
+      "careful_version": 3,
+      "company_type": "Beauty e-commerce retailer",
       "compensation_amount": null,
       "compensation_currency": null,
-      "compensation_text": "Free Korean beauty products to try, plus affiliate program commission of 10-15% on qualifying purchases (self-referrals allowed). No cost to join.",
-      "compensation_type": "Commission",
+      "compensation_text": "Free Korean beauty products to try (no posting required); affiliate program paying 10-15% commission on qualifying purchases via affiliate link, self-referrals allowed, free to join.",
+      "compensation_type": "Product only",
+      "creator_accepted": "Not yet",
+      "deadline_version": 1,
       "deadlines_text": null,
-      "deliverables": [
-        "Try Korean beauty products (no posting required)",
-        "Optional social post if creator likes a product"
+      "deals": [
+        {
+          "acceptance_evidence": null,
+          "accepted_date": null,
+          "compensation_amount": null,
+          "compensation_currency": null,
+          "compensation_text": "Free Korean beauty products to try (no posting required); affiliate program paying 10-15% commission on qualifying purchases via affiliate link, self-referrals allowed, free to join. No fixed fee.",
+          "compensation_type": "Product only",
+          "creator_accepted": "Not yet",
+          "deadlines_text": null,
+          "deliverable_items": [],
+          "deliverables": [
+            "Try free Korean beauty products (no posting requirement)",
+            "Optional social posts if creator likes products"
+          ],
+          "draft_due_date": null,
+          "end_date": null,
+          "partnership_type": "Affiliate / commission",
+          "post_due_date": null,
+          "red_flags": [
+            "Affiliate program only; no fixed fee offered",
+            "Brand sent two unanswered follow-ups and a final note"
+          ],
+          "source_emails": "#1 2026-09-01 Yohanes (Marketing Manager) invited creator to UGC and affiliate collaboration: free products to try, no posting required, 10-15% affiliate commission, self-referrals allowed, free to join; #2 2026-09-08 follow-up asking if creator saw the email, no new terms; #3 2026-09-15 last follow-up saying timing may not be right, no creator reply in thread",
+          "start_date": null,
+          "status": "Went quiet",
+          "title": "BuyBeautyKorea UGC and affiliate collaboration"
+        }
       ],
+      "deliverable_items": [],
+      "deliverables": [
+        "Try free Korean beauty products (no posting requirement)",
+        "Optional social posts if creator likes products"
+      ],
+      "draft_due_date": null,
       "end_date": null,
+      "extract_version": 5,
       "first_seen": "2026-12-03T00:55:09+00:00",
-      "history": [],
+      "history": [
+        {
+          "at": "2026-12-13T15:37:57+00:00",
+          "changes": [
+            {
+              "field": "company_type",
+              "from": "DTC startup",
+              "to": "Beauty e-commerce retailer"
+            },
+            {
+              "field": "partnership_type",
+              "from": "UGC (content for brand)",
+              "to": "Affiliate / commission"
+            },
+            {
+              "field": "deliverables",
+              "from": [
+                "Try Korean beauty products (no posting required)",
+                "Optional social post if creator likes a product"
+              ],
+              "to": [
+                "Try free Korean beauty products (no posting requirement)",
+                "Optional social posts if creator likes products"
+              ]
+            },
+            {
+              "field": "compensation_type",
+              "from": "Commission",
+              "to": "Product only"
+            },
+            {
+              "field": "compensation_text",
+              "from": "Free Korean beauty products to try, plus affiliate program commission of 10-15% on qualifying purchases (self-referrals allowed). No cost to join.",
+              "to": "Free Korean beauty products to try (no posting required); affiliate program paying 10-15% commission on qualifying purchases via affiliate link, self-referrals allowed, free to join."
+            },
+            {
+              "field": "creator_accepted",
+              "from": null,
+              "to": "Not yet"
+            },
+            {
+              "field": "sender_score",
+              "from": 90,
+              "to": 75
+            }
+          ]
+        }
+      ],
       "i_replied": false,
       "last_from_me": false,
       "last_message_date": "2026-09-15T10:40:46+09:00",
@@ -11063,26 +11312,31 @@
       "location": null,
       "location_source": "unknown",
       "message_count": 3,
-      "next_step": "No reply needed unless interested. Sender said they will reach out in the future if timing works. Reply to Yohanes if you want the details.",
+      "next_step": "Reply if interested to get full details; otherwise no action needed.",
+      "note_hash": null,
       "official_domain": "buybeautykorea.com",
-      "official_domain_source": "email_only",
-      "partnership_type": "UGC (content for brand)",
-      "red_flags": [],
+      "official_domain_source": "known",
+      "partnership_type": "Affiliate / commission",
+      "post_due_date": null,
+      "red_flags": [
+        "Affiliate program only; no fixed fee offered",
+        "Brand sent two unanswered follow-ups"
+      ],
       "start_date": null,
       "status": "Went quiet",
       "subject": "A Few Things from BuyBeautyKorea \u2014 UGC & Affiliate Collaboration",
-      "summary": "BuyBeautyKorea (marketing manager Yohanes Antony Wijaya) invited Winter to try free Korean beauty products with no posting requirement, and to join its affiliate program paying 10-15% commission. Three messages sent (Sep 1, 8, 15, 2026) with no reply from the creator; the last one closed the outreach.",
+      "summary": "Marketing Manager Yohanes Antony Wijaya invited the creator on Sept 1, 2026 to a UGC and affiliate collaboration: free Korean beauty products to try with no posting requirement, plus an affiliate program paying 10-15% commission. The creator never replied; the brand sent two follow-ups, the last saying the timing may not be right.",
       "thread_id": "1a05a634626b2437",
-      "updated_at": "2026-12-03T00:55:09+00:00",
+      "updated_at": "2026-12-13T15:37:57+00:00",
       "verification": {
-        "label": "Verified",
+        "label": "Likely legit",
         "official_domain": "buybeautykorea.com",
         "reasons": [
+          "Content red flags (-20): Affiliate program only; no fixed fee offered; Brand sent two unanswered follow-ups",
           "Sender domain buybeautykorea.com matches the brand's official domain (+35).",
-          "Official domain came only from the email itself, not independent knowledge (-5).",
           "Passed DMARC/DKIM authentication for the sender domain (+10)."
         ],
-        "score": 90,
+        "score": 75,
         "sender": "yohan0930@buybeautykorea.com",
         "sender_domain": "buybeautykorea.com"
       },
@@ -29560,10 +29814,6 @@
     }
   },
   "pending": [
-    "1a02575b08a61993",
-    "1a043e55155ef0ce",
-    "1a044327b06d40e8",
-    "1a05a634626b2437",
     "1a080102eef1d1b4",
     "1a086f0e33835cd4",
     "1a08969caa2d6347",
@@ -29607,12 +29857,14 @@
     "1a23c486f7ac3286",
     "1a24c901a9a8060e",
     "1a255bea06e6b695",
+    "1a25f41948e0a783",
     "1a26c3477b1c8a66",
     "1a26b993924401ab",
-    "1a26ade92ae53d88"
+    "1a26ade92ae53d88",
+    "1a26fe981755e3a3"
   ],
   "spend": {
     "day": "2026-12-13",
-    "usd": 0.085507
+    "usd": 0.100491
   }
 }
