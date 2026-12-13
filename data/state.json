@@ -306,24 +306,89 @@
       "reason": "Generic platform invitation to join a creator network (Statusphere/joinstatus); no specific brand collaboration offered yet."
     }
   },
-  "last_run": "2026-12-12T16:35:38+00:00",
+  "last_run": "2026-12-13T05:35:13+00:00",
   "partnerships": {
     "19ec90b2baef6a3c": {
+      "acceptance_evidence": null,
+      "accepted_date": null,
       "agency_domain": "nichesocieties.com",
       "agency_name": "Niche Societies",
       "brand_name": "Yukari Swim",
-      "company_type": "Retailer",
+      "careful_version": 3,
+      "company_type": "Swimwear brand",
       "compensation_amount": null,
       "compensation_currency": null,
       "compensation_text": "Brand offers a free swimwear product gift in exchange for one post. Agency (McKenna Christie, Niche Societies) asked for the flat-fee offer; no fee amount stated yet.",
       "compensation_type": "To be negotiated",
+      "creator_accepted": "Not yet",
+      "deadline_version": 1,
       "deadlines_text": null,
+      "deals": [
+        {
+          "acceptance_evidence": null,
+          "accepted_date": null,
+          "compensation_amount": null,
+          "compensation_currency": null,
+          "compensation_text": "Free swimwear set (product gift) from the new arrivals page; no fee offered. Representative McKenna Christie (Niche Societies) said she only works on a flat-fee basis and asked what the flat-fee offer is.",
+          "compensation_type": "Product only",
+          "creator_accepted": "Not yet",
+          "deadlines_text": "None stated.",
+          "deliverable_items": [
+            {
+              "deliverables": [],
+              "draft_due": null,
+              "item": "1 Instagram post with full-body footage wearing Yukari Swim swimwear, tagging @yukariswim_co_ltd",
+              "keep_live": null,
+              "notes": "No deadlines stated. Creator to send style, size and shipping details to receive gift.",
+              "platform": "Instagram",
+              "post_due": null,
+              "red_flags": []
+            }
+          ],
+          "deliverables": [
+            "1 Instagram post with full-body footage wearing Yukari Swim swimwear, tagging @yukariswim_co_ltd"
+          ],
+          "draft_due_date": null,
+          "end_date": null,
+          "partnership_type": "Gifting / product seeding",
+          "post_due_date": null,
+          "red_flags": [],
+          "source_emails": "#1 Demi (Yukari Swim) invited creator to a free product collab: pick a swim set from new arrivals (in stock), create one full-body post tagging @yukariswim_co_ltd; no fee. #2 McKenna Christie (Niche Societies) replied she only works on flat-fee basis and asked for the flat-fee offer. No rate offered; no agreement yet.",
+          "start_date": null,
+          "status": "Awaiting my reply",
+          "title": "Yukari Swim free product collab"
+        }
+      ],
+      "deliverable_items": null,
       "deliverables": [
         "1 Instagram post with full-body footage wearing Yukari Swim swimwear, tagging @yukariswim_co_ltd"
       ],
+      "draft_due_date": null,
       "end_date": null,
+      "extract_version": 5,
       "first_seen": "2026-12-03T01:08:26+00:00",
-      "history": [],
+      "history": [
+        {
+          "at": "2026-12-13T05:35:27+00:00",
+          "changes": [
+            {
+              "field": "company_type",
+              "from": "Retailer",
+              "to": "Swimwear brand"
+            },
+            {
+              "field": "creator_accepted",
+              "from": null,
+              "to": "Not yet"
+            },
+            {
+              "field": "sender_score",
+              "from": 50,
+              "to": 75
+            }
+          ]
+        }
+      ],
       "i_replied": false,
       "last_from_me": false,
       "last_message_date": "2026-06-15T13:03:24-07:00",
@@ -331,31 +396,29 @@
       "location": null,
       "location_source": "unknown",
       "message_count": 2,
-      "next_step": "Reply to McKenna Christie asking for the specific flat-fee amount and terms before agreeing. Confirm the brand's offer and whether the agency is representing the creator for this deal.",
+      "next_step": "Decide whether to accept the free product-only offer or ask Demi for the brand's terms; McKenna Christie wants a flat-fee offer before she will proceed.",
+      "note_hash": null,
       "official_domain": "yukariswim.com",
-      "official_domain_source": "email_only",
+      "official_domain_source": "known",
       "partnership_type": "Gifting / product seeding",
+      "post_due_date": null,
       "red_flags": [
-        "Brand email asks for shipping details and full address up front",
-        "Brand offer is free product only, no stated fee for a paid post",
-        "Agency asks for flat fee the brand has not offered",
-        "Brand Instagram handle (@yukariswim_co_ltd) differs from sender domain name"
+        "Representative asks for flat-fee; brand has offered no fee so far"
       ],
       "start_date": null,
       "status": "Awaiting my reply",
       "subject": "Create with Yukari Swim \u2014 Instagram Collab Invite",
-      "summary": "Yukari Swim (independent swimwear brand) invited the creator to a free product collaboration: pick a swim set and post one Instagram video wearing it. An agency, Niche Societies (McKenna Christie), replied asking for the flat-fee offer before proceeding.",
+      "summary": "Yukari Swim invited the creator to a free product collaboration: choose a swimwear set from the new arrivals page and create one full-body post tagging the brand. The brand has not stated a fee. Representative McKenna Christie of Niche Societies replied that she only works on flat fees and asked what the flat-fee offer is.",
       "thread_id": "19ec90b2baef6a3c",
-      "updated_at": "2026-12-03T01:08:26+00:00",
+      "updated_at": "2026-12-13T05:35:27+00:00",
       "verification": {
-        "label": "Unverified",
+        "label": "Likely legit",
         "official_domain": "yukariswim.com",
         "reasons": [
-          "Content red flags (-30): Brand email asks for shipping details and full address up front; Brand offer is free product only, no stated fee for a paid post; Agency asks for flat fee the brand has not offered; Brand Instagram handle (@yukariswim_co_ltd) differs from sender domain name",
-          "Sender domain yukariswim.com matches the brand's official domain (+35).",
-          "Official domain came only from the email itself, not independent knowledge (-5)."
+          "Content red flags (-10): Representative asks for flat-fee; brand has offered no fee so far",
+          "Sender domain yukariswim.com matches the brand's official domain (+35)."
         ],
-        "score": 50,
+        "score": 75,
         "sender": "demi@yukariswim.com",
         "sender_domain": "yukariswim.com"
       },
@@ -525,40 +588,42 @@
       "agency_domain": "collectivelyinc.com",
       "agency_name": "Collectively",
       "brand_name": "HOKA",
-      "company_type": "Athletic apparel brand (via agency Collectively)",
+      "careful_version": 3,
+      "company_type": "Marketing agency",
       "compensation_amount": 2200,
       "compensation_currency": "USD",
-      "compensation_text": "Creator quoted around $2,200 for full scope; brand never confirmed a rate.",
+      "compensation_text": "No rate offered by brand. Creator quoted around $2,200 for the full scope (1 Reel, 2 story frames, 7-day link in bio, 3-month organic licensing, 3-month paid usage). Brand did not respond to the rate; on 2026-07-06 it said creators were already selected.",
       "compensation_type": "To be negotiated",
       "creator_accepted": "Declined",
-      "deadlines_text": "Draft abstract 7/5; content creation 7/10-7/15; V2 7/22 if needed; go live 7/26-8/10",
+      "deadline_version": 1,
+      "deadlines_text": "Creative abstract draft 7/5; content creation 7/10-7/15; V2 if needed 7/22; go live 7/26-8/10 (live date assigned by Collectively).",
       "deals": [
         {
           "acceptance_evidence": null,
           "accepted_date": null,
           "compensation_amount": 2200,
           "compensation_currency": "USD",
-          "compensation_text": "Creator proposed around $2,200 for full scope; brand did not provide a rate. Campaign closed with other creators selected.",
+          "compensation_text": "No rate offered by brand. Creator quoted around $2,200 for the full scope. Brand did not respond to the rate; on 2026-07-06 it said creators were already selected.",
           "compensation_type": "To be negotiated",
           "creator_accepted": "Declined",
-          "deadlines_text": "Draft abstract 7/5; content creation 7/10-7/15; V2 7/22; go live 7/26-8/10",
+          "deadlines_text": "Creative abstract draft 7/5; content creation 7/10-7/15; V2 if needed 7/22; go live 7/26-8/10.",
           "deliverable_items": [
             {
               "deliverables": [],
               "draft_due": "2026-07-05",
-              "item": "1 IG Reel OR TikTok (to be assigned by Collectively)",
-              "keep_live": null,
-              "notes": "Draft creative abstract due 7/5; content creation 7/10-7/15; V2 if needed 7/22; content live 7/26-8/10 (live date assigned by Collectively)",
-              "platform": "Instagram or TikTok",
-              "post_due": null,
+              "item": "1 IG Reel or TikTok",
+              "keep_live": "7 days (link in bio)",
+              "notes": "Creative abstract draft due 7/5; content creation 7/10-7/15; V2 if needed 7/22; go live 7/26-8/10 assigned by Collectively. Declined by brand 2026-07-06 because creators were already selected.",
+              "platform": "Instagram or TikTok (to be assigned by Collectively)",
+              "post_due": "2026-07-26",
               "red_flags": []
             },
             {
               "deliverables": [],
               "draft_due": null,
-              "item": "2 Instagram Story frames with link sticker",
+              "item": "2 IG Story frames with link sticker",
               "keep_live": null,
-              "notes": "Part of 7/26-8/10 go-live window",
+              "notes": "Part of the go-live window 7/26-8/10. Dates not separately stated.",
               "platform": "Instagram",
               "post_due": null,
               "red_flags": []
@@ -566,32 +631,45 @@
             {
               "deliverables": [],
               "draft_due": null,
-              "item": "1 Link in bio for 7 days following content live",
-              "keep_live": "7 days",
-              "notes": null,
-              "platform": "Instagram",
+              "item": "3-month organic licensing",
+              "keep_live": "3 months",
+              "notes": "Usage right on brand-owned channels, not a posting deliverable.",
+              "platform": null,
+              "post_due": null,
+              "red_flags": []
+            },
+            {
+              "deliverables": [],
+              "draft_due": null,
+              "item": "3-month paid usage (whitelisting/boosting)",
+              "keep_live": "3 months",
+              "notes": "Commencing within 45 days of content live.",
+              "platform": null,
               "post_due": null,
               "red_flags": []
             }
           ],
           "deliverables": [
-            "1 IG Reel OR TikTok (to be assigned by Collectively)",
-            "2 Instagram Story frames with link sticker",
-            "1 Link in bio for 7 days following content live",
+            "1 IG Reel or TikTok (platform to be assigned by Collectively)",
+            "2 IG Story frames with link sticker",
+            "1 link in bio for 7 days following content live",
             "3-month organic licensing",
-            "3-month paid usage / whitelisting",
-            "4 week exclusivity (On, Salomon, New Balance, Asics, Adidas, Nike, Altra, Merrell, Saucony, The North Face)"
+            "3-month paid usage (whitelisting/boosting) commencing within 45 days of go-live"
           ],
           "draft_due_date": "2026-07-05",
-          "end_date": null,
-          "next_step": "No action needed; campaign closed. Erica offered to reach out for future HOKA campaigns.",
+          "end_date": "2026-08-10",
+          "location": null,
+          "location_source": "unknown",
+          "next_step": "No action needed. Erica offered to reach out for future HOKA campaigns with updated rates.",
           "partnership_type": "Paid sponsorship",
-          "post_due_date": "2026-08-10",
-          "red_flags": [],
-          "start_date": null,
+          "post_due_date": "2026-07-26",
+          "red_flags": [
+            "Brand offered no rate in initial outreach",
+            "Exclusivity requires blocking 10 competitor brands for 4 weeks"
+          ],
+          "start_date": "2026-07-10",
           "status": "Declined",
-          "summary": "Collectively offered a HOKA Clifton 11/PRO paid campaign (Reel or TikTok, 2 Story frames, link in bio). Creator quoted about $2,200 but on 2026-07-06 Collectively said creators were selected and the campaign is closed.",
-          "title": "HOKA Clifton 11/PRO (July/Aug) campaign"
+          "title": "HOKA Clifton 11/PRO July/Aug campaign"
         }
       ],
       "deliverable_items": [
@@ -627,12 +705,11 @@
         }
       ],
       "deliverables": [
-        "1 IG Reel OR TikTok (to be assigned by Collectively)",
-        "2 Instagram Story frames with link sticker",
-        "1 Link in bio for 7 days following content live",
+        "1 IG Reel or TikTok (platform to be assigned by Collectively)",
+        "2 IG Story frames with link sticker",
+        "1 link in bio for 7 days following content live",
         "3-month organic licensing",
-        "3-month paid usage / whitelisting",
-        "4 week competitor exclusivity"
+        "3-month paid usage (whitelisting/boosting) commencing within 45 days of go-live"
       ],
       "draft_due_date": "2026-07-05",
       "end_date": "2026-08-10",
@@ -741,6 +818,59 @@
               "to": "2026-08-10"
             }
           ]
+        },
+        {
+          "at": "2026-12-13T05:35:44+00:00",
+          "changes": [
+            {
+              "field": "company_type",
+              "from": "Athletic apparel brand (via agency Collectively)",
+              "to": "Marketing agency"
+            },
+            {
+              "field": "deliverables",
+              "from": [
+                "1 IG Reel OR TikTok (to be assigned by Collectively)",
+                "2 Instagram Story frames with link sticker",
+                "1 Link in bio for 7 days following content live",
+                "3-month organic licensing",
+                "3-month paid usage / whitelisting",
+                "4 week competitor exclusivity"
+              ],
+              "to": [
+                "1 IG Reel or TikTok (platform to be assigned by Collectively)",
+                "2 IG Story frames with link sticker",
+                "1 link in bio for 7 days following content live",
+                "3-month organic licensing",
+                "3-month paid usage (whitelisting/boosting) commencing within 45 days of go-live"
+              ]
+            },
+            {
+              "field": "start_date",
+              "from": "2026-07-05",
+              "to": "2026-07-10"
+            },
+            {
+              "field": "deadlines_text",
+              "from": "Draft abstract 7/5; content creation 7/10-7/15; V2 7/22 if needed; go live 7/26-8/10",
+              "to": "Creative abstract draft 7/5; content creation 7/10-7/15; V2 if needed 7/22; go live 7/26-8/10 (live date assigned by Collectively)."
+            },
+            {
+              "field": "compensation_text",
+              "from": "Creator quoted around $2,200 for full scope; brand never confirmed a rate.",
+              "to": "No rate offered by brand. Creator quoted around $2,200 for the full scope (1 Reel, 2 story frames, 7-day link in bio, 3-month organic licensing, 3-month paid usage). Brand did not respond to the rate; on 2026-07-06 it said creators were already selected."
+            },
+            {
+              "field": "post_due_date",
+              "from": "2026-08-10",
+              "to": "2026-07-26"
+            },
+            {
+              "field": "sender_score",
+              "from": 65,
+              "to": 45
+            }
+          ]
         }
       ],
       "i_replied": true,
@@ -748,28 +878,33 @@
       "last_message_date": "2026-07-06T10:45:01-04:00",
       "last_message_id": "19f37e3f19ae8320",
       "location": "Carlsbad, California, USA",
-      "location_source": "known",
+      "location_source": "unknown",
       "message_count": 3,
-      "next_step": "None for this campaign. Collectively may reach out for future HOKA opportunities.",
+      "next_step": "No action needed. Erica offered to reach out for future HOKA campaigns with updated rates and availability.",
+      "note_hash": null,
       "official_domain": "hoka.com",
       "official_domain_source": "known",
       "partnership_type": "Paid sponsorship",
-      "post_due_date": "2026-08-10",
-      "red_flags": [],
-      "start_date": "2026-07-05",
+      "post_due_date": "2026-07-26",
+      "red_flags": [
+        "Exclusivity requires blocking 10 competitor brands for 4 weeks",
+        "Brand offered no rate in initial outreach"
+      ],
+      "start_date": "2026-07-10",
       "status": "Declined",
       "subject": "NEW Paid Partnership Opportunity: HOKA Back to School x @winterabbyy",
-      "summary": "Collectively (agency for HOKA) invited the creator to a paid HOKA Clifton 11/PRO campaign. Creator quoted about $2,200; on July 6 the agency said creators were already selected, with possible future HOKA work.",
+      "summary": "Collectively invited the creator to a paid HOKA Clifton 11/PRO campaign (July/Aug, go-live 7/26-8/10). Creator quoted around $2,200 on 2026-06-17; on 2026-07-06 Collectively said creators were already selected, so the deal is declined by the brand.",
       "thread_id": "19ed62dd0f9f4bfd",
-      "updated_at": "2026-12-03T14:20:29+00:00",
+      "updated_at": "2026-12-13T05:35:44+00:00",
       "verification": {
-        "label": "Likely legit",
+        "label": "Unverified",
         "official_domain": "hoka.com",
         "reasons": [
+          "Content red flags (-20): Exclusivity requires blocking 10 competitor brands for 4 weeks; Brand offered no rate in initial outreach",
           "Sent by agency domain collectivelyinc.com, not hoka.com (+5). Confirm the agency actually represents the brand.",
           "Passed DMARC/DKIM authentication for the sender domain (+10)."
         ],
-        "score": 65,
+        "score": 45,
         "sender": "ericas@collectivelyinc.com",
         "sender_domain": "collectivelyinc.com"
       },
@@ -1084,30 +1219,34 @@
       "acceptance_evidence": null,
       "accepted_date": null,
       "agency_domain": "ditto.ai",
-      "agency_name": null,
+      "agency_name": "Ditto",
       "brand_name": "Ditto",
-      "company_type": "Creator platform",
+      "careful_version": 3,
+      "company_type": "Mobile app / SaaS",
       "compensation_amount": 10000,
       "compensation_currency": "USD",
-      "compensation_text": "Brand asked for creator's rate; creator countered at $10,000 or above for the requested deliverables.",
-      "compensation_type": "To be negotiated",
-      "creator_accepted": "Counter-offered",
+      "compensation_text": "No rate offered by Ditto; Ditto asked the creator for her rate. Creator replied she would only consider it at a budget of $10,000 or above for the requested deliverables.",
+      "compensation_type": "Not stated",
+      "creator_accepted": "Declined",
+      "deadline_version": 1,
       "deadlines_text": null,
       "deals": [
         {
-          "compensation_amount": 10000,
-          "compensation_currency": "USD",
-          "compensation_text": "Brand asked for creator's rate; creator countered that she would consider it at $10,000 or above for the requested deliverables.",
-          "compensation_type": "To be negotiated",
-          "creator_accepted": "Counter-offered",
+          "acceptance_evidence": null,
+          "accepted_date": null,
+          "compensation_amount": null,
+          "compensation_currency": null,
+          "compensation_text": "No rate offered by Ditto; Ditto asked the creator for her rate. Creator replied she would only consider it at a budget of $10,000 or above for the requested deliverables.",
+          "compensation_type": "Not stated",
+          "creator_accepted": "Declined",
           "deadlines_text": null,
           "deliverable_items": [
             {
               "deliverables": [],
               "draft_due": null,
-              "item": "1 Instagram Reel",
+              "item": "1 IG Reel",
               "keep_live": null,
-              "notes": "Brief and creative direction to be provided by brand",
+              "notes": "Brief and creative direction to be provided by Ditto; concept collaboration offered. No dates stated.",
               "platform": "Instagram",
               "post_due": null,
               "red_flags": []
@@ -1115,20 +1254,10 @@
             {
               "deliverables": [],
               "draft_due": null,
-              "item": "1 Instagram Story",
+              "item": "1 IG Story",
               "keep_live": null,
-              "notes": null,
+              "notes": "No dates stated.",
               "platform": "Instagram",
-              "post_due": null,
-              "red_flags": []
-            },
-            {
-              "deliverables": [],
-              "draft_due": null,
-              "item": "30 days paid ad usage rights",
-              "keep_live": "30 days",
-              "notes": "Optional",
-              "platform": null,
               "post_due": null,
               "red_flags": []
             }
@@ -1136,15 +1265,42 @@
           "deliverables": [
             "1 IG Reel",
             "1 IG Story",
+            "No exclusivity",
             "30 days paid ad usage rights (optional)"
           ],
+          "draft_due_date": null,
+          "end_date": null,
           "partnership_type": "Paid sponsorship",
+          "post_due_date": null,
           "red_flags": [],
-          "status": "Waiting on brand",
+          "source_emails": "#1 2026-06-22 Elaine (Ditto) invited creator to summer campaign: 1 IG Reel + 1 IG Story, no exclusivity, optional 30 days paid ad usage; asked for rate and US audience/age info. #2 2026-06-29 and #3 2026-07-08 follow-ups asking again for rates and demographics, no new terms. #4 2026-07-13 third follow-up, same request, no new terms. #5 2026-07-13 creator (Abby) declined the dating app partnership because she is in a relationship, but would consider it at a budget of $10,000 or above for the requested deliverables; offered to send demographics if that works. No reply from Ditto after #5.",
+          "start_date": null,
+          "status": "Declined",
           "title": "Ditto summer campaign"
         }
       ],
-      "deliverable_items": [],
+      "deliverable_items": [
+        {
+          "deliverables": [],
+          "draft_due": null,
+          "item": "1 IG Reel",
+          "keep_live": null,
+          "notes": "Brief and creative direction to be provided by Ditto; concept collaboration offered.",
+          "platform": "Instagram",
+          "post_due": null,
+          "red_flags": []
+        },
+        {
+          "deliverables": [],
+          "draft_due": null,
+          "item": "1 IG Story",
+          "keep_live": null,
+          "notes": null,
+          "platform": "Instagram",
+          "post_due": null,
+          "red_flags": []
+        }
+      ],
       "deliverables": [
         "1 IG Reel",
         "1 IG Story",
@@ -1204,6 +1360,41 @@
               "to": 85
             }
           ]
+        },
+        {
+          "at": "2026-12-13T05:35:58+00:00",
+          "changes": [
+            {
+              "field": "company_type",
+              "from": "Creator platform",
+              "to": "Mobile app / SaaS"
+            },
+            {
+              "field": "compensation_type",
+              "from": "To be negotiated",
+              "to": "Not stated"
+            },
+            {
+              "field": "compensation_text",
+              "from": "Brand asked for creator's rate; creator countered at $10,000 or above for the requested deliverables.",
+              "to": "No rate offered by Ditto; Ditto asked the creator for her rate. Creator replied she would only consider it at a budget of $10,000 or above for the requested deliverables."
+            },
+            {
+              "field": "status",
+              "from": "Waiting on brand",
+              "to": "Declined"
+            },
+            {
+              "field": "creator_accepted",
+              "from": "Counter-offered",
+              "to": "Declined"
+            },
+            {
+              "field": "sender_score",
+              "from": 85,
+              "to": 95
+            }
+          ]
         }
       ],
       "i_replied": true,
@@ -1213,30 +1404,27 @@
       "location": null,
       "location_source": "unknown",
       "message_count": 5,
-      "next_step": "Brand has not answered the $10,000 counter. Wait for Elaine's reply or decide whether to follow up.",
+      "next_step": "No action required unless Ditto comes back with a budget of $10,000 or above; then reply to confirm interest and send audience demographics.",
       "note_hash": null,
       "official_domain": "ditto.ai",
       "official_domain_source": "known",
       "partnership_type": "Paid sponsorship",
       "post_due_date": null,
-      "red_flags": [
-        "Brand has not stated a rate after repeated follow-ups"
-      ],
+      "red_flags": [],
       "start_date": null,
-      "status": "Waiting on brand",
+      "status": "Declined",
       "subject": "Ditto Summer Coming Soon\ud83c\udfd6\ufe0fPartnership Inquiry",
-      "summary": "Ditto, a dating platform for college students, asked the creator to make a summer Reel and Story with optional paid ad usage. The creator declined the dating app partnership unless the rate is $10,000 or above; no reply from Ditto since July 13.",
+      "summary": "Ditto (dating app for college students) invited the creator to a summer campaign for 1 IG Reel and 1 IG Story. Ditto never stated a rate; creator declined for now, saying she would only consider it at $10,000 or above.",
       "thread_id": "19eee6e1032b6785",
-      "updated_at": "2026-12-03T21:42:47+00:00",
+      "updated_at": "2026-12-13T05:35:58+00:00",
       "verification": {
         "label": "Verified",
         "official_domain": "ditto.ai",
         "reasons": [
-          "Content red flags (-10): Brand has not stated a rate after repeated follow-ups",
           "Sender domain ditto.ai matches the brand's official domain (+35).",
           "Passed DMARC/DKIM authentication for the sender domain (+10)."
         ],
-        "score": 85,
+        "score": 95,
         "sender": "elaine@ditto.ai",
         "sender_domain": "ditto.ai"
       },
@@ -1297,21 +1485,65 @@
       "via_agency_or_platform": true
     },
     "19eefdfb355fa46b": {
+      "acceptance_evidence": null,
+      "accepted_date": null,
       "agency_domain": "g2global.zendesk.com",
       "agency_name": "G2Global",
       "brand_name": "epii",
+      "careful_version": 3,
       "company_type": "K-beauty skincare brand",
       "compensation_amount": null,
       "compensation_currency": null,
       "compensation_text": "Not stated",
       "compensation_type": "Not stated",
+      "creator_accepted": "Not yet",
+      "deadline_version": 1,
       "deadlines_text": "Not stated",
+      "deals": [
+        {
+          "acceptance_evidence": null,
+          "accepted_date": null,
+          "compensation_amount": null,
+          "compensation_currency": null,
+          "compensation_text": null,
+          "compensation_type": "Not stated",
+          "creator_accepted": "Not yet",
+          "deadlines_text": null,
+          "deliverables": [],
+          "draft_due_date": null,
+          "end_date": null,
+          "partnership_type": "Paid sponsorship",
+          "post_due_date": null,
+          "start_date": null,
+          "status": "Awaiting my reply",
+          "title": "Paid sponsorship"
+        }
+      ],
+      "deliverable_items": null,
       "deliverables": [
         "Content collaboration featuring epii Double Up Cream (details in customized content guideline, not yet shared)"
       ],
+      "draft_due_date": null,
       "end_date": null,
+      "extract_version": 5,
       "first_seen": "2026-12-03T01:07:27+00:00",
-      "history": [],
+      "history": [
+        {
+          "at": "2026-12-13T05:36:08+00:00",
+          "changes": [
+            {
+              "field": "status",
+              "from": "New inquiry",
+              "to": "Awaiting my reply"
+            },
+            {
+              "field": "creator_accepted",
+              "from": null,
+              "to": "Not yet"
+            }
+          ]
+        }
+      ],
       "i_replied": false,
       "last_from_me": false,
       "last_message_date": "2026-06-22T15:07:54+00:00",
@@ -1319,26 +1551,28 @@
       "location": null,
       "location_source": "unknown",
       "message_count": 2,
-      "next_step": "Reply to Angelie at G2Global if interested to receive the customized content guideline and full terms (compensation, deliverables, timeline).",
-      "official_domain": "epii.com",
-      "official_domain_source": "unknown",
+      "next_step": "Reply to ask for the customized content guideline, compensation, deliverables and timeline before agreeing.",
+      "note_hash": null,
+      "official_domain": "epii.co.kr",
+      "official_domain_source": "known",
       "partnership_type": "Paid sponsorship",
+      "post_due_date": null,
       "red_flags": [
-        "Outreach via agency ticketing system with no compensation stated",
-        "Brand official domain not verified"
+        "Agency outreach via Zendesk ticket with no stated compensation or deliverables",
+        "Brand domain not verified"
       ],
       "start_date": null,
-      "status": "New inquiry",
+      "status": "Awaiting my reply",
       "subject": "K-Beauty Collab \u2014 epii Double Up Cream \ud83d\udc99",
-      "summary": "G2Global, on behalf of K-beauty brand epii, invites creator winterabby to collaborate on a campaign for the Double Up Cream. Compensation and deliverables are not yet specified; a customized content guideline is offered on reply.",
+      "summary": "G2Global, on behalf of K-beauty brand epii, invited the creator to collaborate on the Double Up Cream campaign and offered a customized content guideline. No compensation, deliverables or dates have been stated and the creator has not replied.",
       "thread_id": "19eefdfb355fa46b",
-      "updated_at": "2026-12-03T01:07:27+00:00",
+      "updated_at": "2026-12-13T05:36:08+00:00",
       "verification": {
         "label": "Unverified",
-        "official_domain": "epii.com",
+        "official_domain": "epii.co.kr",
         "reasons": [
-          "Content red flags (-20): Outreach via agency ticketing system with no compensation stated; Brand official domain not verified",
-          "Sent by agency domain zendesk.com, not epii.com (+5). Confirm the agency actually represents the brand.",
+          "Content red flags (-20): Agency outreach via Zendesk ticket with no stated compensation or deliverables; Brand domain not verified",
+          "Sent by agency domain zendesk.com, not epii.co.kr (+5). Confirm the agency actually represents the brand.",
           "Passed DMARC/DKIM authentication for the sender domain (+10)."
         ],
         "score": 45,
@@ -1773,41 +2007,27 @@
     "19f1e7e1aed539ae": {
       "acceptance_evidence": null,
       "accepted_date": null,
-      "agency_domain": null,
-      "agency_name": null,
+      "agency_domain": "edikted.us",
+      "agency_name": "Edikted Clothing",
       "brand_name": "Edikted",
-      "company_type": "Clothing brand",
+      "careful_version": 3,
+      "company_type": "Apparel brand",
       "compensation_amount": null,
       "compensation_currency": null,
       "compensation_text": "Not stated. Mentions wardrobe drops and early access to new launches.",
       "compensation_type": "Not stated",
       "creator_accepted": "Not yet",
+      "deadline_version": 1,
       "deadlines_text": null,
       "deals": [
         {
-          "acceptance_evidence": null,
-          "accepted_date": null,
-          "agency_domain": null,
-          "agency_name": null,
-          "brand_name": "Edikted",
-          "company_type": "Clothing brand",
-          "compensation_amount": null,
-          "compensation_currency": null,
-          "compensation_text": null,
           "compensation_type": "Not stated",
           "creator_accepted": "Not yet",
-          "deadlines_text": null,
           "deliverable_items": [],
           "deliverables": [],
-          "draft_due_date": null,
-          "end_date": null,
           "partnership_type": "Ambassador",
-          "post_due_date": null,
-          "red_flags": [],
-          "start_date": null,
           "status": "Waiting on brand",
-          "summary": "Edikted's marketing contact invited the creator to an ongoing ambassador roster with wardrobe drops and early launch access, with no compensation stated. The creator asked whether the email is genuine because the sender domain appears not to exist.",
-          "title": "Edikted ambassador program"
+          "title": "Ambassador"
         }
       ],
       "deliverable_items": [],
@@ -1858,6 +2078,21 @@
               "to": "Apparel / fashion"
             }
           ]
+        },
+        {
+          "at": "2026-12-13T05:36:17+00:00",
+          "changes": [
+            {
+              "field": "company_type",
+              "from": "Clothing brand",
+              "to": "Apparel brand"
+            },
+            {
+              "field": "sender_score",
+              "from": 0,
+              "to": 10
+            }
+          ]
         }
       ],
       "i_replied": true,
@@ -1867,33 +2102,34 @@
       "location": null,
       "location_source": "unknown",
       "message_count": 2,
-      "next_step": "Verify the sender is genuine via Edikted's official website or contact details before replying further. Do not share personal details until confirmed.",
+      "next_step": "Decide whether to reply to Edikted; verify the brand's real domain through its official website before engaging.",
+      "note_hash": null,
       "official_domain": "edikted.com",
       "official_domain_source": "known",
       "partnership_type": "Ambassador",
       "post_due_date": null,
       "red_flags": [
-        "Sender domain edikted.us does not match the brand's known domain",
-        "Vague ambassador offer with no compensation stated",
-        "Creator reports the sender domain does not exist"
+        "Sender domain edikted.us questioned by creator as not existing",
+        "No compensation or deliverables stated",
+        "Vague ongoing ambassador invite with no terms"
       ],
       "start_date": null,
       "status": "Waiting on brand",
       "subject": "Edikted ambassador?",
-      "summary": "Edikted's marketing contact invited the creator to an ongoing ambassador roster with no compensation stated. The creator flagged that the sender domain edikted.us appears not to exist, and the brand has not yet responded.",
+      "summary": "Edikted invited the creator to an ongoing seasonal ambassador roster with no stated pay or deliverables. Creator questioned whether the sender domain is genuine and has not agreed.",
       "thread_id": "19f1e7e1aed539ae",
-      "updated_at": "2026-12-03T14:20:38+00:00",
+      "updated_at": "2026-12-13T05:36:17+00:00",
       "verification": {
         "label": "Likely scam",
         "official_domain": "edikted.com",
         "reasons": [
-          "Content red flags (-30): Sender domain edikted.us does not match the brand's known domain; Vague ambassador offer with no compensation stated; Creator reports the sender domain does not exist",
-          "Lookalike domain: edikted.us uses the brand name but is not edikted.com (-30).",
+          "Content red flags (-30): Sender domain edikted.us questioned by creator as not existing; No compensation or deliverables stated; Vague ongoing ambassador invite with no terms",
+          "Sent by agency domain edikted.us, not edikted.com (+5). Confirm the agency actually represents the brand.",
           "Passed DMARC/DKIM authentication for the sender domain (+10).",
           "Display name claims the brand but the address is not on the brand domain (-10).",
           "edikted.us has no mail (MX) records (-15)."
         ],
-        "score": 0,
+        "score": 10,
         "sender": "marketing@edikted.us",
         "sender_domain": "edikted.us"
       },
@@ -2805,50 +3041,148 @@
       "via_agency_or_platform": true
     },
     "19f4ab16843ac279": {
-      "agency_domain": "cellimure-au.com",
+      "acceptance_evidence": null,
+      "accepted_date": null,
+      "agency_domain": null,
       "agency_name": null,
       "brand_name": "Cellimure",
-      "company_type": "Skincare brand (Korean derma skincare)",
+      "careful_version": 3,
+      "company_type": "Derma skincare brand (Korean)",
       "compensation_amount": null,
       "compensation_currency": null,
-      "compensation_text": "Free product (EGF Recovery Cream) as a gift; no monetary fee stated. Possible future collaborations on other products mentioned.",
+      "compensation_text": "Free gifted EGF Recovery Cream only; no monetary fee stated. Possible future collaborations for PTD PDRN Botul Lifting Ampoule and PTD Collagen Wrapping Mask, not confirmed.",
       "compensation_type": "Product only",
-      "deadlines_text": "Honest TikTok feed review within 7 days of receiving the product.",
-      "deliverables": [
-        "1 TikTok feed review of CELIMURE EGF Recovery Cream (honest review, in creator's own style)"
+      "creator_accepted": "Not yet",
+      "deadline_version": 1,
+      "deadlines_text": "Honest TikTok feed review within 7 days of receiving the product. No specific calendar date given.",
+      "deals": [
+        {
+          "acceptance_evidence": null,
+          "accepted_date": null,
+          "compensation_amount": null,
+          "compensation_currency": null,
+          "compensation_text": "Free gifted EGF Recovery Cream only; no monetary fee stated. Possible future collaborations for PTD PDRN Botul Lifting Ampoule and PTD Collagen Wrapping Mask, not confirmed.",
+          "compensation_type": "Product only",
+          "creator_accepted": "Not yet",
+          "deadlines_text": "Honest TikTok feed review within 7 days of receiving the product. No specific calendar date given.",
+          "deliverable_items": [
+            {
+              "deliverables": [],
+              "draft_due": null,
+              "item": "1 honest TikTok feed review of EGF Recovery Cream",
+              "keep_live": null,
+              "notes": "Review due within 7 days of receiving the product; product not yet sent, so no calendar date. Future collaborations (PTD PDRN Botul Lifting Ampoule, PTD Collagen Wrapping Mask) are not confirmed and not part of this deal.",
+              "platform": "TikTok",
+              "post_due": null,
+              "red_flags": []
+            }
+          ],
+          "deliverables": [
+            "1 honest TikTok feed review of EGF Recovery Cream"
+          ],
+          "draft_due_date": null,
+          "end_date": null,
+          "partnership_type": "Gifting / product seeding",
+          "post_due_date": null,
+          "red_flags": [
+            "No fee offered for a TikTok review",
+            "Sender domain cellimure-au.com differs from known brand site"
+          ],
+          "source_emails": "#1 2026-07-10 Rocky Choi invited creator to gifted TikTok launch campaign for EGF Recovery Cream, about a week trial, no fee; #2 2026-07-13 follow-up restating gifted invite, no fee; #3 2026-07-16 final follow-up: gift, honest TikTok review within 7 days of receipt, possible future collabs; no creator reply yet",
+          "start_date": null,
+          "status": "Awaiting my reply",
+          "title": "Cellimure gifted EGF Recovery Cream TikTok campaign"
+        }
       ],
+      "deliverable_items": [
+        {
+          "deliverables": [],
+          "draft_due": null,
+          "item": "1 honest TikTok feed review of EGF Recovery Cream",
+          "keep_live": null,
+          "notes": "Review due within 7 days of receiving the product; product not yet sent, so no calendar date.",
+          "platform": "TikTok",
+          "post_due": null,
+          "red_flags": []
+        }
+      ],
+      "deliverables": [
+        "1 honest TikTok feed review of EGF Recovery Cream"
+      ],
+      "draft_due_date": null,
       "end_date": null,
+      "extract_version": 5,
       "first_seen": "2026-12-03T01:05:13+00:00",
-      "history": [],
+      "history": [
+        {
+          "at": "2026-12-13T05:36:32+00:00",
+          "changes": [
+            {
+              "field": "company_type",
+              "from": "Skincare brand (Korean derma skincare)",
+              "to": "Derma skincare brand (Korean)"
+            },
+            {
+              "field": "location",
+              "from": "Gangnam-gu, Seoul, South Korea",
+              "to": "TuiLab Co., Ltd, Gangnam-gu, Seoul, Republic of Korea"
+            },
+            {
+              "field": "deliverables",
+              "from": [
+                "1 TikTok feed review of CELIMURE EGF Recovery Cream (honest review, in creator's own style)"
+              ],
+              "to": [
+                "1 honest TikTok feed review of EGF Recovery Cream"
+              ]
+            },
+            {
+              "field": "deadlines_text",
+              "from": "Honest TikTok feed review within 7 days of receiving the product.",
+              "to": "Honest TikTok feed review within 7 days of receiving the product. No specific calendar date given."
+            },
+            {
+              "field": "compensation_text",
+              "from": "Free product (EGF Recovery Cream) as a gift; no monetary fee stated. Possible future collaborations on other products mentioned.",
+              "to": "Free gifted EGF Recovery Cream only; no monetary fee stated. Possible future collaborations for PTD PDRN Botul Lifting Ampoule and PTD Collagen Wrapping Mask, not confirmed."
+            },
+            {
+              "field": "creator_accepted",
+              "from": null,
+              "to": "Not yet"
+            }
+          ]
+        }
+      ],
       "i_replied": false,
       "last_from_me": false,
       "last_message_date": "2026-07-16T07:03:34+00:00",
       "last_message_id": "19f69bcf3a0b50f0",
-      "location": "Gangnam-gu, Seoul, South Korea",
+      "location": "TuiLab Co., Ltd, Gangnam-gu, Seoul, Republic of Korea",
       "location_source": "email",
       "message_count": 3,
-      "next_step": "Decide whether to join. Reply to Rocky Choi to receive the brand deck and collaboration details; no reply has been sent yet.",
+      "next_step": "Decide whether to accept the gifted product-for-review offer; no fee is offered, so consider asking for a fee or usage terms before agreeing.",
+      "note_hash": null,
       "official_domain": null,
       "official_domain_source": "unknown",
       "partnership_type": "Gifting / product seeding",
+      "post_due_date": null,
       "red_flags": [
-        "Brand domain unverified; sender uses cellimure-au.com, and brand is not a known company",
-        "Sender is a generic team address; no contract or payment terms",
-        "Repeated follow-ups (3 emails in 7 days)",
-        "Health and efficacy claims (visible improvement in 1-2 weeks, clinic supply) not verifiable"
+        "No fee offered for a TikTok review",
+        "Sender domain cellimure-au.com not verified as official site"
       ],
       "start_date": null,
       "status": "Awaiting my reply",
       "subject": "[Cellimure] A collaboration invitation from Cellimure |",
-      "summary": "Cellimure (Korean derma skincare, via TuiLab Co., Ltd, sender Rocky Choi, CMO) invites the creator to a gifted TikTok campaign for the EGF Recovery Cream. Creator receives free product and posts an honest TikTok review within 7 days of receipt. Brand deck and details offered on reply. Three follow-ups sent from 2026-07-10 to 2026-07-16 with no reply recorded.",
+      "summary": "Cellimure (Korean derma skincare) invited the creator three times (2026-07-10, 07-13, 07-16) to a gifted TikTok review of the EGF Recovery Cream, with no fee. The creator has not replied; the brand's last message asks the creator to reply to join.",
       "thread_id": "19f4ab16843ac279",
-      "updated_at": "2026-12-03T01:05:13+00:00",
+      "updated_at": "2026-12-13T05:36:32+00:00",
       "verification": {
         "label": "NA (brand domain unknown)",
         "official_domain": "",
         "reasons": [
           "Could not determine the brand's official domain, so the sender cannot be matched.",
-          "Content red flags (-30): Brand domain unverified; sender uses cellimure-au.com, and brand is not a known company; Sender is a generic team address; no contract or payment terms; Repeated follow-ups (3 emails in 7 days); Health and efficacy claims (visible improvement in 1-2 weeks, clinic supply) not verifiable"
+          "Content red flags (-20): No fee offered for a TikTok review; Sender domain cellimure-au.com not verified as official site"
         ],
         "score": "NA",
         "sender": "team@cellimure-au.com",
@@ -2857,50 +3191,147 @@
       "via_agency_or_platform": false
     },
     "19f4d4f84027ea65": {
+      "acceptance_evidence": null,
+      "accepted_date": null,
       "agency_domain": null,
       "agency_name": null,
       "brand_name": "Cellimure",
+      "careful_version": 3,
       "company_type": "DTC startup",
       "compensation_amount": null,
       "compensation_currency": null,
-      "compensation_text": "Free product (EGF Recovery Cream) as a gift. No monetary payment stated.",
+      "compensation_text": "Gifted EGF Recovery Cream (free product). No fee stated. Possible future collaborations for PTD PDRN Botul Lifting Ampoule and PTD Collagen Wrapping Mask mentioned with no terms.",
       "compensation_type": "Product only",
-      "deadlines_text": "Honest TikTok feed review within 7 days of receiving the product.",
-      "deliverables": [
-        "1 TikTok feed review of the CELIMURE EGF Recovery Cream"
+      "creator_accepted": "Not yet",
+      "deadline_version": 1,
+      "deadlines_text": "Review due within 7 days of receiving the product; no shipping date given.",
+      "deals": [
+        {
+          "acceptance_evidence": null,
+          "accepted_date": null,
+          "compensation_amount": null,
+          "compensation_currency": null,
+          "compensation_text": "Gifted EGF Recovery Cream (free product). No fee stated. Possible future collaborations for PTD PDRN Botul Lifting Ampoule and PTD Collagen Wrapping Mask mentioned with no terms; not part of this deal.",
+          "compensation_type": "Product only",
+          "creator_accepted": "Not yet",
+          "deadlines_text": "Review due within 7 days of receiving the product; no shipping date given.",
+          "deliverable_items": [
+            {
+              "deliverables": [],
+              "draft_due": null,
+              "item": "1 TikTok feed review of EGF Recovery Cream",
+              "keep_live": null,
+              "notes": "Due within 7 days of receiving the product; no shipping date given; creator has not replied.",
+              "platform": "TikTok",
+              "post_due": null,
+              "red_flags": []
+            }
+          ],
+          "deliverables": [
+            "1 honest TikTok feed review within 7 days of receiving the product"
+          ],
+          "draft_due_date": null,
+          "end_date": null,
+          "partnership_type": "Gifting / product seeding",
+          "post_due_date": null,
+          "red_flags": [],
+          "source_emails": "#1 2026-07-10 CMO Rocky Choi offered gifted EGF Recovery Cream for a TikTok review, no fee stated; #2 2026-07-14 follow-up restating the offer, no new terms; #3 2026-07-15 final follow-up asking for an honest TikTok feed review within 7 days of receipt, with possible future PTD product collaborations mentioned without terms; no reply from creator.",
+          "start_date": null,
+          "status": "Awaiting my reply",
+          "title": "Cellimure EGF Recovery Cream gifted TikTok campaign"
+        }
       ],
+      "deliverable_items": [
+        {
+          "deliverables": [],
+          "draft_due": null,
+          "item": "1 TikTok feed review of EGF Recovery Cream",
+          "keep_live": null,
+          "notes": "Due within 7 days of receiving the product; no shipping date given; creator has not replied.",
+          "platform": "TikTok",
+          "post_due": null,
+          "red_flags": []
+        }
+      ],
+      "deliverables": [
+        "1 honest TikTok feed review within 7 days of receiving the product"
+      ],
+      "draft_due_date": null,
       "end_date": null,
+      "extract_version": 5,
       "first_seen": "2026-12-03T01:05:17+00:00",
-      "history": [],
+      "history": [
+        {
+          "at": "2026-12-13T05:36:46+00:00",
+          "changes": [
+            {
+              "field": "location",
+              "from": "Seoul, Seoul, South Korea",
+              "to": "Seoul, Republic of Korea"
+            },
+            {
+              "field": "deliverables",
+              "from": [
+                "1 TikTok feed review of the CELIMURE EGF Recovery Cream"
+              ],
+              "to": [
+                "1 honest TikTok feed review within 7 days of receiving the product"
+              ]
+            },
+            {
+              "field": "deadlines_text",
+              "from": "Honest TikTok feed review within 7 days of receiving the product.",
+              "to": "Review due within 7 days of receiving the product; no shipping date given."
+            },
+            {
+              "field": "compensation_text",
+              "from": "Free product (EGF Recovery Cream) as a gift. No monetary payment stated.",
+              "to": "Gifted EGF Recovery Cream (free product). No fee stated. Possible future collaborations for PTD PDRN Botul Lifting Ampoule and PTD Collagen Wrapping Mask mentioned with no terms."
+            },
+            {
+              "field": "creator_accepted",
+              "from": null,
+              "to": "Not yet"
+            },
+            {
+              "field": "sender_score",
+              "from": "NA",
+              "to": 0
+            }
+          ]
+        }
+      ],
       "i_replied": false,
       "last_from_me": false,
       "last_message_date": "2026-07-15T22:57:50+00:00",
       "last_message_id": "19f68003d8190a38",
-      "location": "Seoul, Seoul, South Korea",
+      "location": "Seoul, Republic of Korea",
       "location_source": "email",
       "message_count": 3,
-      "next_step": "Decide whether to join the gifted TikTok campaign. Reply to Rocky Choi to receive the brand deck and collaboration details. No reply sent yet.",
-      "official_domain": null,
-      "official_domain_source": "unknown",
+      "next_step": "No reply has been sent. Decide whether to reply to Rocky Choi to ask for the brand deck and full terms before agreeing.",
+      "note_hash": null,
+      "official_domain": "cellimure.com",
+      "official_domain_source": "known",
       "partnership_type": "Gifting / product seeding",
+      "post_due_date": null,
       "red_flags": [
-        "Product-only gifted offer with no stated payment",
-        "Sender domain cellimure-us.com does not match a known official site"
+        "Gifted product with no fee; sender uses cellimure-us.com rather than the brand's main site",
+        "Pitched to Australian creators while brand is Korean"
       ],
       "start_date": null,
       "status": "Awaiting my reply",
       "subject": "[Cellimure] We'd love to send you our EGF Recovery Cream :)",
-      "summary": "Cellimure, a Korean derma skincare brand (TuiLab Co., Ltd), invited the creator to a gifted TikTok campaign for its EGF Recovery Cream. The creator would receive the product free and post an honest TikTok review within 7 days of receipt. Future paid collaborations for other products were mentioned but not offered. Three follow-ups were sent (July 10, 14, 15); no reply from the creator is shown.",
+      "summary": "Cellimure's CMO invited the creator three times (Jul 10, 14, 15) to a gifted EGF Recovery Cream TikTok campaign: free product in exchange for one honest TikTok review within 7 days of receipt. No fee is stated and the creator has not replied.",
       "thread_id": "19f4d4f84027ea65",
-      "updated_at": "2026-12-03T01:05:17+00:00",
+      "updated_at": "2026-12-13T05:36:46+00:00",
       "verification": {
-        "label": "NA (brand domain unknown)",
-        "official_domain": "",
+        "label": "Likely scam",
+        "official_domain": "cellimure.com",
         "reasons": [
-          "Could not determine the brand's official domain, so the sender cannot be matched.",
-          "Content red flags (-20): Product-only gifted offer with no stated payment; Sender domain cellimure-us.com does not match a known official site"
+          "Content red flags (-20): Gifted product with no fee; sender uses cellimure-us.com rather than the brand's main site; Pitched to Australian creators while brand is Korean",
+          "Lookalike domain: cellimure-us.com uses the brand name but is not cellimure.com (-30)."
         ],
-        "score": "NA",
+        "score": 0,
         "sender": "hello@cellimure-us.com",
         "sender_domain": "cellimure-us.com"
       },
@@ -3484,21 +3915,95 @@
       "via_agency_or_platform": false
     },
     "19f82ae3f05dba81": {
+      "acceptance_evidence": null,
+      "accepted_date": null,
       "agency_domain": null,
       "agency_name": null,
       "brand_name": "Tipsy.chat",
+      "careful_version": 3,
       "company_type": "Mobile app / SaaS",
       "compensation_amount": null,
       "compensation_currency": null,
       "compensation_text": "Described as paid, but no amount stated; creator is asked to share their rate. Possible long-term paid options (recurring videos, usage rights purchase, VIP avatars, ambassador roles) not priced.",
-      "compensation_type": "To be negotiated",
-      "deadlines_text": "First draft within 7 business days after confirmation.",
+      "compensation_type": "Not stated",
+      "creator_accepted": "Not yet",
+      "deadline_version": 1,
+      "deadlines_text": "First draft within 7 business days after confirmation. No posting date given.",
+      "deals": [
+        {
+          "acceptance_evidence": null,
+          "accepted_date": null,
+          "compensation_text": "No compensation amount stated. Creator was asked to share a rate; none was offered.",
+          "compensation_type": "Not stated",
+          "creator_accepted": "Not yet",
+          "deadlines_text": "First draft within 7 business days after confirmation. No posting date given.",
+          "deliverable_items": [
+            {
+              "deliverables": [],
+              "draft_due": null,
+              "item": "1 short video (30-60s)",
+              "keep_live": null,
+              "notes": "Draft due within 7 business days after confirmation (no confirmation given). Usage only on creator's account per #4 (earlier #1 said limited to agreed platforms).",
+              "platform": "TikTok, Instagram Reels, YouTube Shorts, Facebook or X",
+              "post_due": null,
+              "red_flags": []
+            }
+          ],
+          "deliverables": [
+            "1 short video (30-60s) for TikTok, Instagram Reels, YouTube Shorts, Facebook or X"
+          ],
+          "draft_due_date": null,
+          "end_date": null,
+          "next_step": "No reply needed unless you want to pursue. The brand said outreach is paused and they can be contacted anytime, but no rate has been offered.",
+          "partnership_type": "Paid sponsorship",
+          "post_due_date": null,
+          "red_flags": [
+            "No compensation amount stated despite 'paid' framing",
+            "Repeated unsolicited outreach without a stated rate",
+            "Sender links use tipsy-chat.qmailroute.net tracking/redirect domain"
+          ],
+          "source_emails": "#1 2026-07-20 Julien Yang offered paid short video collaboration, asked creator for rate, no amount; #2 2026-07-23 follow-up asking for rate, no amount; #3 2026-07-25 second follow-up, full creative freedom, no amount; #4 2026-07-29 outreach paused, restated 1 short video (30-60s), usage only on creator's account, no amount; creator never replied.",
+          "start_date": null,
+          "status": "Went quiet",
+          "summary": "Tipsy.chat (interactive fantasy role-play app) repeatedly invited the creator to a paid short-form video collaboration but never stated a price. The creator did not reply and the brand paused outreach on 2026-07-29.",
+          "title": "Tipsy.chat paid short-form video"
+        }
+      ],
+      "deliverable_items": null,
       "deliverables": [
         "1 short video (30-60s) for TikTok, Instagram Reels, YouTube Shorts, Facebook or X"
       ],
+      "draft_due_date": null,
       "end_date": null,
+      "extract_version": 5,
       "first_seen": "2026-12-03T01:02:50+00:00",
-      "history": [],
+      "history": [
+        {
+          "at": "2026-12-13T05:37:00+00:00",
+          "changes": [
+            {
+              "field": "deadlines_text",
+              "from": "First draft within 7 business days after confirmation.",
+              "to": "First draft within 7 business days after confirmation. No posting date given."
+            },
+            {
+              "field": "compensation_type",
+              "from": "To be negotiated",
+              "to": "Not stated"
+            },
+            {
+              "field": "creator_accepted",
+              "from": null,
+              "to": "Not yet"
+            },
+            {
+              "field": "sender_score",
+              "from": "NA",
+              "to": 55
+            }
+          ]
+        }
+      ],
       "i_replied": false,
       "last_from_me": false,
       "last_message_date": "2026-07-29T03:35:57+00:00",
@@ -3506,29 +4011,31 @@
       "location": null,
       "location_source": "unknown",
       "message_count": 4,
-      "next_step": "No reply sent. Brand said outreach is paused and invited a reply anytime if interested; reply with your rate if you want to pursue it, or ignore.",
-      "official_domain": null,
-      "official_domain_source": "unknown",
+      "next_step": "No reply needed unless you want to pursue. The brand said outreach is paused and they can be contacted anytime, but no rate has been offered.",
+      "note_hash": null,
+      "official_domain": "tipsy.chat",
+      "official_domain_source": "known",
       "partnership_type": "Paid sponsorship",
+      "post_due_date": null,
       "red_flags": [
-        "Vague compensation with no amount stated; creator asked to name own rate",
-        "Links use tipsy-chat.qmailroute.net tracking domain rather than brand site",
-        "Repeated unsolicited outreach from mass-mail style sender"
+        "No compensation amount stated despite 'paid' framing",
+        "Repeated unsolicited outreach without a stated rate",
+        "Sender links use tipsy-chat.qmailroute.net tracking/redirect domain"
       ],
       "start_date": "2026-07-20",
       "status": "Went quiet",
       "subject": "PAID collaboration opportunity with Tipsy.chat",
-      "summary": "Tipsy.chat, a fantasy role-playing chat app, invited the creator to a paid one-time short video collaboration, with possible long-term paid work. No pay amount given; creator never replied and the brand has paused outreach.",
+      "summary": "Tipsy.chat (interactive fantasy role-play app) repeatedly invited the creator to a paid short-form video collaboration but never stated a price. The creator did not reply and the brand paused outreach on 2026-07-29.",
       "thread_id": "19f82ae3f05dba81",
-      "updated_at": "2026-12-03T01:02:50+00:00",
+      "updated_at": "2026-12-13T05:37:00+00:00",
       "verification": {
-        "label": "NA (brand domain unknown)",
-        "official_domain": "",
+        "label": "Unverified",
+        "official_domain": "tipsy.chat",
         "reasons": [
-          "Could not determine the brand's official domain, so the sender cannot be matched.",
-          "Content red flags (-30): Vague compensation with no amount stated; creator asked to name own rate; Links use tipsy-chat.qmailroute.net tracking domain rather than brand site; Repeated unsolicited outreach from mass-mail style sender"
+          "Content red flags (-30): No compensation amount stated despite 'paid' framing; Repeated unsolicited outreach without a stated rate; Sender links use tipsy-chat.qmailroute.net tracking/redirect domain",
+          "Sender domain tipsy.chat matches the brand's official domain (+35)."
         ],
-        "score": "NA",
+        "score": 55,
         "sender": "julien@tipsy.chat",
         "sender_domain": "tipsy.chat"
       },
@@ -4110,55 +4617,66 @@
     "19f95ce40e17678e": {
       "acceptance_evidence": null,
       "accepted_date": null,
-      "agency_domain": "spenceragent.com",
-      "agency_name": "Spencer Agency (Spencer Agent Inc)",
-      "brand_name": "Olivia Rodrigo TikTok campaign (Spencer Agency)",
+      "agency_domain": "spencerconnecthq.com",
+      "agency_name": "Spencer Agency",
+      "brand_name": "Olivia Rodrigo TikTok music campaign",
+      "careful_version": 3,
       "company_type": "Marketing agency",
       "compensation_amount": 45,
       "compensation_currency": "USD",
-      "compensation_text": "Brand's best and final offer of $45 (automated pricing maximum). Creator quoted $600 for one TikTok video.",
-      "compensation_type": "To be negotiated",
-      "creator_accepted": "Counter-offered",
-      "deadlines_text": "Post within 72 hours of creative approval; view milestones within 4 days of posting.",
+      "compensation_text": "Brand's best and final offer: maximum $45 via automated pricing for this promotion. Creator had quoted about $600 for one TikTok video and about $950 for one Instagram video; not accepted. Payment split if agreed: 50% on posting, 50% at 400 views, 20% bonus at 3,440 views, within 4 days of posting.",
+      "compensation_type": "Flat fee",
+      "creator_accepted": "Declined",
+      "deadline_version": 1,
+      "deadlines_text": "Post must go live within 72 hours of approval. Payment bonus window: 4 days from posting.",
       "deals": [
         {
-          "acceptance_evidence": null,
-          "accepted_date": null,
           "compensation_amount": 45,
           "compensation_currency": "USD",
-          "compensation_text": "Brand's best and final offer of $45 (automated pricing maximum). Creator quoted $600 for one TikTok video. Payment split 50% on posting and 50% at 400 views, with 20% bonus at 3,440 views.",
-          "compensation_type": "To be negotiated",
-          "creator_accepted": "Counter-offered",
-          "deadlines_text": "Post within 72 hours of approval; view milestones within 4 days of posting.",
+          "compensation_text": "Brand's best and final offer: maximum $45 via automated pricing for this promotion. Creator had quoted about $600 for one TikTok video and about $950 for one Instagram video; not accepted. Payment split if agreed: 50% on posting, 50% at 400 views, 20% bonus at 3,440 views, within 4 days of posting.",
+          "compensation_type": "Flat fee",
+          "creator_accepted": "Declined",
+          "deadlines_text": "Post must go live within 72 hours of approval. Payment bonus window: 4 days from posting.",
           "deliverable_items": [
             {
               "deliverables": [],
               "draft_due": null,
-              "item": "1 TikTok video using official audio and provided creative",
+              "item": "1 TikTok video using official audio (creative provided)",
               "keep_live": null,
-              "notes": "Post must go live within 72 hours of creative approval. Four days from posting to hit view counts.",
+              "notes": "Must go live within 72 hours of approval. Creator must wait for confirmation email with payment form before creating or posting.",
               "platform": "TikTok",
               "post_due": null,
               "red_flags": []
             }
           ],
-          "deliverable_items_placeholder": null,
           "deliverables": [
-            "1 TikTok video using official audio and provided creative"
+            "1 TikTok video using official audio (creative provided)"
           ],
-          "draft_due_date": null,
-          "end_date": null,
-          "partnership_type": "UGC (content for brand)",
-          "post_due_date": null,
-          "red_flags": [],
+          "partnership_type": "Paid sponsorship",
+          "red_flags": [
+            "Best and final offer of $45 is far below creator's stated rates",
+            "Automated payment system with no named brand contact"
+          ],
+          "source_emails": "#1 Spencer invited creator to TikTok music campaign for Olivia Rodrigo, one TikTok video with official audio; #2 creator asked for brief and timeline; #3 Spencer shared creative link, asked for creator rate, explained automated payment split and 72-hour posting rule; #4 creator quoted about $950 Instagram and $600 TikTok, open to a better number; #5 Spencer offered best and final $45 maximum; creator has not accepted",
           "start_date": null,
-          "status": "Awaiting my reply",
+          "status": "Declined",
           "title": "Olivia Rodrigo TikTok music campaign"
         }
       ],
-      "deliverable_items": null,
+      "deliverable_items": [
+        {
+          "deliverables": [],
+          "draft_due": null,
+          "item": "1 TikTok video using official audio (creative provided)",
+          "keep_live": null,
+          "notes": "Must go live within 72 hours of approval. Creator must wait for confirmation email with payment form before creating or posting.",
+          "platform": "TikTok",
+          "post_due": null,
+          "red_flags": []
+        }
+      ],
       "deliverables": [
-        "1 TikTok video using official audio and provided creative"
+        "1 TikTok video using official audio (creative provided)"
       ],
       "draft_due_date": null,
       "end_date": null,
@@ -4262,6 +4780,60 @@
               "to": 0
             }
           ]
+        },
+        {
+          "at": "2026-12-13T05:37:15+00:00",
+          "changes": [
+            {
+              "field": "brand_name",
+              "from": "Olivia Rodrigo TikTok campaign (Spencer Agency)",
+              "to": "Olivia Rodrigo TikTok music campaign"
+            },
+            {
+              "field": "partnership_type",
+              "from": "UGC (content for brand)",
+              "to": "Paid sponsorship"
+            },
+            {
+              "field": "deliverables",
+              "from": [
+                "1 TikTok video using official audio and provided creative"
+              ],
+              "to": [
+                "1 TikTok video using official audio (creative provided)"
+              ]
+            },
+            {
+              "field": "deadlines_text",
+              "from": "Post within 72 hours of creative approval; view milestones within 4 days of posting.",
+              "to": "Post must go live within 72 hours of approval. Payment bonus window: 4 days from posting."
+            },
+            {
+              "field": "compensation_type",
+              "from": "To be negotiated",
+              "to": "Flat fee"
+            },
+            {
+              "field": "compensation_text",
+              "from": "Brand's best and final offer of $45 (automated pricing maximum). Creator quoted $600 for one TikTok video.",
+              "to": "Brand's best and final offer: maximum $45 via automated pricing for this promotion. Creator had quoted about $600 for one TikTok video and about $950 for one Instagram video; not accepted. Payment split if agreed: 50% on posting, 50% at 400 views, 20% bonus at 3,440 views, within 4 days of posting."
+            },
+            {
+              "field": "status",
+              "from": "Awaiting my reply",
+              "to": "Declined"
+            },
+            {
+              "field": "creator_accepted",
+              "from": "Counter-offered",
+              "to": "Declined"
+            },
+            {
+              "field": "sender_score",
+              "from": 0,
+              "to": 30
+            }
+          ]
         }
       ],
       "i_replied": true,
@@ -4271,34 +4843,33 @@
       "location": "San Francisco, CA, USA",
       "location_source": "unknown",
       "message_count": 5,
-      "next_step": "Decide whether to accept the $45 best-and-final offer or decline. Verify the agency independently before creating any content or sharing details.",
+      "next_step": "Decide whether to accept the $45 best and final offer or decline. No reply has been sent yet.",
+      "note_hash": null,
       "official_domain": "spenceragent.com",
       "official_domain_source": "email_only",
-      "partnership_type": "UGC (content for brand)",
+      "partnership_type": "Paid sponsorship",
       "post_due_date": null,
       "red_flags": [
-        "Agency uses spencerconnecthq.com sender domain while site is spenceragent.com",
-        "Very low offer ($45) far below creator's stated rate for a campaign tied to a major artist",
-        "Automated payment system with pay split tied to view counts",
-        "Pay tied to 50% upfront on posting and view milestones, no contract",
-        "Asks creator to create/post before final approval and payment form"
+        "Best and final offer of $45 is far below creator's stated rates",
+        "Automated payment system with no named brand contact",
+        "Brand referenced only through agency"
       ],
       "start_date": null,
-      "status": "Awaiting my reply",
+      "status": "Declined",
       "subject": "Olivia Rodrigo x TikTok Collab",
-      "summary": "Spencer Agency, on behalf of an Olivia Rodrigo TikTok music campaign, asked for a rate for one TikTok video. Creator quoted $600 (and $950 for Instagram). Brand replied its automated maximum is $45 and offered that as best and final; no acceptance yet.",
+      "summary": "Spencer Agency invited the creator to a TikTok music campaign for Olivia Rodrigo (one TikTok video with official audio, creative provided). The creator quoted about $600 for TikTok and $950 for Instagram; the agency's best and final offer is a $45 maximum, which the creator has not accepted.",
       "thread_id": "19f95ce40e17678e",
-      "updated_at": "2026-12-03T14:20:51+00:00",
+      "updated_at": "2026-12-13T05:37:15+00:00",
       "verification": {
-        "label": "Likely scam",
+        "label": "Suspicious",
         "official_domain": "spenceragent.com",
         "reasons": [
-          "Content red flags (-30): Agency uses spencerconnecthq.com sender domain while site is spenceragent.com; Very low offer ($45) far below creator's stated rate for a campaign tied to a major artist; Automated payment system with pay split tied to view counts; Pay tied to 50% upfront on posting and view milestones, no contract; Asks creator to create/post before final approval and payment form",
-          "Lookalike domain: spencerconnecthq.com uses the brand name but is not spenceragent.com (-30).",
+          "Content red flags (-30): Best and final offer of $45 is far below creator's stated rates; Automated payment system with no named brand contact; Brand referenced only through agency",
+          "Sent by agency domain spencerconnecthq.com, not spenceragent.com (+5). Confirm the agency actually represents the brand.",
           "Official domain came only from the email itself, not independent knowledge (-5).",
           "Passed DMARC/DKIM authentication for the sender domain (+10)."
         ],
-        "score": 0,
+        "score": 30,
         "sender": "spencer.agency@spencerconnecthq.com",
         "sender_domain": "spencerconnecthq.com"
       },
@@ -4365,25 +4936,64 @@
       "agency_domain": null,
       "agency_name": null,
       "brand_name": "Oh Polly",
-      "company_type": "Fashion / swimwear retailer",
+      "careful_version": 3,
+      "company_type": "Retailer",
       "compensation_amount": null,
       "compensation_currency": null,
-      "compensation_text": "Competitive compensation package (no amount stated); travel and accommodation covered",
+      "compensation_text": "Described only as a paid collaboration with competitive compensation package; amount not stated. All travel expenses and accommodation covered.",
       "compensation_type": "Not stated",
       "creator_accepted": "Not yet",
-      "deadlines_text": "All content to be delivered within 14 days of receiving products",
+      "deadline_version": 1,
+      "deadlines_text": "All content to be delivered within 14 days of receiving products.",
       "deals": [
         {
-          "compensation_text": "'Competitive compensation package' (no amount stated); all travel expenses and accommodation covered",
+          "acceptance_evidence": null,
+          "accepted_date": null,
+          "compensation_amount": null,
+          "compensation_currency": null,
+          "compensation_text": "Described only as a paid collaboration with competitive compensation package; amount not stated. All travel expenses and accommodation covered.",
           "compensation_type": "Not stated",
           "creator_accepted": "Not yet",
-          "deadlines_text": "All content to be delivered within 14 days of receiving products",
+          "deadlines_text": "All content to be delivered within 14 days of receiving products.",
           "deliverable_items": [
             {
               "deliverables": [],
-              "item": "Content delivered within 14 days of receiving products",
-              "notes": "Deadline runs from product receipt; no fixed date given",
-              "platform": "Instagram, TikTok",
+              "draft_due": null,
+              "item": "1 Instagram Reel featuring the collaborative pieces",
+              "keep_live": null,
+              "notes": "Due within 14 days of receiving products; product shipping date not stated",
+              "platform": "Instagram",
+              "post_due": null,
+              "red_flags": []
+            },
+            {
+              "deliverables": [],
+              "draft_due": null,
+              "item": "2 Instagram Stories with swipe-up links",
+              "keep_live": null,
+              "notes": "Due within 14 days of receiving products",
+              "platform": "Instagram",
+              "post_due": null,
+              "red_flags": []
+            },
+            {
+              "deliverables": [],
+              "draft_due": null,
+              "item": "1 in-feed post with detailed styling",
+              "keep_live": null,
+              "notes": "Due within 14 days of receiving products",
+              "platform": "Instagram",
+              "post_due": null,
+              "red_flags": []
+            },
+            {
+              "deliverables": [],
+              "draft_due": null,
+              "item": "1 TikTok video showcasing the collection",
+              "keep_live": null,
+              "notes": "Due within 14 days of receiving products",
+              "platform": "TikTok",
+              "post_due": null,
               "red_flags": []
             }
           ],
@@ -4393,23 +5003,74 @@
             "Usage rights for both brands' marketing channels",
             "1 Instagram Reel featuring the collaborative pieces",
             "2 Instagram Stories with swipe-up links",
-            "1 in-feed Instagram post with detailed styling",
+            "1 in-feed post with detailed styling",
             "1 TikTok video showcasing the collection"
           ],
+          "draft_due_date": null,
+          "end_date": null,
           "partnership_type": "Paid sponsorship",
-          "red_flags": [],
+          "post_due_date": null,
+          "red_flags": [
+            "Sender address uses ohpolllyswim.com, not the brand's ohpolly.com domain",
+            "Compensation amount not stated",
+            "Vague partner and deal details"
+          ],
+          "source_emails": "#1 2026-07-24 Mark Graham (Oh Polly) offered paid Oh Polly x Savage X Fenty collaboration: full-day photoshoot, BTS, usage rights for both brands, 1 Reel, 2 Stories with swipe-up links, 1 in-feed post, 1 TikTok, all within 14 days of receiving products; compensation not stated; travel and accommodation covered. #2 2026-07-24 ME asked the brand to confirm the domain (3 L's in 'polly') is real, otherwise assumed fake; no acceptance.",
+          "start_date": null,
           "status": "Waiting on brand",
+          "summary": "Paid collaboration invitation from Oh Polly for a Savage X Fenty collaboration. Compensation not stated. Creator questioned whether the offer and sender domain are legitimate; no brand reply yet.",
           "title": "Oh Polly x Savage X Fenty collaboration"
         }
       ],
-      "deliverable_items": null,
+      "deliverable_items": [
+        {
+          "deliverables": [],
+          "draft_due": null,
+          "item": "1 Instagram Reel featuring the collaborative pieces",
+          "keep_live": null,
+          "notes": "Due within 14 days of receiving products; product shipping date not stated",
+          "platform": "Instagram",
+          "post_due": null,
+          "red_flags": []
+        },
+        {
+          "deliverables": [],
+          "draft_due": null,
+          "item": "2 Instagram Stories with swipe-up links",
+          "keep_live": null,
+          "notes": "Due within 14 days of receiving products",
+          "platform": "Instagram",
+          "post_due": null,
+          "red_flags": []
+        },
+        {
+          "deliverables": [],
+          "draft_due": null,
+          "item": "1 in-feed post with detailed styling",
+          "keep_live": null,
+          "notes": "Due within 14 days of receiving products",
+          "platform": "Instagram",
+          "post_due": null,
+          "red_flags": []
+        },
+        {
+          "deliverables": [],
+          "draft_due": null,
+          "item": "1 TikTok video showcasing the collection",
+          "keep_live": null,
+          "notes": "Due within 14 days of receiving products",
+          "platform": "TikTok",
+          "post_due": null,
+          "red_flags": []
+        }
+      ],
       "deliverables": [
         "Full-day photoshoot for the collaborative collection",
         "Behind-the-scenes content creation",
         "Usage rights for both brands' marketing channels",
         "1 Instagram Reel featuring the collaborative pieces",
         "2 Instagram Stories with swipe-up links",
-        "1 in-feed Instagram post with detailed styling",
+        "1 in-feed post with detailed styling",
         "1 TikTok video showcasing the collection"
       ],
       "draft_due_date": null,
@@ -4513,6 +5174,47 @@
               "to": "Competitive compensation package (no amount stated); travel and accommodation covered"
             }
           ]
+        },
+        {
+          "at": "2026-12-13T05:37:33+00:00",
+          "changes": [
+            {
+              "field": "company_type",
+              "from": "Fashion / swimwear retailer",
+              "to": "Retailer"
+            },
+            {
+              "field": "deliverables",
+              "from": [
+                "Full-day photoshoot for the collaborative collection",
+                "Behind-the-scenes content creation",
+                "Usage rights for both brands' marketing channels",
+                "1 Instagram Reel featuring the collaborative pieces",
+                "2 Instagram Stories with swipe-up links",
+                "1 in-feed Instagram post with detailed styling",
+                "1 TikTok video showcasing the collection"
+              ],
+              "to": [
+                "Full-day photoshoot for the collaborative collection",
+                "Behind-the-scenes content creation",
+                "Usage rights for both brands' marketing channels",
+                "1 Instagram Reel featuring the collaborative pieces",
+                "2 Instagram Stories with swipe-up links",
+                "1 in-feed post with detailed styling",
+                "1 TikTok video showcasing the collection"
+              ]
+            },
+            {
+              "field": "deadlines_text",
+              "from": "All content to be delivered within 14 days of receiving products",
+              "to": "All content to be delivered within 14 days of receiving products."
+            },
+            {
+              "field": "compensation_text",
+              "from": "Competitive compensation package (no amount stated); travel and accommodation covered",
+              "to": "Described only as a paid collaboration with competitive compensation package; amount not stated. All travel expenses and accommodation covered."
+            }
+          ]
         }
       ],
       "i_replied": true,
@@ -4522,28 +5224,29 @@
       "location": null,
       "location_source": "unknown",
       "message_count": 2,
-      "next_step": "Ask Mark Graham to verify the sender domain and provide compensation amount and contract details before sharing contact info or portfolio.",
+      "next_step": "Ask Oh Polly to verify its real domain and contact details before replying with portfolio or contact info.",
+      "note_hash": null,
       "official_domain": "ohpolly.com",
       "official_domain_source": "known",
       "partnership_type": "Paid sponsorship",
       "post_due_date": null,
       "red_flags": [
-        "Sender domain ohpolllyswim.com (extra L, swim) does not match official ohpolly.com",
-        "Vague compensation with no amount stated",
-        "Unsolicited outreach asking for contact info and portfolio",
-        "Creator is already asking for verification of legitimacy"
+        "Sender address uses ohpolllyswim.com, not the brand's ohpolly.com domain",
+        "Compensation amount not stated",
+        "Vague partner and deal details",
+        "Brand asks for contact info and portfolio before giving details"
       ],
       "start_date": null,
       "status": "Waiting on brand",
       "subject": "Oh Polly x Savage X Fenty Collaboration Opportunity",
-      "summary": "Mark Graham of Oh Polly invited the creator to a paid modeling and influencer collaboration with Savage X Fenty, with travel and accommodation covered. The sender domain differs from the brand's real domain and no pay amount is given, so the creator has asked for verification and has not agreed.",
+      "summary": "Unsolicited paid collaboration invitation from Oh Polly (Mark Graham) for an Oh Polly x Savage X Fenty collaboration. Compensation amount not stated. Creator questioned whether the sender domain is legitimate; no brand reply yet.",
       "thread_id": "19f968dba9185737",
-      "updated_at": "2026-12-03T14:20:56+00:00",
+      "updated_at": "2026-12-13T05:37:33+00:00",
       "verification": {
         "label": "Likely scam",
         "official_domain": "ohpolly.com",
         "reasons": [
-          "Content red flags (-30): Sender domain ohpolllyswim.com (extra L, swim) does not match official ohpolly.com; Vague compensation with no amount stated; Unsolicited outreach asking for contact info and portfolio; Creator is already asking for verification of legitimacy",
+          "Content red flags (-30): Sender address uses ohpolllyswim.com, not the brand's ohpolly.com domain; Compensation amount not stated; Vague partner and deal details; Brand asks for contact info and portfolio before giving details",
           "Sender domain ohpolllyswim.com does not match brand domain ohpolly.com (-20).",
           "Display name claims the brand but the address is not on the brand domain (-10)."
         ],
@@ -4711,22 +5414,112 @@
       "via_agency_or_platform": true
     },
     "19fa395280cc42fa": {
+      "acceptance_evidence": null,
+      "accepted_date": null,
       "agency_domain": "g2global.zendesk.com",
       "agency_name": "G2Global",
       "brand_name": "epii",
-      "company_type": "K-beauty brand (via agency)",
+      "careful_version": 3,
+      "company_type": "K-beauty skincare brand",
       "compensation_amount": null,
       "compensation_currency": null,
-      "compensation_text": "Not stated",
+      "compensation_text": "Not stated in the emails.",
       "compensation_type": "Not stated",
+      "creator_accepted": "Not yet",
+      "deadline_version": 1,
       "deadlines_text": "Not stated",
-      "deliverables": [
-        "2 short videos (30-60 seconds) featuring Double Up Cream (Ectoin & Panthenol)",
-        "2 short videos (30-60 seconds) featuring HPR Pro Shot night cream"
+      "deals": [
+        {
+          "acceptance_evidence": null,
+          "accepted_date": null,
+          "compensation_text": "Not stated in the emails.",
+          "compensation_type": "Not stated",
+          "creator_accepted": "Not yet",
+          "deadlines_text": null,
+          "deliverable_items": [
+            {
+              "deliverables": [],
+              "draft_due": null,
+              "item": "30-60 second video featuring epii Double Up Cream",
+              "keep_live": null,
+              "notes": "Content guide to be provided if creator replies.",
+              "platform": null,
+              "post_due": null,
+              "red_flags": []
+            },
+            {
+              "deliverables": [],
+              "draft_due": null,
+              "item": "30-60 second video featuring epii HPR Pro Shot",
+              "keep_live": null,
+              "notes": "Content guide to be provided if creator replies.",
+              "platform": null,
+              "post_due": null,
+              "red_flags": []
+            }
+          ],
+          "deliverables": [
+            "30-60 second video featuring epii Double Up Cream",
+            "30-60 second video featuring epii HPR Pro Shot"
+          ],
+          "draft_due_date": null,
+          "end_date": null,
+          "partnership_type": "Paid sponsorship",
+          "post_due_date": null,
+          "red_flags": [],
+          "source_emails": "#1 epii (via G2Global) invited creator to feature Double Up Cream and HPR Pro Shot in 30-60 second videos, no compensation stated; #2 duplicate of #1, no creator reply.",
+          "start_date": null,
+          "status": "New inquiry",
+          "title": "epii product feature (Double Up Cream and HPR Pro Shot)"
+        }
       ],
+      "deliverable_items": null,
+      "deliverables": [
+        "30-60 second video featuring epii Double Up Cream",
+        "30-60 second video featuring epii HPR Pro Shot"
+      ],
+      "draft_due_date": null,
       "end_date": null,
+      "extract_version": 5,
       "first_seen": "2026-12-03T01:03:14+00:00",
-      "history": [],
+      "history": [
+        {
+          "at": "2026-12-13T05:37:43+00:00",
+          "changes": [
+            {
+              "field": "company_type",
+              "from": "K-beauty brand (via agency)",
+              "to": "K-beauty skincare brand"
+            },
+            {
+              "field": "deliverables",
+              "from": [
+                "2 short videos (30-60 seconds) featuring Double Up Cream (Ectoin & Panthenol)",
+                "2 short videos (30-60 seconds) featuring HPR Pro Shot night cream"
+              ],
+              "to": [
+                "30-60 second video featuring epii Double Up Cream",
+                "30-60 second video featuring epii HPR Pro Shot"
+              ]
+            },
+            {
+              "field": "compensation_text",
+              "from": "Not stated",
+              "to": "Not stated in the emails."
+            },
+            {
+              "field": "creator_accepted",
+              "from": null,
+              "to": "Not yet"
+            },
+            {
+              "field": "sender_score",
+              "from": 35,
+              "to": 30
+            }
+          ]
+        }
+      ],
       "i_replied": false,
       "last_from_me": false,
       "last_message_date": "2026-07-27T12:38:07+00:00",
@@ -4734,30 +5527,33 @@
       "location": null,
       "location_source": "unknown",
       "message_count": 2,
-      "next_step": "Reply to the G2Global ticket to express interest and ask for compensation, usage rights, and timeline before agreeing to anything.",
+      "next_step": "Reply to G2Global if interested and ask for compensation, usage rights, timeline and the content guides before agreeing.",
+      "note_hash": null,
       "official_domain": "epii.com",
-      "official_domain_source": "unknown",
+      "official_domain_source": "email_only",
       "partnership_type": "Paid sponsorship",
+      "post_due_date": null,
       "red_flags": [
         "Compensation not stated",
-        "Outreach via agency ticketing system",
+        "Outreach via third-party agency with no terms",
         "Brand domain not verified"
       ],
       "start_date": null,
       "status": "New inquiry",
       "subject": "epii Collaboration Opportunity\ud83c\udf38",
-      "summary": "epii, a K-beauty brand, invited winterabby via agency G2Global to create two 30-60 second videos featuring Double Up Cream and HPR Pro Shot. Compensation and timeline are not stated; the creator must reply to learn more.",
+      "summary": "epii, via G2Global, invited the creator on 2026-07-27 to feature two K-beauty products (Double Up Cream and HPR Pro Shot) in 30-60 second videos. No compensation stated; a content guide would be provided if the creator replies. The same outreach was sent twice (#1 and #2) and the creator has not replied.",
       "thread_id": "19fa395280cc42fa",
-      "updated_at": "2026-12-03T01:03:14+00:00",
+      "updated_at": "2026-12-13T05:37:43+00:00",
       "verification": {
         "label": "Suspicious",
         "official_domain": "epii.com",
         "reasons": [
-          "Content red flags (-30): Compensation not stated; Outreach via agency ticketing system; Brand domain not verified",
+          "Content red flags (-30): Compensation not stated; Outreach via third-party agency with no terms; Brand domain not verified",
           "Sent by agency domain zendesk.com, not epii.com (+5). Confirm the agency actually represents the brand.",
+          "Official domain came only from the email itself, not independent knowledge (-5).",
           "Passed DMARC/DKIM authentication for the sender domain (+10)."
         ],
-        "score": 35,
+        "score": 30,
         "sender": "support@g2global.zendesk.com",
         "sender_domain": "zendesk.com"
       },
@@ -4868,24 +5664,138 @@
       "via_agency_or_platform": true
     },
     "19fa62da42eb34b7": {
+      "acceptance_evidence": null,
+      "accepted_date": null,
       "agency_domain": "creatoropportunity.com",
       "agency_name": "Creator Opportunity",
       "brand_name": "JUNK Brands",
-      "company_type": "Marketing agency",
+      "careful_version": 3,
+      "company_type": "Apparel brand (running / athletic apparel)",
       "compensation_amount": 300,
       "compensation_currency": "USD",
-      "compensation_text": "Targeting $300 for creators (currency not explicitly stated)",
-      "compensation_type": "Flat fee",
-      "deadlines_text": "Content go-live deadline 3/31/2026",
-      "deliverables": [
-        "1 Instagram Reel & 2 Stories OR 1 TikTok Post OR 1 YouTube Short",
-        "Brand organic usage rights for 1 year",
-        "Paid rights: 1 year from live date for brand usage and 1 year allowlisting",
-        "Direct competitor exclusivity period: 1 year"
+      "compensation_text": "Campaign is targeting $300 for creators; a target only, not a confirmed offer.",
+      "compensation_type": "Not stated",
+      "creator_accepted": "Not yet",
+      "deadline_version": 1,
+      "deadlines_text": "Content go-live deadline 3/31/2026.",
+      "deals": [
+        {
+          "acceptance_evidence": null,
+          "accepted_date": null,
+          "compensation_amount": 300,
+          "compensation_currency": "USD",
+          "compensation_text": "Campaign is targeting $300 for creators; a target only, not a confirmed offer.",
+          "compensation_type": "Not stated",
+          "creator_accepted": "Not yet",
+          "deliverable_items": [
+            {
+              "deliverables": [],
+              "draft_due": null,
+              "item": "1 Instagram Reel and 2 Stories, OR 1 TikTok Post, OR 1 YouTube Short (one option)",
+              "keep_live": null,
+              "notes": "Content go-live deadline 3/31/2026 as stated in the emails. Usage: 1 year brand organic; 1 year paid rights from live date plus 1 year allowlisting; 1 year direct competitor exclusivity.",
+              "platform": "Instagram / TikTok / YouTube",
+              "post_due": "2026-03-31",
+              "red_flags": []
+            }
+          ],
+          "deliverables": [
+            "1 Instagram Reel and 2 Stories OR 1 TikTok Post OR 1 YouTube Short (creator picks one option)"
+          ],
+          "draft_due_date": null,
+          "end_date": null,
+          "partnership_type": "Paid sponsorship",
+          "post_due_date": "2026-03-31",
+          "red_flags": [
+            "Recruited via third-party platform, not brand directly",
+            "Compensation only a target, not a confirmed offer",
+            "Go-live deadline 3/31/2026 already passed"
+          ],
+          "source_emails": "#1 2026-07-28 Alexis (Creator Opportunity) invited creator to JUNK Brands running apparel campaign targeting $300, go-live deadline 3/31/2026; #2 2026-07-30 follow-up restating scope and adding 1 year organic and paid usage, 1 year allowlisting, 1 year competitor exclusivity, same $300 target; #3 2026-08-01 final outreach, terms unchanged; no creator reply in thread.",
+          "start_date": null,
+          "status": "Awaiting my reply",
+          "summary": "Invitation for a paid running apparel campaign via Creator Opportunity, targeting $300. No creator reply; the 3/31/2026 go-live deadline has passed.",
+          "title": "JUNK Brands running apparel campaign"
+        }
       ],
+      "deliverable_items": [
+        {
+          "deliverables": [],
+          "draft_due": null,
+          "item": "1 Instagram Reel and 2 Stories, OR 1 TikTok Post, OR 1 YouTube Short (one option)",
+          "keep_live": null,
+          "notes": "Content go-live deadline 3/31/2026 as stated in the emails; this date is before the 2026 email dates, so verify with the brand. Usage: 1 year brand organic; 1 year paid rights from live date plus 1 year allowlisting; 1 year direct competitor exclusivity.",
+          "platform": "Instagram / TikTok / YouTube",
+          "post_due": "2026-03-31",
+          "red_flags": []
+        }
+      ],
+      "deliverables": [
+        "1 Instagram Reel and 2 Stories OR 1 TikTok Post OR 1 YouTube Short (creator picks one option)"
+      ],
+      "draft_due_date": null,
       "end_date": "2026-03-31",
+      "extract_version": 5,
       "first_seen": "2026-12-03T01:02:12+00:00",
-      "history": [],
+      "history": [
+        {
+          "at": "2026-12-13T05:38:01+00:00",
+          "changes": [
+            {
+              "field": "company_type",
+              "from": "Marketing agency",
+              "to": "Apparel brand (running / athletic apparel)"
+            },
+            {
+              "field": "deliverables",
+              "from": [
+                "1 Instagram Reel & 2 Stories OR 1 TikTok Post OR 1 YouTube Short",
+                "Brand organic usage rights for 1 year",
+                "Paid rights: 1 year from live date for brand usage and 1 year allowlisting",
+                "Direct competitor exclusivity period: 1 year"
+              ],
+              "to": [
+                "1 Instagram Reel and 2 Stories OR 1 TikTok Post OR 1 YouTube Short (creator picks one option)"
+              ]
+            },
+            {
+              "field": "deadlines_text",
+              "from": "Content go-live deadline 3/31/2026",
+              "to": "Content go-live deadline 3/31/2026."
+            },
+            {
+              "field": "compensation_type",
+              "from": "Flat fee",
+              "to": "Not stated"
+            },
+            {
+              "field": "compensation_text",
+              "from": "Targeting $300 for creators (currency not explicitly stated)",
+              "to": "Campaign is targeting $300 for creators; a target only, not a confirmed offer."
+            },
+            {
+              "field": "status",
+              "from": "Went quiet",
+              "to": "Awaiting my reply"
+            },
+            {
+              "field": "creator_accepted",
+              "from": null,
+              "to": "Not yet"
+            },
+            {
+              "field": "post_due_date",
+              "from": null,
+              "to": "2026-03-31"
+            },
+            {
+              "field": "sender_score",
+              "from": "NA",
+              "to": 35
+            }
+          ]
+        }
+      ],
       "i_replied": false,
       "last_from_me": false,
       "last_message_date": "2026-08-01T00:48:09+00:00",
@@ -4893,30 +5803,34 @@
       "location": null,
       "location_source": "unknown",
       "message_count": 3,
-      "next_step": "Optional: submit interest through Creator Opportunity if interested. Note the go-live deadline of 3/31/2026 has already passed as of today (2026-12-03), so the campaign timeline appears expired.",
-      "official_domain": null,
-      "official_domain_source": "unknown",
+      "next_step": "No creator reply. Verify directly with JUNK Brands and confirm the actual fee and the 3/31/2026 date before deciding; the deadline has already passed, so this may be stale.",
+      "note_hash": null,
+      "official_domain": "junkbrands.com",
+      "official_domain_source": "known",
       "partnership_type": "Paid sponsorship",
+      "post_due_date": "2026-03-31",
       "red_flags": [
-        "Agency-run mass outreach via Creator Opportunity with reply-to on a different inbox domain",
-        "Campaign go-live deadline 3/31/2026 already passed",
-        "Brand identity and official website not verified",
-        "Long usage and exclusivity terms for modest $300 fee"
+        "Recruiting via third-party platform (Creator Opportunity) rather than brand directly",
+        "Go-live deadline 3/31/2026 is already before today (2026-12-13) and before the 2026 email dates",
+        "Compensation only a 'target', not a confirmed offer",
+        "Pitch sent via TikTok scrape with no direct brand contact",
+        "Reply-To domain (inbox subdomain) differs from sender domain"
       ],
       "start_date": null,
-      "status": "Went quiet",
+      "status": "Awaiting my reply",
       "subject": "Paid Opportunity: JUNK Brands x winterabby",
-      "summary": "Creator Opportunity, on behalf of JUNK Brands, invited winterabby to a paid running-apparel campaign targeting $300 with 1 Reel plus 2 Stories (or TikTok or YouTube Short), 1-year usage and allowlisting rights, and 1-year competitor exclusivity. Three follow-ups were sent (July 28 to August 1, 2026); no reply from the creator is recorded and the go-live deadline has passed.",
+      "summary": "Creator Opportunity (for JUNK Brands) invited winterabby to a paid running apparel campaign targeting $300, with a choice of 1 Reel and 2 Stories, 1 TikTok Post, or 1 YouTube Short. Three outreach emails were sent with no creator reply.",
       "thread_id": "19fa62da42eb34b7",
-      "updated_at": "2026-12-03T01:02:12+00:00",
+      "updated_at": "2026-12-13T05:38:01+00:00",
       "verification": {
-        "label": "NA (brand domain unknown)",
-        "official_domain": "",
+        "label": "Suspicious",
+        "official_domain": "junkbrands.com",
         "reasons": [
-          "Could not determine the brand's official domain, so the sender cannot be matched.",
-          "Content red flags (-30): Agency-run mass outreach via Creator Opportunity with reply-to on a different inbox domain; Campaign go-live deadline 3/31/2026 already passed; Brand identity and official website not verified; Long usage and exclusivity terms for modest $300 fee"
+          "Content red flags (-30): Recruiting via third-party platform (Creator Opportunity) rather than brand directly; Go-live deadline 3/31/2026 is already before today (2026-12-13) and before the 2026 email dates; Compensation only a 'target', not a confirmed offer; Pitch sent via TikTok scrape with no direct brand contact; Reply-To domain (inbox subdomain) differs from sender domain",
+          "Sent by agency domain creatoropportunity.com, not junkbrands.com (+5). Confirm the agency actually represents the brand.",
+          "Passed DMARC/DKIM authentication for the sender domain (+10)."
         ],
-        "score": "NA",
+        "score": 35,
         "sender": "alexis@creatoropportunity.com",
         "sender_domain": "creatoropportunity.com"
       },
@@ -5341,12 +6255,14 @@
       "agency_domain": "buttermilk.com",
       "agency_name": "Buttermilk Agency",
       "brand_name": "Anthropologie",
+      "careful_version": 3,
       "company_type": "Marketing agency",
       "compensation_amount": 600,
       "compensation_currency": "USD",
-      "compensation_text": "$600 to shop maeve (gifted product credit)",
+      "compensation_text": "$600 to shop maeve (product credit)",
       "compensation_type": "Product only",
       "creator_accepted": "Declined",
+      "deadline_version": 1,
       "deadlines_text": "None stated beyond campaign start and end dates.",
       "deals": [
         {
@@ -5354,49 +6270,51 @@
           "accepted_date": null,
           "compensation_amount": 600,
           "compensation_currency": "USD",
-          "compensation_text": "$600 to shop maeve (gifted product credit)",
+          "compensation_text": "$600 to shop maeve (product credit)",
           "compensation_type": "Product only",
           "creator_accepted": "Declined",
-          "deadlines_text": "None stated beyond campaign start and end dates.",
           "deliverable_items": [
             {
               "deliverables": [],
               "draft_due": null,
-              "item": "1 Instagram Reel or Carousel (minimum 3 photos)",
+              "item": "1x Instagram Reel or Carousel (minimum 3 photos)",
               "keep_live": null,
-              "notes": "Post once approved. Usage: 6 months organic, 30 days paid digital, starting on posting date.",
+              "notes": "Usage terms: 6 months organic and 30 days paid usage from creator's posting date. Campaign runs 2026-07-27 to 2026-09-07. Brief and sign-up via Google Form. Creator was not accepted: sign-up form closed while she was filling it out (#2); brand said campaign at maximum capacity (#3).",
               "platform": "Instagram",
               "post_due": null,
               "red_flags": []
             }
           ],
           "deliverables": [
-            "1 Instagram Reel or Carousel (minimum 3 photos)",
-            "Usage rights: 6 months organic, 30 days paid digital"
+            "1x Instagram Reel or Carousel (minimum 3 photos)"
           ],
+          "draft_due_date": null,
           "end_date": "2026-09-07",
           "partnership_type": "Gifting / product seeding",
-          "red_flags": [],
+          "post_due_date": null,
+          "red_flags": [
+            "Sign-up form closed before creator could confirm (campaign now full)"
+          ],
+          "source_emails": "#1 2026-07-30 brand (gina, Buttermilk Agency for Anthropologie) invited creator to Maeve August IG campaign: 1x IG Reel or Carousel (min 3 photos) for $600 to shop maeve, usage 6 months organic and 30 days paid, campaign 2026-07-27 to 2026-09-07; #2 2026-07-30 ME said sign-up form closed while filling it out and asked how to confirm; #3 2026-07-31 brand said campaign closed at max capacity, creator not accepted, will add to a future campaign.",
           "start_date": "2026-07-27",
           "status": "Declined",
-          "title": "Anthropologie Maeve IG campaign (August)"
+          "title": "Anthropologie Maeve August IG campaign"
         }
       ],
       "deliverable_items": [
         {
           "deliverables": [],
           "draft_due": null,
-          "item": "1 Instagram Reel or Carousel (minimum 3 photos)",
+          "item": "1x Instagram Reel or Carousel (minimum 3 photos)",
           "keep_live": null,
-          "notes": "Post once approved. Usage: 6 months organic, 30 days paid digital, starting on posting date.",
+          "notes": "Usage terms: 6 months organic and 30 days paid usage from creator's posting date. Creator was not accepted into the campaign.",
           "platform": "Instagram",
           "post_due": null,
           "red_flags": []
         }
       ],
       "deliverables": [
-        "1 Instagram Reel or Carousel (minimum 3 photos)",
-        "Usage rights: 6 months organic, 30 days paid digital"
+        "1x Instagram Reel or Carousel (minimum 3 photos)"
       ],
       "draft_due_date": null,
       "end_date": "2026-09-07",
@@ -5443,6 +6361,26 @@
               "to": 30
             }
           ]
+        },
+        {
+          "at": "2026-12-13T05:38:15+00:00",
+          "changes": [
+            {
+              "field": "deliverables",
+              "from": [
+                "1 Instagram Reel or Carousel (minimum 3 photos)",
+                "Usage rights: 6 months organic, 30 days paid digital"
+              ],
+              "to": [
+                "1x Instagram Reel or Carousel (minimum 3 photos)"
+              ]
+            },
+            {
+              "field": "compensation_text",
+              "from": "$600 to shop maeve (gifted product credit)",
+              "to": "$600 to shop maeve (product credit)"
+            }
+          ]
         }
       ],
       "i_replied": true,
@@ -5452,25 +6390,26 @@
       "location": null,
       "location_source": "unknown",
       "message_count": 3,
-      "next_step": "No action needed for this campaign. Watch for the promised future Buttermilk campaign invitation.",
+      "next_step": "No action needed; the brand said it will add the creator to a future campaign.",
+      "note_hash": null,
       "official_domain": "anthropologie.com",
       "official_domain_source": "known",
       "partnership_type": "Gifting / product seeding",
       "post_due_date": null,
       "red_flags": [
-        "Sender is a CreatorIQ mailer; agency contact is an intern"
+        "Sign-up form closed before creator could confirm (campaign now full)"
       ],
       "start_date": "2026-07-27",
       "status": "Declined",
       "subject": "ACTION REQUIRED - Campaign Reminder: Anthropologie - Maeve Campaign IG - August - Invited by Gina",
-      "summary": "Buttermilk Agency invited Abby to an Anthropologie Maeve IG campaign ($600 product credit for 1 Reel or Carousel). The sign-up form closed and the agency replied on 2026-07-31 that the campaign is full, promising a future campaign.",
+      "summary": "Buttermilk Agency invited the creator to the Anthropologie Maeve August IG campaign for $600 to shop maeve. The sign-up form closed and the brand said the campaign was full, so the creator was not accepted.",
       "thread_id": "19fb2f85d659a3b1",
-      "updated_at": "2026-12-03T14:20:12+00:00",
+      "updated_at": "2026-12-13T05:38:15+00:00",
       "verification": {
         "label": "Suspicious",
         "official_domain": "anthropologie.com",
         "reasons": [
-          "Content red flags (-10): Sender is a CreatorIQ mailer; agency contact is an intern",
+          "Content red flags (-10): Sign-up form closed before creator could confirm (campaign now full)",
           "Sender domain creatoriq.io does not match brand domain anthropologie.com (-20).",
           "Passed DMARC/DKIM authentication for the sender domain (+10)."
         ],
@@ -5585,23 +6524,92 @@
       "via_agency_or_platform": false
     },
     "19fbac55a5244e9b": {
+      "acceptance_evidence": null,
+      "accepted_date": null,
       "agency_domain": null,
       "agency_name": null,
       "brand_name": "HLTH Code",
-      "company_type": "Nutrition brand (DTC)",
+      "careful_version": 3,
+      "company_type": "Nutrition brand (meal replacement shakes)",
       "compensation_amount": 20,
       "compensation_currency": "%",
-      "compensation_text": "Complimentary product sample plus 20% commission on referred sales through a unique affiliate referral link.",
-      "compensation_type": "Flat fee + commission",
+      "compensation_text": "Complimentary bag of HLTH Code Complete Meal plus affiliate program with 20% commission on referred sales. No content fee stated.",
+      "compensation_type": "Product only",
+      "creator_accepted": "Not yet",
+      "deadline_version": 1,
       "deadlines_text": "None stated.",
+      "deals": [
+        {
+          "acceptance_evidence": null,
+          "accepted_date": null,
+          "compensation_amount": null,
+          "compensation_currency": null,
+          "compensation_text": "Complimentary bag of HLTH Code Complete Meal (product only) plus affiliate program with 20% commission on referred sales. No content fee stated.",
+          "compensation_type": "Product only",
+          "creator_accepted": "Not yet",
+          "deadlines_text": null,
+          "deliverable_items": [],
+          "deliverables": [],
+          "draft_due_date": null,
+          "end_date": null,
+          "partnership_type": "Gifting / product seeding",
+          "post_due_date": null,
+          "red_flags": [
+            "Repeated unanswered follow-ups with no defined deliverables or fee"
+          ],
+          "source_emails": "#1 2026-07-31 Myra (HLTH Code) offered free Complete Meal bag and affiliate program at 20% commission on referred sales, no content deliverables or fee; #2 2026-08-03 follow-up offering free Complete Meal (Original) and asking for shipping address; #3 2026-08-05 follow-up asking whether creator would test the product and explore a longer-term partnership; #4 2026-08-07 final follow-up asking if now was the wrong time. No creator reply in thread.",
+          "start_date": null,
+          "status": "Awaiting my reply",
+          "title": "HLTH Code free product and affiliate offer"
+        }
+      ],
+      "deliverable_items": [],
       "deliverables": [
         "Try HLTH Code Complete Meal (Original) and share honest feedback with audience",
         "Share unique affiliate referral link with followers",
         "Possible longer-term partnership (not yet defined)"
       ],
+      "draft_due_date": null,
       "end_date": null,
+      "extract_version": 5,
       "first_seen": "2026-12-03T01:01:25+00:00",
-      "history": [],
+      "history": [
+        {
+          "at": "2026-12-13T05:38:27+00:00",
+          "changes": [
+            {
+              "field": "company_type",
+              "from": "Nutrition brand (DTC)",
+              "to": "Nutrition brand (meal replacement shakes)"
+            },
+            {
+              "field": "partnership_type",
+              "from": "Hybrid",
+              "to": "Gifting / product seeding"
+            },
+            {
+              "field": "compensation_type",
+              "from": "Flat fee + commission",
+              "to": "Product only"
+            },
+            {
+              "field": "compensation_text",
+              "from": "Complimentary product sample plus 20% commission on referred sales through a unique affiliate referral link.",
+              "to": "Complimentary bag of HLTH Code Complete Meal plus affiliate program with 20% commission on referred sales. No content fee stated."
+            },
+            {
+              "field": "creator_accepted",
+              "from": null,
+              "to": "Not yet"
+            },
+            {
+              "field": "sender_score",
+              "from": 80,
+              "to": 85
+            }
+          ]
+        }
+      ],
       "i_replied": false,
       "last_from_me": false,
       "last_message_date": "2026-08-07T23:01:13+00:00",
@@ -5609,29 +6617,30 @@
       "location": null,
       "location_source": "unknown",
       "message_count": 4,
-      "next_step": "Decide whether to reply. If interested, ask for product and affiliate terms in writing before sharing a shipping address. No reply has been sent; the sender has sent three follow-ups.",
+      "next_step": "Decide whether to reply to Myra; no action is required if you are not interested.",
+      "note_hash": null,
       "official_domain": "gethlth.com",
-      "official_domain_source": "email_only",
-      "partnership_type": "Hybrid",
+      "official_domain_source": "known",
+      "partnership_type": "Gifting / product seeding",
+      "post_due_date": null,
       "red_flags": [
-        "Sender's unsubscribe link and mass-template wording suggest bulk outreach"
+        "Repeated unanswered follow-ups with no defined deliverables or fee"
       ],
       "start_date": null,
       "status": "Awaiting my reply",
       "subject": "winterabbyy \u2013 HLTH CODE Partnership",
-      "summary": "HLTH Code (nutrition shake brand founded by Dr. Benjamin Bikman) has invited winterabbyy to try a free bag of Complete Meal and join its affiliate program for 20% commission on referred sales. The sender has followed up three times with no reply from the creator.",
+      "summary": "HLTH Code (Myra Sobrio, Influencer Partnership Manager) offered a free bag of Complete Meal and an affiliate link at 20% commission, with no content deliverables or fee. The creator never replied across four messages (Jul 31 to Aug 7), so nothing is agreed.",
       "thread_id": "19fbac55a5244e9b",
-      "updated_at": "2026-12-03T01:01:25+00:00",
+      "updated_at": "2026-12-13T05:38:27+00:00",
       "verification": {
         "label": "Verified",
         "official_domain": "gethlth.com",
         "reasons": [
-          "Content red flags (-10): Sender's unsubscribe link and mass-template wording suggest bulk outreach",
+          "Content red flags (-10): Repeated unanswered follow-ups with no defined deliverables or fee",
           "Sender domain gethlth.com matches the brand's official domain (+35).",
-          "Official domain came only from the email itself, not independent knowledge (-5).",
           "Passed DMARC/DKIM authentication for the sender domain (+10)."
         ],
-        "score": 80,
+        "score": 85,
         "sender": "myra@gethlth.com",
         "sender_domain": "gethlth.com"
       },
@@ -5740,24 +6749,128 @@
       "via_agency_or_platform": true
     },
     "19fc8072fd79c27e": {
+      "acceptance_evidence": null,
+      "accepted_date": null,
       "agency_domain": "creatoropportunity.com",
       "agency_name": "Creator Opportunity",
       "brand_name": "Hily",
-      "company_type": "Dating app / mobile app",
+      "careful_version": 3,
+      "company_type": "Dating app / social app (Hily)",
       "compensation_amount": 200,
       "compensation_currency": "USD",
-      "compensation_text": "Targeting $200 for creators; creator to offer their price",
+      "compensation_text": "Creator asked to offer their own price; campaign targets $200 for creators. No creator offer made.",
       "compensation_type": "To be negotiated",
-      "deadlines_text": "Shortlisting through the end of the week of 2026-08-05 per follow-up; no firm deadline stated",
+      "creator_accepted": "Not yet",
+      "deadline_version": 1,
+      "deadlines_text": "None stated. Olha said shortlisting continues through end of week (#2, 2026-08-05).",
+      "deals": [
+        {
+          "acceptance_evidence": null,
+          "accepted_date": null,
+          "agency_domain": "creatoropportunity.com",
+          "agency_name": "Creator Opportunity",
+          "brand_name": "Hily",
+          "company_type": "Dating app / social app (Hily)",
+          "compensation_amount": null,
+          "compensation_currency": "USD",
+          "compensation_text": "Creator asked to offer their own price; campaign targets $200 for creators. No creator offer made.",
+          "compensation_type": "To be negotiated",
+          "creator_accepted": "Not yet",
+          "deadlines_text": "None stated. Olha said shortlisting continues through end of week (#2, 2026-08-05).",
+          "deliverable_items": [
+            {
+              "deliverables": [],
+              "draft_due": null,
+              "item": "4 UGC videos",
+              "keep_live": "permanently (perpetuity usage rights)",
+              "notes": "No draft or post dates stated",
+              "platform": null,
+              "post_due": null,
+              "red_flags": []
+            },
+            {
+              "deliverables": [],
+              "draft_due": null,
+              "item": "3 UGC images",
+              "keep_live": "permanently (perpetuity usage rights)",
+              "notes": "No draft or post dates stated",
+              "platform": null,
+              "post_due": null,
+              "red_flags": []
+            }
+          ],
+          "deliverables": [
+            "4 UGC videos",
+            "3 UGC images",
+            "Rights in perpetuity for brand organic usage",
+            "Paid rights in perpetuity"
+          ],
+          "draft_due_date": null,
+          "end_date": null,
+          "is_partnership": true,
+          "location": null,
+          "location_source": "unknown",
+          "next_step": "Decide whether to submit a price through Creator Opportunity; no reply has been sent.",
+          "official_domain": "hily.com",
+          "official_domain_source": "known",
+          "partnership_type": "UGC (content for brand)",
+          "post_due_date": null,
+          "reason_if_not": null,
+          "red_flags": [
+            "Recruiting via third-party platform (Creator Opportunity) rather than directly from brand",
+            "Perpetuity usage rights for paid use at a low target price"
+          ],
+          "source_emails": "#1 2026-08-03 Olha invited creator to Hily paid UGC campaign (4 videos, 3 images, perpetuity organic and paid rights, targeting $200, creator to offer price); #2 2026-08-05 follow-up, same scope, shortlisting through end of week; #3 2026-08-07 final follow-up, same scope, roster being finalized. No creator reply in thread.",
+          "start_date": null,
+          "status": "Awaiting my reply",
+          "summary": "Olha from Creator Opportunity recruits creators for a Hily UGC campaign on behalf of the brand. The creator has not responded and has not accepted; submissions go through the Creator Opportunity platform.",
+          "title": "Hily UGC campaign",
+          "via_agency_or_platform": true
+        }
+      ],
+      "deliverable_items": null,
       "deliverables": [
         "4 UGC videos",
         "3 UGC images",
         "Rights in perpetuity for brand organic usage",
         "Paid rights in perpetuity"
       ],
+      "draft_due_date": null,
       "end_date": null,
+      "extract_version": 5,
       "first_seen": "2026-12-03T01:01:30+00:00",
-      "history": [],
+      "history": [
+        {
+          "at": "2026-12-13T05:38:42+00:00",
+          "changes": [
+            {
+              "field": "company_type",
+              "from": "Dating app / mobile app",
+              "to": "Dating app / social app (Hily)"
+            },
+            {
+              "field": "deadlines_text",
+              "from": "Shortlisting through the end of the week of 2026-08-05 per follow-up; no firm deadline stated",
+              "to": "None stated. Olha said shortlisting continues through end of week (#2, 2026-08-05)."
+            },
+            {
+              "field": "compensation_text",
+              "from": "Targeting $200 for creators; creator to offer their price",
+              "to": "Creator asked to offer their own price; campaign targets $200 for creators. No creator offer made."
+            },
+            {
+              "field": "creator_accepted",
+              "from": null,
+              "to": "Not yet"
+            },
+            {
+              "field": "sender_score",
+              "from": 35,
+              "to": 45
+            }
+          ]
+        }
+      ],
       "i_replied": false,
       "last_from_me": false,
       "last_message_date": "2026-08-07T14:47:59+00:00",
@@ -5765,32 +6878,31 @@
       "location": null,
       "location_source": "unknown",
       "message_count": 3,
-      "next_step": "Decide whether to respond. Any interest must go through the Creator Opportunity platform; verify Hily directly at hily.com before submitting or sharing info.",
+      "next_step": "Decide whether to submit a price through Creator Opportunity; no reply has been sent.",
+      "note_hash": null,
       "official_domain": "hily.com",
       "official_domain_source": "known",
       "partnership_type": "UGC (content for brand)",
+      "post_due_date": null,
       "red_flags": [
-        "Brand outreach routed through third-party platform creatoropportunity.com",
-        "Reply-to address on a different domain (inbox.creatoropportunity.com)",
-        "Uses mass-email follow-ups with urgency",
-        "Rights in perpetuity for low fixed budget",
-        "No named contact or brand-side email domain"
+        "Recruiting via third-party platform (Creator Opportunity) rather than directly from brand",
+        "Perpetuity usage rights for paid use at a low target price"
       ],
       "start_date": null,
       "status": "Awaiting my reply",
       "subject": "Paid Opportunity: Hily x winterabby",
-      "summary": "Olha, via Creator Opportunity, invites winterabby to a paid UGC campaign for Hily: 4 videos and 3 images with perpetual usage rights, targeting $200 per creator with the creator proposing a price. Three unanswered follow-up emails; the outreach is routed through a third-party platform and the rights terms are heavy for the budget.",
+      "summary": "Olha from Creator Opportunity recruits creators for a Hily UGC campaign on behalf of the brand. The creator has not responded and has not accepted; submissions go through the Creator Opportunity platform.",
       "thread_id": "19fc8072fd79c27e",
-      "updated_at": "2026-12-03T01:01:30+00:00",
+      "updated_at": "2026-12-13T05:38:42+00:00",
       "verification": {
-        "label": "Suspicious",
+        "label": "Unverified",
         "official_domain": "hily.com",
         "reasons": [
-          "Content red flags (-30): Brand outreach routed through third-party platform creatoropportunity.com; Reply-to address on a different domain (inbox.creatoropportunity.com); Uses mass-email follow-ups with urgency; Rights in perpetuity for low fixed budget; No named contact or brand-side email domain",
+          "Content red flags (-20): Recruiting via third-party platform (Creator Opportunity) rather than directly from brand; Perpetuity usage rights for paid use at a low target price",
           "Sent by agency domain creatoropportunity.com, not hily.com (+5). Confirm the agency actually represents the brand.",
           "Passed DMARC/DKIM authentication for the sender domain (+10)."
         ],
-        "score": 35,
+        "score": 45,
         "sender": "hilyinfluencer@creatoropportunity.com",
         "sender_domain": "creatoropportunity.com"
       },
@@ -6162,19 +7274,48 @@
       "via_agency_or_platform": true
     },
     "19fe0d52b9f5873f": {
+      "acceptance_evidence": null,
+      "accepted_date": null,
       "agency_domain": "aiapps.com.co",
       "agency_name": null,
-      "brand_name": null,
+      "brand_name": "aiapps.com.co (unnamed)",
+      "careful_version": 3,
       "company_type": "Unknown",
       "compensation_amount": null,
       "compensation_currency": null,
       "compensation_text": "Not stated; described only as a paid TikTok collaboration.",
       "compensation_type": "Not stated",
+      "creator_accepted": "Not yet",
+      "deadline_version": 1,
       "deadlines_text": null,
+      "deliverable_items": null,
       "deliverables": [],
+      "draft_due_date": null,
       "end_date": null,
+      "extract_version": 5,
       "first_seen": "2026-12-03T01:00:43+00:00",
-      "history": [],
+      "history": [
+        {
+          "at": "2026-12-13T05:38:48+00:00",
+          "changes": [
+            {
+              "field": "brand_name",
+              "from": null,
+              "to": "aiapps.com.co (unnamed)"
+            },
+            {
+              "field": "status",
+              "from": "Awaiting my reply",
+              "to": "Unknown"
+            },
+            {
+              "field": "creator_accepted",
+              "from": null,
+              "to": "Not yet"
+            }
+          ]
+        }
+      ],
       "i_replied": false,
       "last_from_me": false,
       "last_message_date": "2026-08-13T09:40:41+00:00",
@@ -6183,27 +7324,28 @@
       "location_source": "unknown",
       "message_count": 3,
       "next_step": "Do not reply with personal details. Verify the company independently before considering. Reply only if you want the full details in writing.",
+      "note_hash": null,
       "official_domain": null,
       "official_domain_source": "unknown",
       "partnership_type": "Paid sponsorship",
+      "post_due_date": null,
       "red_flags": [
-        "Unsolicited outreach with vague paid offer and no brand named",
-        "Sender uses a .com.co domain tied to an AI apps name, brand unverified",
-        "Pushy follow-ups over three emails with no details shared",
-        "No compensation, deliverables, or company information provided"
+        "Vague unsolicited paid collaboration pitch with no brand name or terms",
+        "Repeated follow-ups without details",
+        "Offers paid work but withholds all specifics until creator replies"
       ],
       "start_date": null,
-      "status": "Awaiting my reply",
+      "status": "Unknown",
       "subject": "Paid TikTok Collaboration",
       "summary": "Elvina Stone from aiapps.com.co has sent three unsolicited emails (Aug 8, 11, 13, 2026) offering a paid TikTok collaboration. No brand, compensation, or deliverables have been described, and the creator has not replied.",
       "thread_id": "19fe0d52b9f5873f",
-      "updated_at": "2026-12-03T01:00:43+00:00",
+      "updated_at": "2026-12-13T05:38:48+00:00",
       "verification": {
         "label": "NA (brand domain unknown)",
         "official_domain": "",
         "reasons": [
           "Could not determine the brand's official domain, so the sender cannot be matched.",
-          "Content red flags (-30): Unsolicited outreach with vague paid offer and no brand named; Sender uses a .com.co domain tied to an AI apps name, brand unverified; Pushy follow-ups over three emails with no details shared; No compensation, deliverables, or company information provided"
+          "Content red flags (-30): Vague unsolicited paid collaboration pitch with no brand name or terms; Repeated follow-ups without details; Offers paid work but withholds all specifics until creator replies"
         ],
         "score": "NA",
         "sender": "elvina@aiapps.com.co",
@@ -6420,21 +7562,122 @@
       "via_agency_or_platform": true
     },
     "19ff0e8c8cfcc64b": {
+      "acceptance_evidence": null,
+      "accepted_date": null,
       "agency_domain": null,
       "agency_name": null,
       "brand_name": "Veyes Beauty",
-      "company_type": "Beauty brand (lash products sold on TikTok)",
+      "careful_version": 3,
+      "company_type": "Beauty brand (lashes)",
       "compensation_amount": null,
       "compensation_currency": null,
-      "compensation_text": "Free lash samples for filming, 10% commission on sales attributed to Instagram, possible long-term exclusive collab with \"lucrative rewards\" (unspecified), free ad promotion of popular videos (unspecified)",
-      "compensation_type": "Flat fee + commission",
-      "deadlines_text": null,
+      "compensation_text": "Free lash samples plus 10% commission on Instagram sales; no fixed cash fee stated. Also offered: free ad promotion for popular videos and creative support.",
+      "compensation_type": "Commission",
+      "creator_accepted": "Not yet",
+      "deadline_version": 1,
+      "deadlines_text": "None stated.",
+      "deals": [
+        {
+          "acceptance_evidence": null,
+          "accepted_date": null,
+          "compensation_amount": null,
+          "compensation_currency": null,
+          "compensation_text": "Free lash samples plus 10% commission on Instagram sales; no fixed cash fee stated. Also offered: free ad promotion for popular videos and creative support.",
+          "compensation_type": "Commission",
+          "creator_accepted": "Not yet",
+          "deadlines_text": null,
+          "deliverable_items": [
+            {
+              "deliverables": [],
+              "draft_due": null,
+              "item": "2 Instagram reels (tutorial and final look)",
+              "keep_live": null,
+              "notes": "No strict script; no deadlines stated.",
+              "platform": "Instagram",
+              "post_due": null,
+              "red_flags": []
+            }
+          ],
+          "deliverables": [
+            "2 Instagram reels (tutorial and final look)"
+          ],
+          "draft_due_date": null,
+          "end_date": null,
+          "partnership_type": "Affiliate / commission",
+          "post_due_date": null,
+          "red_flags": [
+            "Offer is commission-only with no fixed fee for content",
+            "Requests full name, address and phone number before any agreement",
+            "Same pitch repeated five times with no specifics, deadlines or contract",
+            "Vague claims such as 'first brand to sell lashes on TikTok' and 'thousands of creators'"
+          ],
+          "source_emails": "#1 2026-08-11 Leo offered free samples, 2 Instagram reels (tutorial and final look), 10% commission on Instagram sales, long-term exclusive collab, free ad promotion, creative support, and asked for name, address and phone; #2 2026-08-19, #3 2026-08-29, #4 2026-09-09, #5 2026-09-18 Leo repeated the same offer with no creator reply and no fixed fee.",
+          "start_date": null,
+          "status": "Awaiting my reply",
+          "title": "Veyes Beauty lash collaboration"
+        }
+      ],
+      "deliverable_items": [
+        {
+          "deliverables": [],
+          "draft_due": null,
+          "item": "2 Instagram reels (tutorial and final look)",
+          "keep_live": null,
+          "notes": "No strict script; no deadlines stated.",
+          "platform": "Instagram",
+          "post_due": null,
+          "red_flags": []
+        }
+      ],
       "deliverables": [
         "2 Instagram reels (tutorial and final look)"
       ],
+      "draft_due_date": null,
       "end_date": null,
+      "extract_version": 5,
       "first_seen": "2026-12-03T00:54:37+00:00",
-      "history": [],
+      "history": [
+        {
+          "at": "2026-12-13T05:39:03+00:00",
+          "changes": [
+            {
+              "field": "company_type",
+              "from": "Beauty brand (lash products sold on TikTok)",
+              "to": "Beauty brand (lashes)"
+            },
+            {
+              "field": "partnership_type",
+              "from": "Hybrid",
+              "to": "Affiliate / commission"
+            },
+            {
+              "field": "deadlines_text",
+              "from": null,
+              "to": "None stated."
+            },
+            {
+              "field": "compensation_type",
+              "from": "Flat fee + commission",
+              "to": "Commission"
+            },
+            {
+              "field": "compensation_text",
+              "from": "Free lash samples for filming, 10% commission on sales attributed to Instagram, possible long-term exclusive collab with \"lucrative rewards\" (unspecified), free ad promotion of popular videos (unspecified)",
+              "to": "Free lash samples plus 10% commission on Instagram sales; no fixed cash fee stated. Also offered: free ad promotion for popular videos and creative support."
+            },
+            {
+              "field": "creator_accepted",
+              "from": null,
+              "to": "Not yet"
+            },
+            {
+              "field": "sender_score",
+              "from": 60,
+              "to": 65
+            }
+          ]
+        }
+      ],
       "i_replied": false,
       "last_from_me": false,
       "last_message_date": "2026-09-18T22:00:00+08:00",
@@ -6442,33 +7685,33 @@
       "location": null,
       "location_source": "unknown",
       "message_count": 5,
-      "next_step": "Decide whether to accept. Be cautious: the offer is mostly free product plus commission, and the brand has sent the same message five times with no details on payment terms. If interested, ask for a written agreement, the commission rate and tracking method, and the brand's contact details before sharing your home address.",
+      "next_step": "Decide whether to accept the commission-only offer; if interested, reply to Leo and ask for a fixed fee, clear commission terms and deadlines before sending personal shipping details.",
+      "note_hash": null,
       "official_domain": "veyesbeauty.com",
-      "official_domain_source": "email_only",
-      "partnership_type": "Hybrid",
+      "official_domain_source": "known",
+      "partnership_type": "Affiliate / commission",
+      "post_due_date": null,
       "red_flags": [
-        "Unsolicited mass outreach repeated five times with no reply",
-        "Asks creator to send home address, phone and personal details up front",
-        "Urgency pressure: reply now to prioritize shipment",
-        "Vague compensation with no guaranteed fee",
-        "Brand website not verified by creator"
+        "Offer is commission-only with no fixed fee for content",
+        "Requests full name, address and phone number before any agreement",
+        "Same pitch repeated five times with no specifics, deadlines or contract",
+        "Vague claims such as 'first brand to sell lashes on TikTok' and 'thousands of creators'"
       ],
       "start_date": null,
       "status": "Awaiting my reply",
       "subject": "Collaboration request from Veyesbeauty",
-      "summary": "Veyes Beauty (a lash brand selling on TikTok) has sent five identical outreach emails from 2026-08-11 to 2026-09-18 offering free lash samples and 10% commission for 2 Instagram reels. No fixed fee is offered and no written contract has been provided. The creator has not replied.",
+      "summary": "Veyes Beauty (Leo, PR Manager) sent the same collaboration pitch five times between 2026-08-11 and 2026-09-18: free lash samples, 2 Instagram reels (tutorial and final look), 10% commission on Instagram sales, and a long-term exclusive collab. The creator has not replied, and no fixed fee, deadlines or agreed terms exist.",
       "thread_id": "19ff0e8c8cfcc64b",
-      "updated_at": "2026-12-03T00:54:37+00:00",
+      "updated_at": "2026-12-13T05:39:03+00:00",
       "verification": {
         "label": "Likely legit",
         "official_domain": "veyesbeauty.com",
         "reasons": [
-          "Content red flags (-30): Unsolicited mass outreach repeated five times with no reply; Asks creator to send home address, phone and personal details up front; Urgency pressure: reply now to prioritize shipment; Vague compensation with no guaranteed fee; Brand website not verified by creator",
+          "Content red flags (-30): Offer is commission-only with no fixed fee for content; Requests full name, address and phone number before any agreement; Same pitch repeated five times with no specifics, deadlines or contract; Vague claims such as 'first brand to sell lashes on TikTok' and 'thousands of creators'",
           "Sender domain veyesbeauty.com matches the brand's official domain (+35).",
-          "Official domain came only from the email itself, not independent knowledge (-5).",
           "Passed DMARC/DKIM authentication for the sender domain (+10)."
         ],
-        "score": 60,
+        "score": 65,
         "sender": "leo@veyesbeauty.com",
         "sender_domain": "veyesbeauty.com"
       },
@@ -6527,22 +7770,89 @@
       "via_agency_or_platform": true
     },
     "19ff64cb18699c01": {
+      "acceptance_evidence": null,
+      "accepted_date": null,
       "agency_domain": null,
       "agency_name": null,
       "brand_name": "Hume Health",
-      "company_type": "Consumer tech",
+      "careful_version": 3,
+      "company_type": "Wellness / health tech",
       "compensation_amount": null,
       "compensation_currency": null,
-      "compensation_text": "Commission through the creator program (rate not stated); creator tests Body Pod and Hume Band 2.0",
-      "compensation_type": "Commission",
+      "compensation_text": "Commission through the creator program; no rate or amount stated.",
+      "compensation_type": "Not stated",
+      "creator_accepted": "Not yet",
+      "deadline_version": 1,
       "deadlines_text": null,
+      "deals": [
+        {
+          "acceptance_evidence": null,
+          "accepted_date": null,
+          "compensation_amount": null,
+          "compensation_currency": null,
+          "compensation_text": "Commission through the creator program; no rate or amount stated.",
+          "compensation_type": "Not stated",
+          "creator_accepted": "Not yet",
+          "deadlines_text": "None stated.",
+          "deliverable_items": [],
+          "deliverables": [],
+          "draft_due_date": null,
+          "end_date": null,
+          "partnership_type": "Affiliate / commission",
+          "post_due_date": null,
+          "red_flags": [],
+          "source_emails": "#1 2026-08-12 John Timbol invited creator to test Body Pod and Hume Band 2.0 while earning commission; no price or deliverables given. #2 2026-08-31 follow-up asking whether creator reviewed prior emails; still no details; no creator reply.",
+          "start_date": null,
+          "status": "Awaiting my reply",
+          "title": "Hume Health creator program"
+        }
+      ],
+      "deliverable_items": [],
       "deliverables": [
         "Test Hume Body Pod and Hume Band 2.0",
         "Promote through Hume creator program"
       ],
+      "draft_due_date": null,
       "end_date": null,
+      "extract_version": 5,
       "first_seen": "2026-12-03T00:57:29+00:00",
-      "history": [],
+      "history": [
+        {
+          "at": "2026-12-13T05:39:16+00:00",
+          "changes": [
+            {
+              "field": "company_type",
+              "from": "Consumer tech",
+              "to": "Wellness / health tech"
+            },
+            {
+              "field": "compensation_type",
+              "from": "Commission",
+              "to": "Not stated"
+            },
+            {
+              "field": "compensation_text",
+              "from": "Commission through the creator program (rate not stated); creator tests Body Pod and Hume Band 2.0",
+              "to": "Commission through the creator program; no rate or amount stated."
+            },
+            {
+              "field": "status",
+              "from": "Went quiet",
+              "to": "Awaiting my reply"
+            },
+            {
+              "field": "creator_accepted",
+              "from": null,
+              "to": "Not yet"
+            },
+            {
+              "field": "sender_score",
+              "from": "NA",
+              "to": 20
+            }
+          ]
+        }
+      ],
       "i_replied": false,
       "last_from_me": false,
       "last_message_date": "2026-08-31T14:52:59+00:00",
@@ -6550,29 +7860,30 @@
       "location": null,
       "location_source": "unknown",
       "message_count": 2,
-      "next_step": "Reply to John Timbol to request full details of the creator program (commission rate, product terms, content requirements, payment terms) before committing. No reply has been sent yet; the creator has not responded to the August 12 and August 31 emails.",
-      "official_domain": null,
-      "official_domain_source": "unknown",
+      "next_step": "Reply to John Timbol to ask for full program details, compensation and deliverables before deciding.",
+      "note_hash": null,
+      "official_domain": "hume.com",
+      "official_domain_source": "known",
       "partnership_type": "Affiliate / commission",
+      "post_due_date": null,
       "red_flags": [
-        "Vague offer with no commission rate or product terms stated",
-        "Pitch sent cold with no specific details",
-        "Follow-up sent without response from creator"
+        "Vague invite with no stated compensation or deliverables"
       ],
       "start_date": null,
-      "status": "Went quiet",
+      "status": "Awaiting my reply",
       "subject": "Thought of you for this",
-      "summary": "Hume Health's partnerships coordinator John Timbol invited the creator to test the Body Pod and Hume Band 2.0 while earning commission through the creator program. Two emails (Aug 12 and Aug 31, 2026) with no creator reply; no compensation rate or terms given yet.",
+      "summary": "John Timbol, Partnerships Coordinator at Hume Health, invited the creator on Aug 12, 2026 to test the Body Pod and Hume Band 2.0 while earning commission through the creator program, and followed up on Aug 31, 2026. No compensation, deliverables or program details have been given, and the creator has not replied.",
       "thread_id": "19ff64cb18699c01",
-      "updated_at": "2026-12-03T00:57:29+00:00",
+      "updated_at": "2026-12-13T05:39:16+00:00",
       "verification": {
-        "label": "NA (brand domain unknown)",
-        "official_domain": "",
+        "label": "Suspicious",
+        "official_domain": "hume.com",
         "reasons": [
-          "Could not determine the brand's official domain, so the sender cannot be matched.",
-          "Content red flags (-30): Vague offer with no commission rate or product terms stated; Pitch sent cold with no specific details; Follow-up sent without response from creator"
+          "Content red flags (-10): Vague invite with no stated compensation or deliverables",
+          "Lookalike domain: thehumehealthteam.com uses the brand name but is not hume.com (-30).",
+          "Passed DMARC/DKIM authentication for the sender domain (+10)."
         ],
-        "score": "NA",
+        "score": 20,
         "sender": "jtimbol@thehumehealthteam.com",
         "sender_domain": "thehumehealthteam.com"
       },
@@ -7333,22 +8644,121 @@
       "via_agency_or_platform": true
     },
     "1a002011c4751ec0": {
+      "acceptance_evidence": null,
+      "accepted_date": null,
       "agency_domain": null,
       "agency_name": null,
-      "brand_name": "LANGSDOM (AirWave Pro 2 open-ear headphones)",
-      "company_type": "Consumer electronics brand",
+      "brand_name": "LANGSDOM",
+      "careful_version": 3,
+      "company_type": "Consumer electronics brand (headphones)",
       "compensation_amount": null,
       "compensation_currency": null,
-      "compensation_text": "Not stated. Product offered to try; no fee or commission mentioned.",
-      "compensation_type": "Not stated",
-      "deadlines_text": null,
+      "compensation_text": "Not stated. Product (AirWave Pro 2 headphones) offered in exchange for the Reel and giveaway; no monetary fee mentioned.",
+      "compensation_type": "Product only",
+      "creator_accepted": "Not yet",
+      "deadline_version": 1,
+      "deadlines_text": "None stated.",
+      "deals": [
+        {
+          "compensation_amount": null,
+          "compensation_currency": null,
+          "compensation_text": "Not stated. Product (AirWave Pro 2 headphones) offered in exchange for the Reel and giveaway; no monetary fee mentioned.",
+          "compensation_type": "Product only",
+          "creator_accepted": "Not yet",
+          "deadlines_text": "None stated.",
+          "deliverable_items": [
+            {
+              "deliverables": [],
+              "draft_due": null,
+              "item": "1 Instagram Reel",
+              "keep_live": null,
+              "notes": "Reel can reflect running or active lifestyle; no dates stated.",
+              "platform": "Instagram",
+              "post_due": null,
+              "red_flags": []
+            },
+            {
+              "deliverables": [],
+              "draft_due": null,
+              "item": "Sponsored giveaway for creator's community",
+              "keep_live": null,
+              "notes": "No dates or prize details stated.",
+              "platform": "Instagram",
+              "post_due": null,
+              "red_flags": []
+            }
+          ],
+          "deliverables": [
+            "1 Instagram Reel",
+            "Sponsored giveaway for creator's community"
+          ],
+          "draft_due_date": null,
+          "end_date": null,
+          "partnership_type": "Hybrid",
+          "post_due_date": null,
+          "red_flags": [],
+          "source_emails": "#1 2026-08-14 Mandy (LANGSDOM) offered AirWave Pro 2 headphones for an Instagram Reel and sponsored giveaway, no fee stated; #2 2026-08-17 Mandy followed up with the same offer and a different product link; creator has not replied.",
+          "start_date": null,
+          "status": "New inquiry",
+          "title": "AirWave Pro 2 headphones Reel and giveaway"
+        }
+      ],
+      "deliverable_items": null,
       "deliverables": [
         "1 Instagram Reel",
         "Sponsored giveaway for creator's community"
       ],
+      "draft_due_date": null,
       "end_date": null,
+      "extract_version": 5,
       "first_seen": "2026-12-03T00:59:53+00:00",
-      "history": [],
+      "history": [
+        {
+          "at": "2026-12-13T05:39:33+00:00",
+          "changes": [
+            {
+              "field": "brand_name",
+              "from": "LANGSDOM (AirWave Pro 2 open-ear headphones)",
+              "to": "LANGSDOM"
+            },
+            {
+              "field": "company_type",
+              "from": "Consumer electronics brand",
+              "to": "Consumer electronics brand (headphones)"
+            },
+            {
+              "field": "deadlines_text",
+              "from": null,
+              "to": "None stated."
+            },
+            {
+              "field": "compensation_type",
+              "from": "Not stated",
+              "to": "Product only"
+            },
+            {
+              "field": "compensation_text",
+              "from": "Not stated. Product offered to try; no fee or commission mentioned.",
+              "to": "Not stated. Product (AirWave Pro 2 headphones) offered in exchange for the Reel and giveaway; no monetary fee mentioned."
+            },
+            {
+              "field": "status",
+              "from": "Awaiting my reply",
+              "to": "New inquiry"
+            },
+            {
+              "field": "creator_accepted",
+              "from": null,
+              "to": "Not yet"
+            },
+            {
+              "field": "sender_score",
+              "from": "NA",
+              "to": 50
+            }
+          ]
+        }
+      ],
       "i_replied": false,
       "last_from_me": false,
       "last_message_date": "2026-08-17T20:40:31+00:00",
@@ -7356,30 +8766,33 @@
       "location": null,
       "location_source": "unknown",
       "message_count": 2,
-      "next_step": "Reply only if interested in learning more; ask for written terms (fee or free product, usage rights, giveaway details, timeline) before agreeing. Consider verifying the brand independently since outreach came via WhatsApp and the links point to two different domains.",
-      "official_domain": null,
-      "official_domain_source": "unknown",
+      "next_step": "Decide whether to reply to Mandy and ask for full terms (fee, product, dates, usage rights) before agreeing.",
+      "note_hash": null,
+      "official_domain": "langsdom.com",
+      "official_domain_source": "email_only",
       "partnership_type": "Hybrid",
+      "post_due_date": null,
       "red_flags": [
-        "Pushes contact via WhatsApp",
-        "Links to two different domains (easykol.com and us.langsdom.com)",
-        "Brand not known; no compensation stated",
-        "Generic copy-pasted outreach with a follow-up sent three days later"
+        "No monetary compensation stated",
+        "Vague terms with no fee, dates, or usage rights",
+        "Two different product links for the same product",
+        "Contact pushed to WhatsApp"
       ],
       "start_date": null,
-      "status": "Awaiting my reply",
+      "status": "New inquiry",
       "subject": "@winterabbyy, Loved Your Running Content",
-      "summary": "LANGSDOM (Mandy) invites creator @winterabbyy to try AirWave Pro 2 open-ear headphones in exchange for an Instagram Reel and a sponsored giveaway. No payment terms stated. Two outreach emails from August 2026 with no reply from the creator.",
+      "summary": "LANGSDOM (contact Mandy) offered AirWave Pro 2 open-ear headphones in exchange for one Instagram Reel and a sponsored giveaway. No fee, dates or usage terms were stated; the creator has not replied.",
       "thread_id": "1a002011c4751ec0",
-      "updated_at": "2026-12-03T00:59:53+00:00",
+      "updated_at": "2026-12-13T05:39:33+00:00",
       "verification": {
-        "label": "NA (brand domain unknown)",
-        "official_domain": "",
+        "label": "Unverified",
+        "official_domain": "langsdom.com",
         "reasons": [
-          "Could not determine the brand's official domain, so the sender cannot be matched.",
-          "Content red flags (-30): Pushes contact via WhatsApp; Links to two different domains (easykol.com and us.langsdom.com); Brand not known; no compensation stated; Generic copy-pasted outreach with a follow-up sent three days later"
+          "Content red flags (-30): No monetary compensation stated; Vague terms with no fee, dates, or usage rights; Two different product links for the same product; Contact pushed to WhatsApp",
+          "Sender domain langsdom.com matches the brand's official domain (+35).",
+          "Official domain came only from the email itself, not independent knowledge (-5)."
         ],
-        "score": "NA",
+        "score": 50,
         "sender": "mandy.collab@langsdom.com",
         "sender_domain": "langsdom.com"
       },
@@ -7760,22 +9173,109 @@
       "via_agency_or_platform": false
     },
     "1a01436fcdfcf766": {
+      "acceptance_evidence": null,
+      "accepted_date": null,
       "agency_domain": "exploringstudios.com",
       "agency_name": "Exploring Studios LLC",
       "brand_name": "Glamly",
+      "careful_version": 3,
       "company_type": "Mobile app / SaaS",
       "compensation_amount": 500,
       "compensation_currency": "USD",
-      "compensation_text": "$500 per 1,000,000 views, pro rata ($0.0005/view), base pay capped at the first 500,000 views per video. Bonuses: $20 at 500K views, $50 at 1M views. Max $320 per video. Paid via PayPal monthly.",
+      "compensation_text": "$500 per 1,000,000 views, pro rata ($0.0005/view), base pay capped at the first 500,000 views per video; bonuses $20 at 500K views and $50 at 1M views; max $320 per video; paid via PayPal at the end of each month.",
       "compensation_type": "Per deliverable",
-      "deadlines_text": null,
-      "deliverables": [
-        "Beauty-related short-form videos promoting Glamly on TikTok and Instagram Reels, 8-50 approved videos per month",
-        "All videos screen recorded and approved in portal (app.exploringstudios.com) before posting"
+      "creator_accepted": "Not yet",
+      "deadline_version": 1,
+      "deadlines_text": "None stated.",
+      "deals": [
+        {
+          "acceptance_evidence": null,
+          "accepted_date": null,
+          "compensation_text": "$500 per 1,000,000 views, pro rata ($0.0005/view), base pay capped at the first 500,000 views per video; bonuses $20 at 500K views and $50 at 1M views; max $320 per video; paid via PayPal at the end of each month.",
+          "compensation_type": "Per deliverable",
+          "creator_accepted": "Not yet",
+          "deliverable_items": [
+            {
+              "deliverables": [],
+              "item": "8-50 approved beauty UGC videos per month",
+              "keep_live": null,
+              "notes": "Videos screen recorded and approved in portal before posting; min 40% Tier 1 viewers (US, UK, AU, CA). No draft or posting dates stated.",
+              "platform": "TikTok, Instagram Reels",
+              "red_flags": []
+            }
+          ],
+          "deliverables": [
+            "8-50 approved beauty UGC videos per month (TikTok and Instagram Reels)"
+          ],
+          "draft_due_date": null,
+          "end_date": null,
+          "next_step": "Decide whether to accept; no reply has been sent. If interested, request the agreement and verify the company before signing.",
+          "partnership_type": "UGC (content for brand)",
+          "post_due_date": null,
+          "red_flags": [
+            "Pay is purely per view with capped base; no guaranteed fee",
+            "Outreach came from skillseed.org, not the agency domain exploringstudios.com"
+          ],
+          "source_emails": "#1 Aug 18 Alex offered Glamly UGC terms ($500 per 1M views, capped base, $20/$50 bonuses, max $320/video); #2 Aug 22 repeated same terms and asked for interest; #3 Aug 22 clarified minors policy and offered to send agreement. No creator reply and no agreement sent.",
+          "start_date": null,
+          "status": "Awaiting my reply",
+          "title": "Glamly UGC campaign"
+        }
       ],
+      "deliverable_items": [
+        {
+          "deliverables": [],
+          "item": "8-50 approved beauty UGC videos per month",
+          "keep_live": null,
+          "notes": "Videos screen recorded and approved in portal (app.exploringstudios.com) before posting; minimum 40% Tier 1 viewers (US, UK, AU, CA). No draft or posting dates stated.",
+          "platform": "TikTok, Instagram Reels",
+          "red_flags": []
+        }
+      ],
+      "deliverables": [
+        "8-50 approved beauty UGC videos per month (TikTok and Instagram Reels)"
+      ],
+      "draft_due_date": null,
       "end_date": null,
+      "extract_version": 5,
       "first_seen": "2026-12-03T00:59:12+00:00",
-      "history": [],
+      "history": [
+        {
+          "at": "2026-12-13T05:39:49+00:00",
+          "changes": [
+            {
+              "field": "deliverables",
+              "from": [
+                "Beauty-related short-form videos promoting Glamly on TikTok and Instagram Reels, 8-50 approved videos per month",
+                "All videos screen recorded and approved in portal (app.exploringstudios.com) before posting"
+              ],
+              "to": [
+                "8-50 approved beauty UGC videos per month (TikTok and Instagram Reels)"
+              ]
+            },
+            {
+              "field": "deadlines_text",
+              "from": null,
+              "to": "None stated."
+            },
+            {
+              "field": "compensation_text",
+              "from": "$500 per 1,000,000 views, pro rata ($0.0005/view), base pay capped at the first 500,000 views per video. Bonuses: $20 at 500K views, $50 at 1M views. Max $320 per video. Paid via PayPal monthly.",
+              "to": "$500 per 1,000,000 views, pro rata ($0.0005/view), base pay capped at the first 500,000 views per video; bonuses $20 at 500K views and $50 at 1M views; max $320 per video; paid via PayPal at the end of each month."
+            },
+            {
+              "field": "creator_accepted",
+              "from": null,
+              "to": "Not yet"
+            },
+            {
+              "field": "sender_score",
+              "from": 5,
+              "to": 10
+            }
+          ]
+        }
+      ],
       "i_replied": false,
       "last_from_me": false,
       "last_message_date": "2026-08-22T14:49:44+00:00",
@@ -7783,33 +9283,32 @@
       "location": null,
       "location_source": "unknown",
       "message_count": 3,
-      "next_step": "Decide whether to proceed. Agency offered to send the agreement; review terms carefully before signing. Verify Exploring Studios and Glamly independently.",
+      "next_step": "Decide whether to accept; no reply has been sent. If interested, ask for the agreement and verify the company before signing.",
+      "note_hash": null,
       "official_domain": "glamly.beauty",
-      "official_domain_source": "email_only",
+      "official_domain_source": "known",
       "partnership_type": "UGC (content for brand)",
+      "post_due_date": null,
       "red_flags": [
-        "Sender email domain skillseed.org does not match claimed agency domain exploringstudios.com",
-        "Pay is per view with no guaranteed minimum, and per-view rate is very low relative to effort",
-        "Mixed/unclear messaging about whether creators must be under 18 with guardian signing",
-        "Unsolicited outreach via Instagram profile with pressure to set up campaign today",
-        "Brand is a newly launching app with little verifiable presence"
+        "Pay is purely per view with capped base; no guaranteed fee",
+        "Outreach came via Instagram from skillseed.org, which differs from the agency domain exploringstudios.com",
+        "Brand company location not verifiable from thread"
       ],
       "start_date": null,
       "status": "Awaiting my reply",
       "subject": "Beauty UGC Opportunity for @winterscopex",
-      "summary": "Exploring Studios (agency) invites the creator to make beauty UGC videos promoting Glamly, a beauty app, paid per view ($0.0005/view, capped at 500K views per video, with bonuses up to $320 per video). Outreach came from a skillseed.org address, which does not match the agency domain, so verify before proceeding.",
+      "summary": "Exploring Studios (creator manager Alex Nguyen) offered a per-view UGC role promoting the Glamly beauty app on TikTok and Instagram Reels. Terms were repeated in three emails from Aug 18 to Aug 22, 2026. The creator has not replied and no agreement has been sent.",
       "thread_id": "1a01436fcdfcf766",
-      "updated_at": "2026-12-03T00:59:12+00:00",
+      "updated_at": "2026-12-13T05:39:49+00:00",
       "verification": {
         "label": "Likely scam",
         "official_domain": "glamly.beauty",
         "reasons": [
-          "Content red flags (-30): Sender email domain skillseed.org does not match claimed agency domain exploringstudios.com; Pay is per view with no guaranteed minimum, and per-view rate is very low relative to effort; Mixed/unclear messaging about whether creators must be under 18 with guardian signing; Unsolicited outreach via Instagram profile with pressure to set up campaign today; Brand is a newly launching app with little verifiable presence",
+          "Content red flags (-30): Pay is purely per view with capped base; no guaranteed fee; Outreach came via Instagram from skillseed.org, which differs from the agency domain exploringstudios.com; Brand company location not verifiable from thread",
           "Sender domain skillseed.org does not match brand domain glamly.beauty (-20).",
-          "Official domain came only from the email itself, not independent knowledge (-5).",
           "Passed DMARC/DKIM authentication for the sender domain (+10)."
         ],
-        "score": 5,
+        "score": 10,
         "sender": "alex@skillseed.org",
         "sender_domain": "skillseed.org"
       },
@@ -28060,9 +29559,60 @@
       "via_agency_or_platform": false
     }
   },
-  "pending": [],
+  "pending": [
+    "1a02575b08a61993",
+    "1a043e55155ef0ce",
+    "1a044327b06d40e8",
+    "1a05a634626b2437",
+    "1a080102eef1d1b4",
+    "1a086f0e33835cd4",
+    "1a08969caa2d6347",
+    "1a08b091c69a623c",
+    "1a09512519e716a9",
+    "1a09cb277cb606de",
+    "1a0a0d5f2162c76b",
+    "1a0a6ab6a04558fc",
+    "1a0aade6f48645a4",
+    "1a0ae167b74cf6e7",
+    "1a0cf06a06e01654",
+    "1a0cf54d0ed96eb2",
+    "1a0e8dedb7f88cfd",
+    "1a0f2d6b5cf0e594",
+    "1a10c76d578bb9c1",
+    "1a115d767a80a89c",
+    "1a11b06fd4190311",
+    "1a12e3f5aabbf79b",
+    "1a12f763669ba151",
+    "1a12fab8ed8e2b44",
+    "1a130d775bc7563a",
+    "1a13416037c67f93",
+    "1a1442ed1f694302",
+    "1a1544fb9ef28599",
+    "1a163dbec7c00ce6",
+    "1a16a68a47dd15d6",
+    "1a17e14341ad6828",
+    "1a1816e1c2d563b7",
+    "1a18184352c9b326",
+    "1a19b8b55eee28bb",
+    "1a1ae22f91de4a41",
+    "1a1af42448e2df21",
+    "1a1c4802d362860d",
+    "1a1cdb4946ef1cf8",
+    "1a1e39197a232ab5",
+    "1a1eac8fd368a91f",
+    "1a1f8694fbb359db",
+    "1a218915400ab9a6",
+    "1a22322945f59d46",
+    "1a2371a4b782c9f5",
+    "1a23c486f7ac3286",
+    "1a24c901a9a8060e",
+    "1a255bea06e6b695",
+    "1a26c3477b1c8a66",
+    "1a26b993924401ab",
+    "1a26ade92ae53d88"
+  ],
   "spend": {
-    "day": "2026-12-12",
-    "usd": 0.004461
+    "day": "2026-12-13",
+    "usd": 0.085507
   }
 }
