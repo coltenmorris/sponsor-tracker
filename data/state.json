@@ -306,7 +306,7 @@
       "reason": "Generic platform invitation to join a creator network (Statusphere/joinstatus); no specific brand collaboration offered yet."
     }
   },
-  "last_run": "2026-12-14T16:56:00+00:00",
+  "last_run": "2026-12-14T20:00:46+00:00",
   "partnerships": {
     "19ec90b2baef6a3c": {
       "acceptance_evidence": null,
@@ -15627,61 +15627,27 @@
       "via_agency_or_platform": true
     },
     "1a0cc8f67720a36b": {
-      "acceptance_evidence": "\"I'd love to try out the lenses. Here are my preferred shades\"",
+      "acceptance_evidence": "#6 creator sent preferred shades and shipping details for lens package; #7 Dimple created the order.",
       "accepted_date": "2026-10-17",
       "agency_domain": null,
       "agency_name": null,
-      "brand_name": "Dimple Color (Dimple)",
+      "brand_name": "Dimple Color",
       "careful_version": 3,
-      "company_type": "DTC startup",
+      "company_type": "Beauty / contact lens brand",
       "compensation_amount": null,
       "compensation_currency": null,
-      "compensation_text": "Gifted colored lenses in 3 shades (Saba Grey, Angel Grey, Eden Green), with no content or posting obligations. The brand is keeping the $1,200 Reel rate on file for future paid campaigns.",
+      "compensation_text": "Free lenses (gifted, no fee). Creator's paid rate of $1,200 per Reel was declined; Dimple offered lenses with no content obligations.",
       "compensation_type": "Product only",
       "creator_accepted": "Accepted",
-      "deadline_version": 1,
+      "deadline_version": 2,
       "deadlines_text": "None stated; no content or posting obligations for now",
       "deals": [
         {
-          "acceptance_evidence": null,
-          "accepted_date": null,
-          "compensation_amount": 1200,
-          "compensation_currency": "USD",
-          "compensation_text": "Creator quoted around $1,200 for 1 Instagram Reel. The brand declined a paid collab because of its tight Halloween timeline and kept the rate on file.",
-          "compensation_type": "Flat fee",
-          "creator_accepted": "Declined",
-          "deadlines_text": null,
-          "deliverable_items": [
-            {
-              "deliverables": [],
-              "draft_due": null,
-              "item": "1 Instagram Reel (Halloween)",
-              "keep_live": null,
-              "notes": "Brand preferred gifted for first-time partners; paid version not pursued",
-              "platform": "Instagram",
-              "post_due": null,
-              "red_flags": []
-            }
-          ],
-          "deliverables": [
-            "1 Instagram Reel (Halloween)"
-          ],
-          "draft_due_date": null,
-          "end_date": null,
-          "partnership_type": "Paid sponsorship",
-          "post_due_date": null,
-          "red_flags": [],
-          "source_emails": "#1 brand Halloween collab inquiry; #2 ME asked for paid details; #3 brand asked for 1 Reel, prefers gifted, invited rates; #4 ME quoted $1,200 per Reel; #5 brand declined paid, offered gifting instead",
-          "start_date": null,
-          "status": "Declined",
-          "title": "Halloween paid Instagram Reel"
-        },
-        {
-          "acceptance_evidence": "\"I'd love to try out the lenses. Here are my preferred shades\"",
+          "acceptance_evidence": "#6 creator sent preferred shades and shipping details for the lens package; #7 Dimple created the order.",
           "accepted_date": "2026-10-17",
           "compensation_amount": null,
           "compensation_currency": null,
-          "compensation_text": "Gifted colored lenses in 3 shades (Saba Grey, Angel Grey, Eden Green), with no content or posting obligations.",
+          "compensation_text": "Free lenses (gifted, no fee). Creator quoted $1,200 per Reel for paid; Dimple declined paid and offered lenses instead, keeping rates on file.",
           "compensation_type": "Product only",
           "creator_accepted": "Accepted",
           "deadlines_text": null,
@@ -15689,13 +15655,14 @@
           "deliverables": [],
           "draft_due_date": null,
           "end_date": null,
+          "next_step": "No content owed. Wait for lenses to arrive; optionally follow up on future paid campaigns.",
           "partnership_type": "Gifting / product seeding",
           "post_due_date": null,
           "red_flags": [],
-          "source_emails": "#5 brand offered gifted lenses with no posting obligations; #6 ME accepted and sent shades and shipping details; #7 brand created order, shipping soon",
+          "source_emails": "#1 Dimple (Kamisha) invited creator to Halloween content; #2 creator interested, asked for details; #3 Dimple asked for 1x Instagram Reel, prefers gifting, asked for rates if paid only; #4 creator quoted $1,200 per Reel; #5 Dimple declined paid, offered lenses with no content or posting obligations; #6 creator sent shades and shipping details; #7 Dimple created order, shipping soon, no content obligations.",
           "start_date": null,
-          "status": "In progress",
-          "title": "Halloween lens gifting (no obligations)"
+          "status": "Completed",
+          "title": "Halloween x Dimple Color lens gifting"
         }
       ],
       "deliverable_items": [],
@@ -15869,6 +15836,41 @@
               "to": 80
             }
           ]
+        },
+        {
+          "at": "2026-12-14T20:01:28+00:00",
+          "changes": [
+            {
+              "field": "brand_name",
+              "from": "Dimple Color (Dimple)",
+              "to": "Dimple Color"
+            },
+            {
+              "field": "company_type",
+              "from": "DTC startup",
+              "to": "Beauty / contact lens brand"
+            },
+            {
+              "field": "compensation_text",
+              "from": "Gifted colored lenses in 3 shades (Saba Grey, Angel Grey, Eden Green), with no content or posting obligations. The brand is keeping the $1,200 Reel rate on file for future paid campaigns.",
+              "to": "Free lenses (gifted, no fee). Creator's paid rate of $1,200 per Reel was declined; Dimple offered lenses with no content obligations."
+            },
+            {
+              "field": "status",
+              "from": "In progress",
+              "to": "Completed"
+            },
+            {
+              "field": "deal_count",
+              "from": 2,
+              "to": 1
+            },
+            {
+              "field": "sender_score",
+              "from": 80,
+              "to": 20
+            }
+          ]
         }
       ],
       "i_replied": true,
@@ -15878,27 +15880,26 @@
       "location": null,
       "location_source": "unknown",
       "message_count": 7,
-      "next_step": "Confirm the lenses arrived. If you like them, tell Kamisha your favourite shade and ask about future paid campaigns at your $1,200 Reel rate.",
+      "next_step": "No content owed. Wait for lens delivery; keep rates on file for future paid campaigns.",
       "note_hash": null,
-      "official_domain": "dimple.com",
-      "official_domain_source": "email_only",
+      "official_domain": "dimplecolor.com",
+      "official_domain_source": "known",
       "partnership_type": "Gifting / product seeding",
       "post_due_date": null,
       "red_flags": [],
       "start_date": null,
-      "status": "In progress",
+      "status": "Completed",
       "subject": "Halloween x Dimple Color Collab \ud83e\udde1",
-      "summary": "Dimple Color asked Winter for a Halloween Instagram Reel. Winter quoted $1,200 and the brand turned down the paid deal, offering gifted lenses with no posting obligations instead. Winter accepted, and the brand created the order on Oct 21.",
+      "summary": "Dimple Color (Kamisha, Influencer Marketing Manager) invited creator to a Halloween campaign. Creator asked for paid terms at $1,200 per Reel; Dimple declined paid and offered a free lens gift with no content or posting obligations. Order created and set to ship as of 2026-10-21.",
       "thread_id": "1a0cc8f67720a36b",
-      "updated_at": "2026-12-10T20:13:38+00:00",
+      "updated_at": "2026-12-14T20:01:28+00:00",
       "verification": {
-        "label": "Verified",
-        "official_domain": "dimple.com",
+        "label": "Suspicious",
+        "official_domain": "dimplecolor.com",
         "reasons": [
-          "Sender domain dimple.com matches the brand's official domain (+35).",
-          "Official domain came only from the email itself, not independent knowledge (-5)."
+          "Lookalike domain: dimple.com uses the brand name but is not dimplecolor.com (-30)."
         ],
-        "score": 80,
+        "score": 20,
         "sender": "kamisha@dimple.com",
         "sender_domain": "dimple.com"
       },
@@ -17028,65 +17029,20 @@
       "compensation_currency": "USD",
       "compensation_text": "$1,000 flat fee for first collaboration (IG only), possible ongoing partnership if it goes well",
       "compensation_type": "Flat fee",
-      "creator_accepted": "Accepted",
-      "deadline_version": 1,
+      "creator_accepted": "Not yet",
+      "deadline_version": 2,
       "deadlines_text": "Two weeks from go-ahead; Reel stays live at least 12 months",
       "deals": [
         {
-          "acceptance_evidence": "\"That works for me, I'd love to work together on this :)\"",
-          "accepted_date": "2026-10-01",
-          "compensation_amount": 1000,
-          "compensation_currency": "USD",
-          "compensation_text": "$1,000 flat fee for first collaboration (IG only), possible ongoing partnership if it goes well",
-          "compensation_type": "Flat fee",
-          "creator_accepted": "Accepted",
-          "deadlines_text": "Two weeks from go-ahead; Reel stays live at least 12 months",
-          "deliverable_items": [
-            {
-              "deliverables": [],
-              "draft_due": null,
-              "item": "1 Instagram Reel (makeup recreation with scroll through Glossy product list)",
-              "keep_live": "at least 12 months",
-              "notes": "Timeline two weeks from go-ahead (no go-ahead date stated); prep call booked Monday Oct 5 at 10:30 PST before filming",
-              "platform": "Instagram",
-              "post_due": null,
-              "red_flags": []
-            },
-            {
-              "deliverables": [],
-              "draft_due": null,
-              "item": "Caption mentioning the Glossy app plus code WINTER",
-              "keep_live": null,
-              "notes": "Goes with the Reel",
-              "platform": "Instagram",
-              "post_due": null,
-              "red_flags": []
-            },
-            {
-              "deliverables": [],
-              "draft_due": null,
-              "item": "12 months organic usage rights (repost to Glossy feed and stories, no ads or whitelisting)",
-              "keep_live": null,
-              "notes": null,
-              "platform": "Instagram",
-              "post_due": null,
-              "red_flags": []
-            }
-          ],
+          "creator_accepted": "Not yet",
           "deliverables": [
-            "1 Instagram Reel (makeup recreation format with scroll through Glossy product list)",
-            "Caption mentioning the Glossy app plus code WINTER",
-            "12 months organic usage rights on Glossy's own channels (no paid ads or whitelisting)"
+            "1 Instagram Reel (makeup recreation style with Glossy product list scroll)",
+            "Caption mentioning Glossy app and code WINTER",
+            "12 months organic usage on Glossy channels (repost to feed and stories, no ads or whitelisting)",
+            "Reel to stay live at least 12 months"
           ],
-          "draft_due_date": null,
-          "end_date": null,
-          "partnership_type": "Paid sponsorship",
-          "post_due_date": null,
-          "red_flags": [],
-          "source_emails": "#1 agency offered $1,000 for 1 Reel, code WINTER, 12 months organic usage, keep live 12 months, two weeks from go-ahead; #2 ME agreed; #3 call times offered; #4 contract promised; #5 to #8 call scheduling, ME booked Monday 10:30 PST; #9 agency confirmed call",
-          "start_date": null,
-          "status": "Agreed",
-          "title": "Glossy app Reel collaboration"
+          "status": "Awaiting my reply",
+          "title": "Deal"
         }
       ],
       "deliverable_items": [
@@ -17122,9 +17078,10 @@
         }
       ],
       "deliverables": [
-        "1 Instagram Reel (makeup recreation format with scroll through Glossy product list)",
-        "Caption mentioning the Glossy app plus code WINTER",
-        "12 months organic usage rights on Glossy's own channels (no paid ads or whitelisting)"
+        "1 Instagram Reel (makeup recreation style with Glossy product list scroll)",
+        "Caption mentioning Glossy app and code WINTER",
+        "12 months organic usage on Glossy channels (repost to feed and stories, no ads or whitelisting)",
+        "Reel to stay live at least 12 months"
       ],
       "draft_due_date": null,
       "end_date": null,
@@ -17335,6 +17292,35 @@
               "to": "NA"
             }
           ]
+        },
+        {
+          "at": "2026-12-14T20:01:45+00:00",
+          "changes": [
+            {
+              "field": "deliverables",
+              "from": [
+                "1 Instagram Reel (makeup recreation format with scroll through Glossy product list)",
+                "Caption mentioning the Glossy app plus code WINTER",
+                "12 months organic usage rights on Glossy's own channels (no paid ads or whitelisting)"
+              ],
+              "to": [
+                "1 Instagram Reel (makeup recreation style with Glossy product list scroll)",
+                "Caption mentioning Glossy app and code WINTER",
+                "12 months organic usage on Glossy channels (repost to feed and stories, no ads or whitelisting)",
+                "Reel to stay live at least 12 months"
+              ]
+            },
+            {
+              "field": "status",
+              "from": "Agreed",
+              "to": "Awaiting my reply"
+            },
+            {
+              "field": "creator_accepted",
+              "from": "Accepted",
+              "to": "Not yet"
+            }
+          ]
         }
       ],
       "i_replied": true,
@@ -17352,11 +17338,11 @@
       "post_due_date": null,
       "red_flags": [],
       "start_date": "2026-10-05",
-      "status": "Agreed",
+      "status": "Awaiting my reply",
       "subject": "Re: UGC Paid Collaboration // Glossy",
       "summary": "Blue Honey Creative Consulting, working for the Glossy app, offered $1,000 for one Instagram Reel with the code WINTER and 12 months of organic usage. Winter agreed on Oct 1, 2026 and booked a prep call for Monday Oct 5. The contract was promised, but the thread has nothing after Oct 3.",
       "thread_id": "1a0f89163e38a1fa",
-      "updated_at": "2026-12-10T20:14:14+00:00",
+      "updated_at": "2026-12-14T20:01:45+00:00",
       "verification": {
         "label": "NA (brand domain unknown)",
         "official_domain": "",
@@ -19791,66 +19777,72 @@
       "via_agency_or_platform": true
     },
     "1a1399b7d6a601a3": {
-      "acceptance_evidence": "\"I'd be happy to move forward with that offer :)\"",
+      "acceptance_evidence": "ME 2026-10-17: \"I'd be happy to move forward with that offer :)\" (Laka has not confirmed).",
       "accepted_date": "2026-10-17",
       "agency_domain": null,
       "agency_name": null,
       "brand_name": "Laka",
       "careful_version": 3,
-      "company_type": "Beauty brand (K-beauty cosmetics)",
+      "company_type": "Beauty brand",
       "compensation_amount": 2000,
       "compensation_currency": "USD",
-      "compensation_text": "$2,000 USD for 1 Reel including creation, 3-month organic usage on Laka-owned channels, and posting on creator's Instagram (creator originally quoted $1,500 without own-channel posting; brand raised to $2,000 and added posting). No paid ads, whitelisting, third-party licensing or exclusivity.",
+      "compensation_text": "Laka's Global Marketing Team countered with $2,000 USD for 1 edited vertical Reel plus 3-month organic usage and posting on the creator's Instagram. Creator had originally quoted $1,500 USD for 1 Instagram Reel including 3-month organic usage. Creator then said she would move forward with the $2,000 offer on 2026-10-17, but Laka has not formally confirmed and has not sent a brief, timeline, or next steps.",
       "compensation_type": "Flat fee",
-      "creator_accepted": "Accepted",
-      "deadline_version": 1,
-      "deadlines_text": "No dates given; product launches in November 2026. Brief and timeline still pending from brand.",
+      "creator_accepted": "Counter-offered",
+      "deadline_version": 2,
+      "deadlines_text": "No draft or posting deadlines stated; Laka to send brief and timeline once finalized.",
       "deals": [
         {
-          "acceptance_evidence": "\"I'd be happy to move forward with that offer :)\"",
+          "acceptance_evidence": "ME 2026-10-17: \"I'd be happy to move forward with that offer :)\" (Laka has not confirmed).",
           "accepted_date": "2026-10-17",
           "compensation_amount": 2000,
           "compensation_currency": "USD",
-          "compensation_text": "$2,000 USD for 1 Reel including creation, 3-month organic usage on Laka-owned channels, and posting on creator's Instagram (creator quoted $1,500 first; brand raised to $2,000 and added own-channel posting).",
+          "compensation_text": "Laka's Global Marketing Team countered with $2,000 USD for 1 edited vertical Reel plus 3-month organic usage and posting on the creator's Instagram. Creator had originally quoted $1,500 USD for 1 Instagram Reel including 3-month organic usage. Creator then said she would move forward with the $2,000 offer on 2026-10-17, but Laka has not formally confirmed and has not sent a brief, timeline, or next steps.",
           "compensation_type": "Flat fee",
-          "creator_accepted": "Accepted",
-          "deadlines_text": "No dates given; product launches in November 2026.",
+          "creator_accepted": "Counter-offered",
+          "deadlines_text": "No draft or posting deadlines stated; Laka to send brief and timeline once finalized.",
           "deliverable_items": [
             {
               "deliverables": [],
+              "draft_done": null,
               "draft_due": null,
-              "item": "1 edited vertical Instagram Reel featuring Kiss-Proof Gloss",
-              "keep_live": null,
-              "notes": "Product launches in November; no timeline given yet. Laka to publish on its official IG feed with 3-month organic usage",
+              "item": "1 edited vertical Reel (content creation)",
+              "keep_live": "3-month organic usage on Laka-owned channels",
+              "notes": "Brief and timeline not yet received; Laka said it will send once internal details are finalized.",
               "platform": "Instagram",
+              "post_done": null,
               "post_due": null,
               "red_flags": []
             },
             {
               "deliverables": [],
+              "draft_done": null,
               "draft_due": null,
-              "item": "Post the Reel on creator's own Instagram",
+              "item": "Posting the Reel on creator's own Instagram",
               "keep_live": null,
-              "notes": null,
+              "notes": "Added by Laka on 2026-10-15 as a new addition to the scope.",
               "platform": "Instagram",
+              "post_done": null,
               "post_due": null,
               "red_flags": []
             }
           ],
           "deliverables": [
-            "1 edited vertical Instagram Reel featuring Kiss-Proof Gloss",
-            "3-month organic usage rights on Laka-owned channels",
+            "1 edited vertical Reel with content creation",
+            "3-month organic usage on Laka-owned channels",
             "Posting the Reel on creator's own Instagram"
           ],
           "draft_due_date": null,
           "end_date": null,
           "partnership_type": "Paid sponsorship",
           "post_due_date": null,
-          "red_flags": [],
-          "source_emails": "#1 Laka asked for rate for 1 Reel with 3-month organic usage plus own-IG posting; #2 ME quoted $1,500; #3 Laka offered $2,000 for Reel plus posting on own IG; #4 Laka followed up; #5 ME agreed to move forward; #6 Laka said it needs time to confirm internally; #7 ME acknowledged; #8 ME followed up Dec 3, no reply",
+          "red_flags": [
+            "Brand has not formally confirmed after creator accepted; no brief or timeline sent"
+          ],
+          "source_emails": "#1 2026-10-14 Laka asked for rate for 1 Reel with 3-month organic usage and posting on creator's Instagram; #2 ME quoted $1,500 USD for 1 Reel; #3 2026-10-15 Laka countered $2,000 USD for 1 edited Reel plus posting on creator's Instagram as new addition; #4 2026-10-17 Laka follow-up on scope and budget; #5 2026-10-17 ME said she'd move forward with $2,000 and asked for brief; #6 2026-10-19 Laka could not yet confirm, will send brief later; #7 2026-10-28 ME said she looks forward to details; #8 2026-12-03 ME followed up, no reply yet.",
           "start_date": null,
-          "status": "Agreed",
-          "title": "Kiss-Proof Gloss launch Reel"
+          "status": "Waiting on brand",
+          "title": "Kiss-Proof Gloss paid Reel (Laka)"
         }
       ],
       "deliverable_items": [
@@ -19876,8 +19868,8 @@
         }
       ],
       "deliverables": [
-        "1 edited vertical Instagram Reel featuring Kiss-Proof Gloss",
-        "3-month organic usage rights on Laka-owned channels",
+        "1 edited vertical Reel with content creation",
+        "3-month organic usage on Laka-owned channels",
         "Posting the Reel on creator's own Instagram"
       ],
       "draft_due_date": null,
@@ -20048,6 +20040,54 @@
               "to": "Accepted"
             }
           ]
+        },
+        {
+          "at": "2026-12-14T20:02:05+00:00",
+          "changes": [
+            {
+              "field": "company_type",
+              "from": "Beauty brand (K-beauty cosmetics)",
+              "to": "Beauty brand"
+            },
+            {
+              "field": "deliverables",
+              "from": [
+                "1 edited vertical Instagram Reel featuring Kiss-Proof Gloss",
+                "3-month organic usage rights on Laka-owned channels",
+                "Posting the Reel on creator's own Instagram"
+              ],
+              "to": [
+                "1 edited vertical Reel with content creation",
+                "3-month organic usage on Laka-owned channels",
+                "Posting the Reel on creator's own Instagram"
+              ]
+            },
+            {
+              "field": "deadlines_text",
+              "from": "No dates given; product launches in November 2026. Brief and timeline still pending from brand.",
+              "to": "No draft or posting deadlines stated; Laka to send brief and timeline once finalized."
+            },
+            {
+              "field": "compensation_text",
+              "from": "$2,000 USD for 1 Reel including creation, 3-month organic usage on Laka-owned channels, and posting on creator's Instagram (creator originally quoted $1,500 without own-channel posting; brand raised to $2,000 and added posting). No paid ads, whitelisting, third-party licensing or exclusivity.",
+              "to": "Laka's Global Marketing Team countered with $2,000 USD for 1 edited vertical Reel plus 3-month organic usage and posting on the creator's Instagram. Creator had originally quoted $1,500 USD for 1 Instagram Reel including 3-month organic usage. Creator then said she would move forward with the $2,000 offer on 2026-10-17, but Laka has not formally confirmed and has not sent a brief, timeline, or next steps."
+            },
+            {
+              "field": "status",
+              "from": "Agreed",
+              "to": "Waiting on brand"
+            },
+            {
+              "field": "creator_accepted",
+              "from": "Accepted",
+              "to": "Counter-offered"
+            },
+            {
+              "field": "sender_score",
+              "from": 95,
+              "to": 85
+            }
+          ]
         }
       ],
       "i_replied": true,
@@ -20055,29 +20095,32 @@
       "last_message_date": "2026-12-03T14:07:44-08:00",
       "last_message_id": "1a23df2ffef18f97",
       "location": "Seoul, South Korea",
-      "location_source": "email",
+      "location_source": "unknown",
       "message_count": 8,
-      "next_step": "Wait for Laka to confirm the campaign and send the brief and timeline. If there is still no reply, follow up once more or let it go.",
+      "next_step": "Follow up with Laka again for the brief, timeline, and confirmation; no reply since 2026-12-03 follow-up.",
       "note_hash": null,
       "official_domain": "laka.co.kr",
       "official_domain_source": "known",
       "partnership_type": "Paid sponsorship",
       "post_due_date": null,
-      "red_flags": [],
+      "red_flags": [
+        "Brand has not formally confirmed after creator accepted; no brief or timeline sent"
+      ],
       "start_date": null,
-      "status": "Agreed",
+      "status": "Waiting on brand",
       "subject": "[Laka x winterscopex] \ud83e\udd0d New Product Paid Content Creation Collaboration",
-      "summary": "Laka offered $2,000 USD for 1 edited vertical Reel featuring the new Kiss-Proof Gloss, with 3-month organic usage on Laka channels and posting on the creator's Instagram. The creator agreed on Oct 17, but Laka said on Oct 19 it still had to confirm the campaign internally and has not replied since, despite the creator's follow-up on Dec 3.",
+      "summary": "Laka's Global Marketing Team proposed $2,000 USD for one edited Reel for the Kiss-Proof Gloss launch plus 3-month organic usage and posting on the creator's Instagram. The creator said she would move forward on 2026-10-17, but Laka has not confirmed or sent a brief, and the creator's 2026-12-03 follow-up is unanswered.",
       "thread_id": "1a1399b7d6a601a3",
-      "updated_at": "2026-12-10T20:15:39+00:00",
+      "updated_at": "2026-12-14T20:02:05+00:00",
       "verification": {
         "label": "Verified",
         "official_domain": "laka.co.kr",
         "reasons": [
+          "Content red flags (-10): Brand has not formally confirmed after creator accepted; no brief or timeline sent",
           "Sender domain laka.co.kr matches the brand's official domain (+35).",
           "Passed DMARC/DKIM authentication for the sender domain (+10)."
         ],
-        "score": 95,
+        "score": 85,
         "sender": "globalmarketing1@laka.co.kr",
         "sender_domain": "laka.co.kr"
       },
@@ -23932,65 +23975,59 @@
       "via_agency_or_platform": false
     },
     "1a1c4a549cca66b9": {
-      "acceptance_evidence": "\"Thank you for sending over the revised draft! Everything looks great to me\"",
-      "accepted_date": "2026-11-18",
-      "agency_domain": null,
-      "agency_name": null,
+      "acceptance_evidence": "#7 brand confirmed scope at $1,500; #8 ME: \"Yay!! Happy we could make this work :)\"; #14 ME approved revised agreement: \"Everything looks great to me\"",
+      "accepted_date": "2026-11-11",
+      "agency_domain": "benow.co.kr",
+      "agency_name": "KNOCK (Benow Inc.)",
       "brand_name": "KNOCK",
       "careful_version": 3,
-      "company_type": "Korean bodycare brand (Benow Inc.)",
+      "company_type": "DTC startup",
       "compensation_amount": 1560,
       "compensation_currency": "USD",
-      "compensation_text": "$1,560 USD via PayPal: a $1,500 collaboration fee plus $60 to cover the 4% PayPal fee. The creator first asked $2,000, the brand proposed about $1,200, the creator countered $1,500 and the brand accepted. Products were also gifted.",
+      "compensation_text": "$1,560 USD total: $1,500 collaboration fee plus $60 PayPal transaction fee covered by brand (#10). Negotiated down from ME's $2,000 ask to $1,500 (#6, #7).",
       "compensation_type": "Flat fee",
       "creator_accepted": "Accepted",
-      "deadline_version": 1,
-      "deadlines_text": "First draft by the weekend of Dec 12-13; go live around December 17 (campaign weeks 3-4 of December).",
+      "deadline_version": 2,
+      "deadlines_text": "Campaign live Weeks 3-4 of December; brand originally hoped ~Dec 17 (#15, #17). Brand now says go live as soon as the on-screen text edit is made (#28), no need to wait for Dec 17.",
       "deals": [
         {
-          "acceptance_evidence": "\"Thank you for sending over the revised draft! Everything looks great to me\"",
-          "accepted_date": "2026-11-18",
+          "acceptance_evidence": "#7 brand confirmed scope at $1,500; #8 ME: \"Yay!! Happy we could make this work :)\"; #14 ME approved revised agreement: \"Everything looks great to me\"",
+          "accepted_date": "2026-11-11",
           "compensation_amount": 1560,
           "compensation_currency": "USD",
-          "compensation_text": "$1,560 USD via PayPal: a $1,500 collaboration fee plus $60 to cover the 4% PayPal fee. The creator first asked $2,000, the brand proposed about $1,200, the creator countered $1,500 and the brand accepted. Products were also gifted.",
+          "compensation_text": "$1,560 USD total: $1,500 collaboration fee plus $60 PayPal transaction fee covered by brand (#10). Negotiated down from ME's $2,000 ask to $1,500 (#6, #7).",
           "compensation_type": "Flat fee",
           "creator_accepted": "Accepted",
-          "deadlines_text": "First draft by the weekend of Dec 12-13; go live around December 17 (campaign weeks 3-4 of December).",
+          "deadlines_text": "Campaign live Weeks 3-4 of December; brand originally hoped ~Dec 17 (#15, #17). Brand now says go live as soon as the text edit is made (#28).",
           "deliverable_items": [
             {
               "deliverables": [],
-              "draft_due": "2026-12-13",
-              "item": "1 dedicated Instagram Reel (holiday GRWM, glittery/shimmery vibe)",
-              "keep_live": null,
-              "notes": "Creator offered the first draft 'by this weekend' (Dec 12-13) and the brand agreed. Go-live 'around December 17' within campaign weeks 3-4 of December; brand flexible on the date.",
-              "platform": "Instagram",
-              "post_due": "2026-12-17",
-              "red_flags": []
-            },
-            {
-              "deliverables": [],
+              "draft_done": true,
               "draft_due": null,
-              "item": "14-day paid usage rights",
-              "keep_live": null,
-              "notes": "14 days of paid usage",
+              "item": "1 Dedicated Instagram Reel (TT/IG)",
+              "keep_live": "14-day paid usage",
+              "notes": "Draft sent Dec 13 via Google Drive (#25). Brand requested on-screen text edit at 0:03 to 'Firming Caramelt' and a commercially cleared audio track (#26, #28). Brand now says it can go live as soon as the edit is made; Dec 17 was the original target (#15). Campaign window Weeks 3-4 of December. Creator away Nov 25 to Dec 3 (#16).",
               "platform": "Instagram",
-              "post_due": null,
+              "post_done": false,
+              "post_due": "2026-12-17",
               "red_flags": []
             }
           ],
           "deliverables": [
-            "1 dedicated Instagram Reel",
+            "1 Dedicated Instagram Reel (TT/IG)",
             "14-day paid usage rights"
           ],
-          "draft_due_date": "2026-12-13",
+          "draft_due_date": null,
           "end_date": null,
           "partnership_type": "Paid sponsorship",
           "post_due_date": "2026-12-17",
-          "red_flags": [],
-          "source_emails": "#1 brand offered 1 TT/IG Reel with 14-day usage for Dec weeks 3-4; #2 ME quoted $2,000; #3 brand asked for flexibility; #4 ME asked budget; #5 brand proposed about $1,200; #6 ME countered $1,500 for 1 Reel + 14 days usage; #7 brand confirmed $1,500 for 1 IG Reel + 14 days usage; #8 ME sent shipping and PayPal info; #9 brand to prepare contract and guidelines; #10 brand added $60 PayPal fee, total $1,560; #11 ME thanked; #12-13 agreement drafts sent (revised at $1,560); #14 ME approved draft; #15 brand set ship date Nov 23, go-live around Dec 17, Modusign coming; #16-17 ME away Nov 25 to Dec 3, brand flexible on timing; #18 products shipped, e-signature coming; #19 FedEx tracking and content guide; #20 ME received package; #21 brand acknowledged; #22 brand asked for draft ETA; #23 ME offered draft by this weekend; #24 brand agreed.",
-          "start_date": null,
+          "red_flags": [
+            "Brand asks creator to switch to a commercially cleared audio track before posting (standard but needs action)"
+          ],
+          "source_emails": "#1 KNOCK pitched paid Reel, Dec Weeks 3-4; #2 ME quoted $2,000; #3-#5 brand asked for lower, offered $1,200; #6 ME countered $1,500; #7 brand confirmed $1,500 scope; #8 ME accepted, sent shipping/PayPal; #10 brand covered 4% fee, total $1,560; #12-#13 draft agreements; #14 ME approved revised draft; #15 final via Modusign, ship Nov 23, go-live ~Dec 17; #16 ME away Nov 25-Dec 3; #18 products shipped; #19 FedEx tracking and content guide; #20 ME received package; #22-#24 brand asked for first draft; #25 ME sent draft Dec 13; #26 brand requested text edit at 0:03, can go live once edited; #27 ME agreed to edit, asked about audio and Dec 17; #28 brand asked to go live ASAP and switch to commercially cleared audio",
+          "start_date": "2026-12-01",
           "status": "In progress",
-          "title": "Caramel Glaze Soiree holiday Reel"
+          "title": "KNOCK Caramel Glaze Soir\u00e9e"
         }
       ],
       "deliverable_items": [
@@ -24016,7 +24053,7 @@
         }
       ],
       "deliverables": [
-        "1 dedicated Instagram Reel",
+        "1 Dedicated Instagram Reel (TT/IG)",
         "14-day paid usage rights"
       ],
       "draft_due_date": "2026-12-13",
@@ -24283,37 +24320,90 @@
               "to": 35
             }
           ]
+        },
+        {
+          "at": "2026-12-14T20:01:13+00:00",
+          "changes": [
+            {
+              "field": "company_type",
+              "from": "Korean bodycare brand (Benow Inc.)",
+              "to": "DTC startup"
+            },
+            {
+              "field": "location",
+              "from": "Seocho-gu, Seoul, South Korea",
+              "to": "Seoul, Seoul, South Korea"
+            },
+            {
+              "field": "deliverables",
+              "from": [
+                "1 dedicated Instagram Reel",
+                "14-day paid usage rights"
+              ],
+              "to": [
+                "1 Dedicated Instagram Reel (TT/IG)",
+                "14-day paid usage rights"
+              ]
+            },
+            {
+              "field": "start_date",
+              "from": "2026-11-10",
+              "to": "2026-12-01"
+            },
+            {
+              "field": "deadlines_text",
+              "from": "First draft by the weekend of Dec 12-13; go live around December 17 (campaign weeks 3-4 of December).",
+              "to": "Campaign live Weeks 3-4 of December; brand originally hoped ~Dec 17 (#15, #17). Brand now says go live as soon as the on-screen text edit is made (#28), no need to wait for Dec 17."
+            },
+            {
+              "field": "compensation_text",
+              "from": "$1,560 USD via PayPal: a $1,500 collaboration fee plus $60 to cover the 4% PayPal fee. The creator first asked $2,000, the brand proposed about $1,200, the creator countered $1,500 and the brand accepted. Products were also gifted.",
+              "to": "$1,560 USD total: $1,500 collaboration fee plus $60 PayPal transaction fee covered by brand (#10). Negotiated down from ME's $2,000 ask to $1,500 (#6, #7)."
+            },
+            {
+              "field": "accepted_date",
+              "from": "2026-11-18",
+              "to": "2026-11-11"
+            },
+            {
+              "field": "sender_score",
+              "from": 35,
+              "to": 55
+            }
+          ]
         }
       ],
       "i_replied": true,
       "last_from_me": false,
-      "last_message_date": "2026-12-10T11:37:29+09:00",
-      "last_message_id": "1a25dd057ab6c6e2",
-      "location": "Seocho-gu, Seoul, South Korea",
+      "last_message_date": "2026-12-14T14:01:57+09:00",
+      "last_message_id": "1a272edfd752e46f",
+      "location": "Seoul, Seoul, South Korea",
       "location_source": "email",
-      "message_count": 24,
-      "next_step": "Send the first Reel draft by Sunday Dec 13 and sign the agreement via Modusign if not yet done.",
+      "message_count": 28,
+      "next_step": "Make the on-screen text edit at 0:03 (\"Firming Caramelt\"), swap to a commercially cleared audio track, then post and confirm to Hyeonji. Confirm the final e-signed agreement via Modusign if not yet done.",
       "note_hash": null,
       "official_domain": "knockofficial.com",
-      "official_domain_source": "email_only",
+      "official_domain_source": "known",
       "partnership_type": "Paid sponsorship",
       "post_due_date": "2026-12-17",
-      "red_flags": [],
-      "start_date": "2026-11-10",
+      "red_flags": [
+        "Brand asks creator to switch to a commercially cleared audio track before posting (standard but needs action)"
+      ],
+      "start_date": "2026-12-01",
       "status": "In progress",
       "subject": "winterscopex X KNOCK | PAID COLLAB \u2013 Caramel Glaze Soir\u00e9e\u2728",
-      "summary": "KNOCK booked 1 dedicated Instagram Reel with 14 days of paid usage rights for its Caramel Glaze Soiree holiday campaign (Glow Body Stick and Caramelt Firming Body Butter). The fee is $1,560 USD ($1,500 plus a $60 PayPal fee). The products have arrived, the first draft is due this weekend (Dec 12-13) and the Reel should go live around December 17.",
+      "summary": "KNOCK paid Instagram Reel (Caramel Glaze Soir\u00e9e) for $1,560 total ($1,500 fee plus $60 PayPal fee covered), 14-day paid usage. Draft video sent Dec 13; brand requested a text edit and a commercially cleared audio track, and wants it live as soon as edited.",
       "thread_id": "1a1c4a549cca66b9",
-      "updated_at": "2026-12-10T20:17:18+00:00",
+      "updated_at": "2026-12-14T20:01:13+00:00",
       "verification": {
-        "label": "Suspicious",
+        "label": "Unverified",
         "official_domain": "knockofficial.com",
         "reasons": [
-          "Sender domain benow.co.kr does not match brand domain knockofficial.com (-20).",
-          "Official domain came only from the email itself, not independent knowledge (-5).",
+          "Content red flags (-10): Brand asks creator to switch to a commercially cleared audio track before posting (standard but needs action)",
+          "Sent by agency domain benow.co.kr, not knockofficial.com (+5). Confirm the agency actually represents the brand.",
           "Passed DMARC/DKIM authentication for the sender domain (+10)."
         ],
-        "score": 35,
+        "score": 55,
         "sender": "hj.lim@benow.co.kr",
         "sender_domain": "benow.co.kr"
       },
@@ -26298,65 +26388,34 @@
       "via_agency_or_platform": true
     },
     "1a21a7d21a867874": {
-      "acceptance_evidence": "\"sure, I would be happy to move forward with the collaboration at $1,000 USD.\"",
-      "accepted_date": "2026-12-02",
+      "acceptance_evidence": "#14 ME: \"it looks good to me and was signed :)\"",
+      "accepted_date": "2026-12-09",
       "agency_domain": null,
       "agency_name": null,
       "brand_name": "AXIS-Y",
       "careful_version": 3,
-      "company_type": "K-beauty skincare brand",
+      "company_type": "K-beauty skincare brand (sold at Ulta and Amazon)",
       "compensation_amount": 1000,
       "compensation_currency": "USD",
-      "compensation_text": "$1,000 USD flat fee for 1 integrated Reel, no paid usage rights. ME first quoted $1,800 to $2,000 for a dedicated Reel, then $1,500 for an integrated Reel without usage rights. The brand offered $900, ME countered at $1,200, and the brand proposed $1,000, which ME accepted. Products are also provided.",
+      "compensation_text": "$1,000 USD flat fee for one integrated Instagram Reel. Brand opened at $900, creator countered $1,200, brand countered $1,000, creator accepted $1,000 and signed the agreement Dec 9.",
       "compensation_type": "Flat fee",
       "creator_accepted": "Accepted",
-      "deadline_version": 1,
-      "deadlines_text": "No posting or draft deadlines stated. Products ship by next week (after 2026-12-10); brand asked for a content outline.",
+      "deadline_version": 2,
+      "deadlines_text": "Products ship by next week (per Dec 10 email); content outline requested; no draft or posting deadline stated.",
       "deals": [
         {
-          "acceptance_evidence": "\"sure, I would be happy to move forward with the collaboration at $1,000 USD.\"",
-          "accepted_date": "2026-12-02",
+          "acceptance_evidence": "#14 ME: \"it looks good to me and was signed :)\"",
+          "accepted_date": "2026-12-09",
           "compensation_amount": 1000,
           "compensation_currency": "USD",
-          "compensation_text": "$1,000 USD flat fee for 1 integrated Reel, no paid usage rights. ME quoted $1,800 to $2,000 (dedicated Reel), then $1,500; brand offered $900, ME countered $1,200, brand proposed $1,000 and ME agreed. Products provided.",
+          "compensation_text": "$1,000 USD flat fee for one integrated Instagram Reel. Brand opened at $900, creator countered $1,200, brand countered $1,000, creator accepted $1,000 and signed the agreement Dec 9.",
           "compensation_type": "Flat fee",
           "creator_accepted": "Accepted",
-          "deadlines_text": "No posting or draft deadlines stated. Products ship by the week after 2026-12-10.",
-          "deliverable_items": [
-            {
-              "deliverables": [],
-              "draft_due": null,
-              "item": "Content outline for the Reel",
-              "keep_live": null,
-              "notes": "Requested by brand on 2026-12-10, no date given.",
-              "platform": null,
-              "post_due": null,
-              "red_flags": []
-            },
-            {
-              "deliverables": [],
-              "draft_due": null,
-              "item": "1 integrated Instagram Reel featuring Dark Spot Correcting Glow Serum and Vegan Collagen Eye Serum applied before makeup",
-              "keep_live": null,
-              "notes": "No paid usage rights. Inspired by brand reference videos, in creator's own style.",
-              "platform": "Instagram",
-              "post_due": null,
-              "red_flags": []
-            }
-          ],
-          "deliverables": [
-            "1 integrated Instagram Reel featuring Dark Spot Correcting Glow Serum and Vegan Collagen Eye Serum (no paid usage rights)",
-            "Content outline to brand"
-          ],
-          "draft_due_date": null,
-          "end_date": null,
+          "deadlines_text": "Products ship by next week (per Dec 10 email); content outline requested; no draft or posting deadline stated.",
+          "deliverables": [],
           "partnership_type": "Paid sponsorship",
-          "post_due_date": null,
-          "red_flags": [],
-          "source_emails": "#1 brand inquiry asking rates; #2 ME quoted $1,800-2,000 for a dedicated Reel; #3 brand asked rate for integrated Reel without usage rights; #4 ME quoted $1,500; #5 brand offered $900 and named the products; #6 ME countered $1,200; #7 brand proposed $1,000; #8 ME agreed to $1,000; #9 brand asked for legal name, address, phone; #10 ME sent details; #11 brand shared content direction and said Modusign agreement would follow; #12 brand said agreement sent and resent; #13 brand followed up; #14 ME signed agreement; #15 brand said products ship by next week and asked for content outline",
-          "start_date": null,
           "status": "In progress",
-          "title": "Glow Serum / Eye Serum integrated Reel"
+          "title": "Paid sponsorship"
         }
       ],
       "deliverable_items": [
@@ -26595,6 +26654,31 @@
               "to": "$1,000 USD flat fee for 1 integrated Reel, no paid usage rights. ME first quoted $1,800 to $2,000 for a dedicated Reel, then $1,500 for an integrated Reel without usage rights. The brand offered $900, ME countered at $1,200, and the brand proposed $1,000, which ME accepted. Products are also provided."
             }
           ]
+        },
+        {
+          "at": "2026-12-14T20:02:25+00:00",
+          "changes": [
+            {
+              "field": "company_type",
+              "from": "K-beauty skincare brand",
+              "to": "K-beauty skincare brand (sold at Ulta and Amazon)"
+            },
+            {
+              "field": "deadlines_text",
+              "from": "No posting or draft deadlines stated. Products ship by next week (after 2026-12-10); brand asked for a content outline.",
+              "to": "Products ship by next week (per Dec 10 email); content outline requested; no draft or posting deadline stated."
+            },
+            {
+              "field": "compensation_text",
+              "from": "$1,000 USD flat fee for 1 integrated Reel, no paid usage rights. ME first quoted $1,800 to $2,000 for a dedicated Reel, then $1,500 for an integrated Reel without usage rights. The brand offered $900, ME countered at $1,200, and the brand proposed $1,000, which ME accepted. Products are also provided.",
+              "to": "$1,000 USD flat fee for one integrated Instagram Reel. Brand opened at $900, creator countered $1,200, brand countered $1,000, creator accepted $1,000 and signed the agreement Dec 9."
+            },
+            {
+              "field": "accepted_date",
+              "from": "2026-12-02",
+              "to": "2026-12-09"
+            }
+          ]
         }
       ],
       "i_replied": true,
@@ -26602,9 +26686,9 @@
       "last_message_date": "2026-12-10T11:10:24+09:00",
       "last_message_id": "1a25db7e83df5b86",
       "location": "Seoul, South Korea",
-      "location_source": "known",
+      "location_source": "unknown",
       "message_count": 15,
-      "next_step": "Reply to Semin with the content outline for the Reel and watch for the product shipment next week.",
+      "next_step": "Send the content outline requested by Semin in the Dec 10 email; confirm product shipment.",
       "note_hash": null,
       "official_domain": "axis-y.com",
       "official_domain_source": "known",
@@ -26614,9 +26698,9 @@
       "start_date": null,
       "status": "In progress",
       "subject": "[AXIS-Y x @winterscopex] November Collaboration Inquiry",
-      "summary": "AXIS-Y booked one integrated Instagram Reel without paid usage rights for $1,000 USD, featuring the Dark Spot Correcting Glow Serum and Vegan Collagen Eye Serum applied before makeup. The agreement was signed via Modusign, products ship by next week, and the brand has asked for a content outline.",
+      "summary": "AXIS-Y (K-beauty skincare) agreed a $1,000 USD flat fee for one integrated Instagram Reel featuring its Dark Spot Correcting Glow Serum and Vegan Collagen Eye Serum. The creator signed the agreement on Dec 9; products ship next week and the brand is waiting for a content outline.",
       "thread_id": "1a21a7d21a867874",
-      "updated_at": "2026-12-10T20:17:56+00:00",
+      "updated_at": "2026-12-14T20:02:25+00:00",
       "verification": {
         "label": "Verified",
         "official_domain": "axis-y.com",
@@ -30692,6 +30776,10 @@
     }
   },
   "pending": [
+    "1a2311cc081c2686",
+    "1a25cd88cdc291d5",
+    "1a251c54f1a69c02",
+    "1a275c75ed8446ff",
     "1a130d775bc7563a",
     "1a13416037c67f93",
     "1a1442ed1f694302",
@@ -30716,7 +30804,6 @@
     "1a24c901a9a8060e",
     "1a255bea06e6b695",
     "1a25f41948e0a783",
-    "1a1c4a549cca66b9",
     "1a26c3477b1c8a66",
     "1a26b993924401ab",
     "1a26ade92ae53d88",
@@ -30726,11 +30813,10 @@
     "1a271da893f86674",
     "1a270a9e9baf8e0b",
     "1a25d71aea7e5736",
-    "1a25cd88cdc291d5",
     "1a2743a59b446864"
   ],
   "spend": {
     "day": "2026-12-14",
-    "usd": 0.073524
+    "usd": 0.10564
   }
 }
