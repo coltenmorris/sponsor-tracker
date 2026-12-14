@@ -306,7 +306,7 @@
       "reason": "Generic platform invitation to join a creator network (Statusphere/joinstatus); no specific brand collaboration offered yet."
     }
   },
-  "last_run": "2026-12-13T15:37:09+00:00",
+  "last_run": "2026-12-14T04:57:18+00:00",
   "partnerships": {
     "19ec90b2baef6a3c": {
       "acceptance_evidence": null,
@@ -29858,10 +29858,16 @@
     "1a24c901a9a8060e",
     "1a255bea06e6b695",
     "1a25f41948e0a783",
+    "1a1c4a549cca66b9",
     "1a26c3477b1c8a66",
     "1a26b993924401ab",
     "1a26ade92ae53d88",
-    "1a26fe981755e3a3"
+    "1a26fe981755e3a3",
+    "1a1c64ec2ccc5eff",
+    "1a272735389f2249",
+    "1a271da893f86674",
+    "1a270a9e9baf8e0b",
+    "1a25d71aea7e5736"
   ],
   "spend": {
     "day": "2026-12-13",
