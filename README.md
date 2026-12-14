@@ -41,6 +41,10 @@ Click any column heading to sort. Every row is one line; hover a cell to see the
 
 **Daily spending cap.** The tracker uses Claude Haiku by default and stops calling Claude once it has spent `daily_budget_usd` (10 cents) in a day, New York time. It counts the real token usage of every call. Emails it has not got to yet wait for the next run, so nothing is lost, only delayed. To allow more, raise the number in `config.yaml`.
 
+**Done steps.** Each deliverable records whether its draft was already sent and whether it was posted. Done steps drop out of Needs action, the calendar and the Due column, so a draft you delivered is never shown as late; the pop-up shows "✓ Draft sent" instead. If the flags are missing, notes like "draft sent Dec 13" or "posted Dec 17" count too.
+
+**Order of work.** Each sync reads the most important conversations first: deals that are agreed and still running, then conversations with new emails, then new conversations, and only then older backlog and one-time re-reads. So a live deal is never stuck behind the daily budget or the per-run call limit.
+
 **Promised draft dates.** If the notes for a deal say when a draft is coming (for example "creator promised first draft by Dec 12-13") but the draft due field is empty, the tracker fills it in from the notes, using the last day of a range. Drafts already sent or approved, and finished deals, are left alone.
 
 **Brand notes.** If the tracker gets a brand wrong, add a note under `brand_notes` in `config.yaml` in your own words (for example how many deals there really are). Claude treats the note as true when reading that brand's emails, while still taking dates, pay and deliverables from the emails. Adding, changing or removing a note re-reads that brand's threads once on the next sync.

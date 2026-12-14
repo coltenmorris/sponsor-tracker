@@ -23,7 +23,7 @@ model_prices:
   claude-haiku-5-5: [0.10, 0.50]
 
 # Hard cap on Claude calls per run (cost guard). Extra threads queue for next run.
-max_llm_calls_per_run: 60
+max_llm_calls_per_run: 150
 
 # Careful review (in-depth read). Any thread with at least this many emails (so any
 # real back-and-forth) is read in full, from scratch, every time it changes, in three

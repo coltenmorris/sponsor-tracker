@@ -27,7 +27,7 @@ ACCEPTED_STATUSES = {"Agreed", "Contract sent", "In progress", "Completed"}
 EXTRACT_VERSION = 5
 # Bump to re-read only accepted, unfinished deals (cheaper than EXTRACT_VERSION) when the
 # deadline rules improve.
-DEADLINE_VERSION = 1
+DEADLINE_VERSION = 2  # 2: draft_done / post_done flags
 UNFINISHED_ACCEPTED = {"Agreed", "Contract sent", "In progress"}
 # Long threads (careful_review_min_messages or more emails) are read in full, from scratch, with
 # extra instructions and then audited in a second pass. Bump to re-read every long thread once.
@@ -127,8 +127,20 @@ def run(cfg: dict, gmail, extractor, store: Store, dry_run: bool = False, check_
             refresh.add(tid)  # also when a note is removed, so the thread is read fresh without it
     thread_ids = list(dict.fromkeys(carry + sorted(refresh) + listed))
     pending: list[str] = []
-    # threads already tracked first, so updates never get crowded out
-    thread_ids.sort(key=lambda t: t not in store.partnerships)
+    # Most important first, so the daily budget and call cap never hold back a live deal:
+    # 0 deals that are agreed and still running, 1 tracked threads with new emails,
+    # 2 new threads, 3 the backlog from earlier runs, 4 one-time re-reads.
+    listed_set, carry_set = set(listed), set(carry)
+
+    def priority(t: str) -> int:
+        r = store.partnerships.get(t)
+        if r and (r.get("status") in UNFINISHED_ACCEPTED or any(
+                isinstance(d, dict) and d.get("status") in UNFINISHED_ACCEPTED for d in r.get("deals") or [])):
+            return 0
+        if t in listed_set:
+            return 1 if r else 2
+        return 3 if t in carry_set else 4
+    thread_ids.sort(key=priority)
     kw = keyword_regex(cfg["keywords"])
     platforms = set(cfg.get("platform_domains", []))
     stats = {"seen": len(thread_ids), "llm_calls": 0, "new": 0, "updated": 0, "ignored": 0, "errors": 0}

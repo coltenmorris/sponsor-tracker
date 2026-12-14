@@ -821,7 +821,8 @@ def test_popup_details_are_complete_and_safe(tmp_path):
     assert d["brand"] == r["brand_name"] and d["deal"] == "Holiday Reel" and d["pay"] == "$800 flat & 30 days usage"
     it = d["items"][0]
     assert it == {"item": "1 Reel <60s>", "platform": "Instagram", "draft_due": "Dec 10, 2026",
-                  "post_due": "Dec 14, 2026", "keep_live": "30 days", "notes": "tag @brand"}
+                  "post_due": "Dec 14, 2026", "keep_live": "30 days", "notes": "tag @brand",
+                  "draft_done": False, "post_done": False}
     assert d["accepted"] == "Nov 1, 2026: Sounds good, $800 works" and d["next"] == "Send draft"
     assert '<dialog id="pop"' in p1 and "textContent" in p1 and "innerHTML = d." not in p1
     # deals with no dates get a Details button
@@ -1319,3 +1320,42 @@ def test_in_depth_read_builds_a_timeline_first_and_passes_it_on():
     ex = Deep()
     run(CFG, FakeGmail({"TL": raws}), ex, Store(state={}), check_dns=False)
     assert ex.log == [("timeline", True), ("extract", True, True), ("audit", True)]  # 2-email thread read in depth
+
+
+def test_done_drafts_and_posts_are_not_shown_as_due():
+    from tracker.site import deadlines, step_done
+    item = {"item": "1 Reel", "draft_due": "2026-12-13", "post_due": "2026-12-17"}
+    assert [k for _, k, _ in deadlines({"deliverable_items": [item]})] == ["Draft", "Post"]
+    assert [k for _, k, _ in deadlines({"deliverable_items": [{**item, "draft_done": True}]})] == ["Post"]
+    assert deadlines({"deliverable_items": [{**item, "draft_done": True, "post_done": True}],
+                      "draft_due_date": "2026-12-13"}) == []  # all done: no fallback to deal-level dates
+    # notes alone can say it, when the flags were not filled
+    assert step_done({"notes": "Draft sent Dec 13; brand reviewing"}, "Draft")
+    assert step_done({"notes": "Creator delivered the first draft on Dec 13."}, "Draft")
+    assert not step_done({"notes": "Creator offered the first draft by this weekend (Dec 12-13)"}, "Draft")
+    assert step_done({"notes": "Posted Dec 17, link shared"}, "Post")
+    assert not step_done({"notes": "Must be posted by Dec 17"}, "Post")
+    assert not step_done({"notes": "To be posted around December 17"}, "Post")
+    assert not step_done({"notes": "posted within 14 days of approval"}, "Post")
+    assert step_done({"notes": "Draft sent", "draft_done": False}, "Draft") is False  # the flag wins
+
+
+def test_live_deals_are_read_before_the_backlog():
+    order = []
+
+    class Spy(FakeExtractor):
+        def extract(self, text, previous, today, note=None, **kw):
+            order.append(text.split("Subject: ")[1].split("\n")[0] if "Subject: " in text else text[:20])
+            return super().extract("Nike " + text, previous, today)
+
+    store = Store(state={})
+    store.partnerships["LIVE"] = {"thread_id": "LIVE", "brand_name": "KNOCK", "status": "In progress",
+                                  "message_count": 1, "last_message_id": "old", "careful_version": 99,
+                                  "extract_version": 99, "deadline_version": 99}
+    store.state["pending"] = ["OLD1", "OLD2"]
+    threads = {"OLD1": [raw_msg("o1", "OLD1", "Ana <ana@nike.com>", "Nike sponsorship backlog one", ts=1_700_000_000_000)],
+               "OLD2": [raw_msg("o2", "OLD2", "Ana <ana@nike.com>", "Nike sponsorship backlog two", ts=1_700_000_000_001)],
+               "LIVE": [raw_msg("l1", "LIVE", "Mina <mina@knock.kr>", "KNOCK sponsorship: draft received, thanks", ts=1_700_000_000_002)]}
+    run({**CFG, "max_llm_calls_per_run": 1}, FakeGmail(threads), Spy(), store, check_dns=False)
+    assert store.partnerships["LIVE"]["last_message_id"] != "old"  # the live deal used the one call
+    assert set(store.state["pending"]) == {"OLD1", "OLD2"}

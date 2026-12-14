@@ -292,9 +292,27 @@ def _iso(v) -> str:
         return ""
 
 
+_DRAFT_SENT = re.compile(r"\b(draft|first cut|rough cut)s?\b[^.;]{0,40}\b(sent|delivered|submitted|shared|uploaded|approved)\b"
+                         r"|\b(sent|delivered|submitted|shared|uploaded)\b[^.;]{0,25}\b(the |my |a |first )?(draft|first cut|rough cut)\b", re.I)
+_POSTED = re.compile(r"(?<!be )(?<!been )(?<!get )(?<!once )(?<!when )(?<!after )(?<!until )"
+                     r"\b(posted|went live|is now live|now live|published)\b"
+                     r"(?![^.;]{0,20}\b(by|on or before|no later|within|before|after|between|no earlier|around|on)\b)", re.I)
+
+
+def step_done(it: dict, kind: str) -> bool:
+    """Whether a deliverable's draft or post is already done: the flag from the read, or notes
+    that say so ("draft sent Dec 13", "posted Dec 17")."""
+    flag = it.get("draft_done" if kind == "Draft" else "post_done")
+    if flag is not None:
+        return bool(flag)
+    notes = it.get("notes") or ""
+    return bool((_DRAFT_SENT if kind == "Draft" else _POSTED).search(notes))
+
+
 def deadlines(r: dict) -> list[tuple[str, str, str]]:
-    """[(YYYY-MM-DD, "Draft" | "Post", deliverable)] for a deal, earliest first."""
-    out = []
+    """[(YYYY-MM-DD, "Draft" | "Post", deliverable)] still to do for a deal, earliest first.
+    Steps already done (draft sent, content posted) are left out, so they are never shown as late."""
+    out, had_items = [], False
     for it in r.get("deliverable_items") or []:
         if not isinstance(it, dict):
             continue
@@ -302,8 +320,10 @@ def deadlines(r: dict) -> list[tuple[str, str, str]]:
         for kind, key in (("Draft", "draft_due"), ("Post", "post_due")):
             d = _iso(it.get(key))
             if d:
-                out.append((d, kind, name))
-    if not out:  # deal-level dates when the deliverables have none
+                had_items = True
+                if not step_done(it, kind):
+                    out.append((d, kind, name))
+    if not out and not had_items:  # deal-level dates when the deliverables have none
         what = (r.get("deliverables") or ["Deliverables"])[0]
         for kind, key in (("Draft", "draft_due_date"), ("Post", "post_due_date")):
             d = _iso(r.get(key))
@@ -381,7 +401,9 @@ def deal_details(r: dict) -> dict:
     items = []
     for it in r.get("deliverable_items") or []:
         if isinstance(it, dict):
-            items.append({k: it.get(k) for k in ("item", "platform", "draft_due", "post_due", "keep_live", "notes")})
+            row = {k: it.get(k) for k in ("item", "platform", "draft_due", "post_due", "keep_live", "notes")}
+            row["draft_done"], row["post_done"] = step_done(it, "Draft"), step_done(it, "Post")
+            items.append(row)
     if not items:
         items = [{"item": x} for x in (r.get("deliverables") or []) if x]
     for it in items:
@@ -749,8 +771,10 @@ SCRIPT = """
       d.items.forEach(function (it) {
         var li = el('li'); li.appendChild(el('div', 'pi-name', it.item || 'Deliverable'));
         var meta = el('div', 'pi-meta');
-        if (it.draft_due) meta.appendChild(el('span', 'kind draft', 'Draft ' + it.draft_due));
-        if (it.post_due) meta.appendChild(el('span', 'kind post', 'Post ' + it.post_due));
+        if (it.draft_due) meta.appendChild(el('span', 'kind draft', (it.draft_done ? '✓ Draft sent · due ' : 'Draft ') + it.draft_due));
+        else if (it.draft_done) meta.appendChild(el('span', 'kind draft', '✓ Draft sent'));
+        if (it.post_due) meta.appendChild(el('span', 'kind post', (it.post_done ? '✓ Posted · due ' : 'Post ') + it.post_due));
+        else if (it.post_done) meta.appendChild(el('span', 'kind post', '✓ Posted'));
         if (it.platform) meta.appendChild(el('span', 'pi-tag', it.platform));
         if (it.keep_live) meta.appendChild(el('span', 'pi-tag', 'Keep live ' + it.keep_live));
         if (meta.childNodes.length) li.appendChild(meta);
