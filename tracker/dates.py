@@ -97,7 +97,7 @@ def fill_promised_drafts(rec: dict, today: date | None = None, ref: str | None =
             continue
         items = [it for it in deal.get("deliverable_items") or [] if isinstance(it, dict)]
         for it in items:
-            if not it.get("draft_due"):
+            if not it.get("draft_due") and not it.get("draft_done"):
                 d = promised_draft(it.get("notes"), ref)
                 if d:
                     it["draft_due"] = d
