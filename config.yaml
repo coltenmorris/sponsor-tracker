@@ -149,3 +149,6 @@ move_to_unanswered:
 # Name of the main tab in your Google Sheet. The tracker also creates a
 # "Change log" tab and a hidden "_tracker_state" tab (its memory; do not edit).
 google_sheet_tab: Partnerships
+
+# Private repo that holds the changes saved from the deal pages (with the EDITS_TOKEN secret).
+edits_repo: coltenmorris/sponsor-tracker-edits

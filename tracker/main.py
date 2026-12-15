@@ -389,18 +389,72 @@ def apply_label(gmail, tid: str, ver: dict, prefix: str) -> None:
     gmail.set_thread_label(tid, f"{prefix}/{bucket}", family)
 
 
-def rebuild_site(cfg: dict, store: Store, password: str) -> dict:
-    """Build docs/ from the saved deals plus your edits (docs/edits.enc), then lock it."""
+EDITS_REPO = "coltenmorris/sponsor-tracker-edits"
+
+
+def edit_store(cfg: dict) -> dict | None:
+    """Where the deal pages save your changes. With the EDITS_TOKEN secret set, changes go to a
+    small private repo that holds nothing but the encrypted edits file, and the token is built
+    into the (encrypted) pages, so anyone with the site password can save without a GitHub
+    account. Without it, each device needs its own GitHub token (the older way)."""
+    token = os.environ.get("EDITS_TOKEN", "").strip()
+    if not token:
+        return None
+    return {"repo": (cfg.get("edits_repo") or EDITS_REPO).strip(), "token": token}
+
+
+def fetch_shared_edits(store: dict) -> str | None:
+    """The encrypted edits file from the edits repo; None if it has no edits yet."""
+    import urllib.error
+    import urllib.request
+
+    req = urllib.request.Request(f"https://api.github.com/repos/{store['repo']}/contents/edits.enc",
+                                 headers={"Authorization": f"Bearer {store['token']}",
+                                          "Accept": "application/vnd.github.raw",
+                                          "X-GitHub-Api-Version": "2022-11-28"})
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            return r.read().decode()
+    except urllib.error.HTTPError as e:
+        if e.code == 404:
+            return None
+        raise RuntimeError(f"GitHub answered {e.code} for {store['repo']}/edits.enc. Check that the "
+                           "EDITS_TOKEN secret can read and write that repo's contents.") from e
+
+
+def load_edits_text(store: dict | None) -> str | None:
+    """Your saved changes: from the edits repo if set up, else docs/edits.enc (the older place)."""
+    legacy = ROOT / "docs" / "edits.enc"
+    if store:
+        text = fetch_shared_edits(store)
+        if text is not None:
+            return text
+    return legacy.read_text() if legacy.exists() else None
+
+
+def rebuild_site(cfg: dict, store: Store, password: str, edits_text: str | None = None,
+                 shared: dict | None = None) -> dict:
+    """Build docs/ from the saved deals plus your edits, then lock it."""
+    import hashlib
+
     from .site import build_site
-    from .vault import lock_pages, page_key, placeholder_pages, read_edits, seal_json
+    from .vault import lock_pages, open_json, page_key, placeholder_pages, seal_json
 
     docs = ROOT / "docs"
-    edits = read_edits(docs / "edits.enc", password)
+    edits: dict = {}
+    if edits_text and password:
+        try:
+            edits = open_json(edits_text, page_key(password))
+        except Exception:  # wrong password or damaged file; never crash over it
+            edits = {"_unreadable": True}
+        if not isinstance(edits, dict):
+            edits = {}
     counts = build_site(store.sorted_records(), store.state.get("last_run"), docs,
                         move_to_unanswered=cfg.get("move_to_unanswered"),
                         quiet_after_days=int(cfg.get("counteroffer_quiet_after_days", 21)),
                         reply_after_days=int(cfg.get("needs_reply_unanswered_after_days", 21)),
-                        fixed_deals=cfg.get("fixed_deals"), edits=edits)
+                        fixed_deals=cfg.get("fixed_deals"), edits=edits,
+                        edit_store=shared if password else None)  # the token only ever goes in locked pages
     summary = counts.pop("_summary", None)
     if password:
         lock_pages(docs, password)  # publish only the password screen
@@ -409,10 +463,27 @@ def rebuild_site(cfg: dict, store: Store, password: str) -> dict:
     else:
         placeholder_pages(docs)  # never leave readable deal pages in docs/
         (docs / "summary.enc").unlink(missing_ok=True)
+    seen = ROOT / "vault" / "edits_seen.txt"
+    seen.parent.mkdir(exist_ok=True)
+    seen.write_text(hashlib.sha256((edits_text or "").encode()).hexdigest() + "\n")
     if edits.get("_unreadable"):
-        log.warning("docs/edits.enc could not be read with SITE_PASSWORD; your saved changes are not shown")
+        log.warning("Your saved changes could not be read with SITE_PASSWORD; they are not shown")
     log.info("Website rebuilt: %s", counts)
     return counts
+
+
+def rebuild_from_edits(cfg: dict, store: Store, password: str, only_if_changed: bool = False) -> int:
+    import hashlib
+
+    shared = edit_store(cfg)
+    edits_text = load_edits_text(shared)
+    seen = ROOT / "vault" / "edits_seen.txt"
+    digest = hashlib.sha256((edits_text or "").encode()).hexdigest()
+    if only_if_changed and seen.exists() and seen.read_text().strip() == digest:
+        log.info("No new changes saved from the site; nothing to rebuild.")
+        return 0
+    rebuild_site(cfg, store, password, edits_text, shared)
+    return 0
 
 
 def main(argv=None) -> int:
@@ -423,6 +494,8 @@ def main(argv=None) -> int:
     ap.add_argument("--max-calls", type=int, help="override max_llm_calls_per_run for this run")
     ap.add_argument("--rebuild-site", action="store_true",
                     help="only rebuild the website from the saved deals and your edits (no Gmail, no AI calls)")
+    ap.add_argument("--if-edits-changed", action="store_true",
+                    help="with --rebuild-site: skip unless someone saved a change since the last build")
     args = ap.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
 
@@ -432,8 +505,7 @@ def main(argv=None) -> int:
         if os.environ.get("GITHUB_ACTIONS") == "true" and not password:
             log.error("The SITE_PASSWORD secret is not set, so the site can't be rebuilt.")
             return 1
-        rebuild_site(cfg, Store(ROOT / "data"), password)
-        return 0
+        return rebuild_from_edits(cfg, Store(ROOT / "data"), password, args.if_edits_changed)
     from .google_clients import Gmail, Sheet, credentials_from_env
 
     sheet_id = os.environ.get("GOOGLE_SHEET_ID", "").strip()
@@ -477,7 +549,14 @@ def main(argv=None) -> int:
     if in_repo or not sheet:
         store.save(ROOT / "PARTNERSHIPS.md")  # the workflow commits these when save_deals_to_repo
         if in_repo:
-            rebuild_site(cfg, store, password)
+            shared = edit_store(cfg)
+            try:
+                edits_text = load_edits_text(shared)
+            except Exception as e:  # don't lose this sync over it; the hourly rebuild catches up
+                log.warning("Could not read your saved changes: %s", e)
+                legacy = ROOT / "docs" / "edits.enc"
+                edits_text = legacy.read_text() if legacy.exists() else None
+            rebuild_site(cfg, store, password, edits_text, shared)
         log.info("Saved to data/ and PARTNERSHIPS.md")
     if sheet:
         try:

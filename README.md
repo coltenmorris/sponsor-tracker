@@ -61,7 +61,17 @@ Each accepted deal has a **Payment** status: Not invoiced, Waiting for payment (
 
 To change a deal yourself, tap its payment status (or open its details) and use the form at the bottom: payment status, paid date, amount received, deal status (In progress, Completed, Declined) and a note. Your change wins over what the emails say until you choose **Use automatic** again.
 
-Changes are saved to the repo, encrypted with `SITE_PASSWORD`, as `docs/edits.enc`. Saving needs a GitHub token on that device, pasted once: create a fine-grained token at github.com/settings/personal-access-tokens/new with **Only select repositories: sponsor-tracker** and **Permissions: Contents, Read and write**. The token stays in that browser only. Each save starts the **Rebuild site** workflow, which updates the tables and totals within a couple of minutes without reading Gmail or calling Claude. If you change `SITE_PASSWORD`, earlier saved changes can no longer be read.
+**Letting anyone with the password save (recommended).** Changes go to a small private repo that holds nothing but the encrypted changes file, and a token for that repo is built into the locked pages. Anyone who can unlock the site can then save, without a GitHub account. One-time setup:
+
+1. Create a **private** repo named `sponsor-tracker-edits` (tick **Add a README**). Another name works if you set `edits_repo: owner/name` in `config.yaml`.
+2. Create a fine-grained token at github.com/settings/personal-access-tokens/new: **Only select repositories: sponsor-tracker-edits** (that repo only) and **Permissions: Contents, Read and write**. Pick a long expiry.
+3. In this repo, add it under **Settings > Secrets and variables > Actions** as `EDITS_TOKEN`, then run **Actions > Rebuild site > Run workflow**.
+
+Changes show for everyone as soon as they open the page; the tables and totals catch up within the hour (the **Rebuild site** workflow checks hourly and rebuilds only when something was saved, without Gmail or Claude). Anyone who has the password can also get the token, but it can only change that one repo's changes file; it can't touch this repo, the deals or your secrets. To cut someone off, change `SITE_PASSWORD` and replace the token. Changes saved the older way (below) are carried over on the first save.
+
+**Without `EDITS_TOKEN`** (the older way), changes are saved in this repo as `docs/edits.enc`, and each device pastes its own GitHub token once (fine-grained, **sponsor-tracker** only, **Contents: Read and write**). Each save then starts the rebuild right away.
+
+Either way the changes are encrypted with `SITE_PASSWORD`; if you change it, earlier saved changes can no longer be read.
 
 ### Historic sync
 
