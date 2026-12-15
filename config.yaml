@@ -15,7 +15,7 @@ lookback_overlap_minutes: 90
 
 # Spending cap per day (New York time), in US dollars, counted from the token usage of
 # each Claude call. When it is reached, the remaining emails wait for the next run.
-daily_budget_usd: 0.05
+daily_budget_usd: 1.00
 
 # Prices per million tokens [input, output] used for the budget. Defaults are built in;
 # add a line here if Anthropic changes a price or you use another model.
