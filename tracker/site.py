@@ -921,6 +921,7 @@ def _page(title: str, active: str, counts: dict, last_sync: str, content: str,
 <footer>
   <div class="wrap">
     <a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="https://github.com/coltenmorris/sponsor-tracker">GitHub</a>
+    <a href="#" id="lock-out" title="Forget the password on this device">Lock</a>
     <p>Tap a column name to sort. Hover a cell for full details.</p>
   </div>
 </footer>
@@ -930,6 +931,9 @@ def _page(title: str, active: str, counts: dict, last_sync: str, content: str,
   <div class="pop-body"></div>
 </dialog>
 <script type="application/json" id="deal-json">{payload}</script>
+<script>document.getElementById("lock-out").addEventListener("click", function (e) {{
+  e.preventDefault(); try {{ localStorage.removeItem("deals-key"); sessionStorage.removeItem("deals-key"); }} catch (x) {{}}
+  location.reload(); }});</script>
 {SCRIPT}
 </body>
 </html>

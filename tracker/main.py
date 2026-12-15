@@ -401,6 +401,11 @@ def main(argv=None) -> int:
         log.error("save_deals_to_repo is false, so deals are stored only in your Google Sheet, but the "
                   "GOOGLE_SHEET_ID secret is not set. Add it, or set save_deals_to_repo: true.")
         return 1
+    password = os.environ.get("SITE_PASSWORD", "")
+    if in_actions and in_repo and not password:
+        log.error("The SITE_PASSWORD secret is not set. The repo is public, so deals are only saved and "
+                  "published encrypted with it. Add it under Settings > Secrets and variables > Actions.")
+        return 1
 
     creds = credentials_from_env()
     gmail = Gmail(creds)
@@ -437,6 +442,11 @@ def main(argv=None) -> int:
                                 quiet_after_days=int(cfg.get("counteroffer_quiet_after_days", 21)),
                                 reply_after_days=int(cfg.get("needs_reply_unanswered_after_days", 21)),
                                 fixed_deals=cfg.get("fixed_deals"))
+            from .vault import lock_pages, placeholder_pages
+            if password:
+                lock_pages(ROOT / "docs", password)  # publish only the password screen
+            else:
+                placeholder_pages(ROOT / "docs")  # never leave readable deal pages in docs/
             log.info("Website rebuilt: %s", counts)
         log.info("Saved to data/ and PARTNERSHIPS.md")
     if sheet:

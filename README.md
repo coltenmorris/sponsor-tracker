@@ -6,11 +6,11 @@ Watches one Gmail inbox twice a day (9 AM and 9 PM Eastern), finds sponsorship, 
 
 | File in this repo | What it is |
 |---|---|
-| `PARTNERSHIPS.md` | Readable table, with a "Needs caution" section at the top |
-| `data/partnerships.csv` | Same data for Excel / Sheets |
-| `data/state.json` | Full record per thread, including a change history |
+| `vault/PARTNERSHIPS.md.enc` | Readable table, with a "Needs caution" section at the top |
+| `vault/partnerships.csv.enc` | Same data for Excel / Sheets |
+| `vault/state.json.enc` | Full record per thread, including a change history |
 
-These are committed after every run that finds something new, so **anyone who can see this repo can see every deal**: brands, contacts' email addresses, deal terms, and scam flags. On a public repo that means anyone on the internet. Optionally, the same table is also written to a Google Sheet (`GOOGLE_SHEET_ID`), with a **Change log** tab.
+The repo is public, so these are committed **encrypted** with the `SITE_PASSWORD` secret (AES-256-GCM, key from PBKDF2-SHA256), and the deal pages on the website are published as a password screen that decrypts in the browser. Anyone can download the encrypted files and guess passwords offline, so use a long passphrase (four or more random words). To read the files on your own computer, run `python -m tracker.vault unlock`; it writes the plain files to `data/` and `PARTNERSHIPS.md`, which are gitignored. Commits from before encryption still hold plain copies in the repo's history. Optionally, the same table is also written to a Google Sheet (`GOOGLE_SHEET_ID`), with a **Change log** tab.
 
 **Tracked per deal:** brand, company type, HQ location, deal type, status, requested deliverables, start/end dates and deadlines, compensation, sender confidence score, red flags, next step, and a link back to the Gmail thread. (The Gmail link only opens for the account owner.)
 
@@ -61,7 +61,8 @@ To pull in older deals once, go to **Actions > Sync partnerships > Run workflow*
 
 ### Changing who can see deals later
 
-- **Make the repo private** (Settings > Danger Zone > Change visibility) and add people under **Settings > Collaborators**. Nothing else changes; collaborators see everything.
+- **Share the board:** give people the `SITE_PASSWORD`. To revoke access, change the secret and run a sync; the pages and files are re-encrypted with the new password. (Anyone who saved an old copy can still open that copy with the old password.)
+- **Make the repo private** (Settings > Danger Zone > Change visibility) and add people under **Settings > Collaborators**. This also hides the commit history.
 - **Or keep the repo public but stop publishing deals:** set `save_deals_to_repo: false` and add the `GOOGLE_SHEET_ID` secret. Deals then go only to the Sheet, then delete `PARTNERSHIPS.md` and `data/` from the repo. Note that deleted files remain in the repo's **commit history**, so anyone could still find past deals there. To truly remove them, make the repo private, or create a fresh repo from the current files.
 
 ---
@@ -155,6 +156,7 @@ Repo **Settings > Secrets and variables > Actions > New repository secret**:
 | `GMAIL_REFRESH_TOKEN` | from step 2 |
 | `GOOGLE_SHEET_ID` | from step 3 (optional) |
 | `ANTHROPIC_API_KEY` | from step 4 |
+| `SITE_PASSWORD` | a long passphrase you choose; it locks the deal pages and the saved deals (required when `save_deals_to_repo` is true) |
 
 Optional repo **variable** (Variables tab) `CLAUDE_MODEL` overrides the model in `config.yaml` (e.g. `claude-haiku-5-5` to cut cost).
 

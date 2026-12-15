@@ -45,7 +45,7 @@
   <h2>Sharing and third parties</h2>
   <ul>
     <li><strong>Anthropic (Claude API):</strong> the text of likely partnership threads is sent to Anthropic's API so Claude can extract deal details. Anthropic processes this data under its own <a href="https://www.anthropic.com/legal/privacy">privacy policy</a> and commercial terms, which do not permit using API data to train its models by default.</li>
-    <li><strong>GitHub:</strong> the app runs on GitHub Actions. The extracted tracker (brand, sender address, deal terms, status, and scam check results) is saved to the owner's GitHub repository and shown on this website (GitHub Pages). If the repository is public, this tracker information is publicly visible, including on this website. Full email bodies are not stored in the repository.</li>
+    <li><strong>GitHub:</strong> the app runs on GitHub Actions. The extracted tracker (brand, sender address, deal terms, status, and scam check results) is saved to the owner's GitHub repository and shown on this website (GitHub Pages), both encrypted with a password the owner sets. Without that password, the saved tracker and the deal pages cannot be read. Copies saved before encryption was turned on may remain in the repository's commit history. Full email bodies are not stored in the repository.</li>
     <li><strong>Google Sheets:</strong> if enabled, the same tracker table is written to a spreadsheet owned by the account owner.</li>
   </ul>
   <p>The app does not sell data, does not use it for advertising, and does not share it with anyone other than the services listed above.</p>

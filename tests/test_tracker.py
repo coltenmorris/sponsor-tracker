@@ -317,9 +317,17 @@ def test_main_storage_modes(tmp_path, monkeypatch, in_repo):
     monkeypatch.setattr("tracker.verify.has_mx", lambda d: True)
     monkeypatch.setenv("GITHUB_ACTIONS", "true")
     monkeypatch.setenv("GOOGLE_SHEET_ID", "abc")
+    monkeypatch.setattr("tracker.vault.ITERATIONS", 1000)
+    monkeypatch.delenv("SITE_PASSWORD", raising=False)
+    if in_repo:  # the public repo only gets encrypted deals, so the password is required
+        assert tm.main([]) == 1
+    monkeypatch.setenv("SITE_PASSWORD", "pw")
 
     assert tm.main([]) == 0
     assert (tmp_path / "PARTNERSHIPS.md").exists() == in_repo
+    if in_repo:
+        page = (tmp_path / "docs" / "index.html").read_text()
+        assert "Nike" not in page and 'id="vault"' in page
     assert ("state" in saved) == (not in_repo)
     assert saved["Partnerships"][1][0] == "Nike"
 
@@ -1360,3 +1368,37 @@ def test_live_deals_are_read_before_the_backlog():
     run({**CFG, "max_llm_calls_per_run": 1}, FakeGmail(threads), Spy(), store, check_dns=False)
     assert store.partnerships["LIVE"]["last_message_id"] != "old"  # the live deal used the one call
     assert set(store.state["pending"]) == {"OLD1", "OLD2"}
+
+
+def test_vault_data_roundtrip_and_wrong_password(tmp_path, monkeypatch):
+    from cryptography.exceptions import InvalidTag
+    from tracker import vault
+    monkeypatch.setattr(vault, "ITERATIONS", 1000)  # keep the test fast
+    (tmp_path / "data").mkdir()
+    (tmp_path / "data" / "state.json").write_text('{"partnerships": {"x": {"brand_name": "Gymshark"}}}')
+    (tmp_path / "PARTNERSHIPS.md").write_text("| Gymshark | $500 |")
+    assert sorted(vault.lock_data("correct horse", tmp_path)) == ["vault/PARTNERSHIPS.md.enc", "vault/state.json.enc"]
+    for f in (tmp_path / "vault").iterdir():
+        assert b"Gymshark" not in f.read_bytes()
+    (tmp_path / "data" / "state.json").unlink(); (tmp_path / "PARTNERSHIPS.md").unlink()
+    vault.unlock_data("correct horse", tmp_path)
+    assert "Gymshark" in (tmp_path / "data" / "state.json").read_text()
+    with pytest.raises(InvalidTag):
+        vault.unlock_data("wrong", tmp_path)
+
+
+def test_vault_lock_pages_hides_deals(tmp_path, monkeypatch):
+    import base64, re
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    from tracker import vault
+    monkeypatch.setattr(vault, "ITERATIONS", 1000)
+    page = '<html><script type="application/json" id="deal-json">{"Gymshark": 1}</script></html>'
+    (tmp_path / "index.html").write_text(page)
+    (tmp_path / "unanswered.html").write_text(page)
+    assert vault.lock_pages(tmp_path, "pw") == ["index.html", "unanswered.html"]
+    locked = (tmp_path / "index.html").read_text()
+    assert "Gymshark" not in locked and 'id="deal-json"' not in locked and "ITER = 1000" in locked
+    blob = base64.b64decode(re.search(r'id="vault"[^>]*>([^<]+)<', locked).group(1))
+    assert AESGCM(vault.page_key("pw")).decrypt(blob[:12], blob[12:], None).decode() == page
+    vault.placeholder_pages(tmp_path)
+    assert "Gymshark" not in (tmp_path / "unanswered.html").read_text()

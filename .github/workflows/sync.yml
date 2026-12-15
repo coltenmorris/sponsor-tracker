@@ -1,8 +1,10 @@
 name: Sync partnerships
 
-# With save_deals_to_repo: true (config.yaml), each run commits PARTNERSHIPS.md
-# and data/ to this repo. With false, deals go only to your Google Sheet and
-# nothing is committed. Run logs show only counts either way.
+# With save_deals_to_repo: true (config.yaml), each run commits the deals to this
+# repo ENCRYPTED with the SITE_PASSWORD secret (vault/*.enc), and the website
+# pages as a password screen. The repo is public, so nothing readable about a
+# deal is committed. With false, deals go only to your Google Sheet and nothing
+# is committed. Run logs show only counts either way.
 
 on:
   # Twice a day, 9 AM and 9 PM Eastern. GitHub schedules are in UTC and ignore daylight
@@ -69,7 +71,8 @@ jobs:
             echo "run=no" >> "$GITHUB_OUTPUT"; echo "Not 9 o'clock in New York for this schedule; skipping."; exit 0
           fi
           if [ "$backup" = "yes" ]; then
-            age=$(python3 -c "import json,datetime as d;r=json.load(open('data/state.json')).get('last_run');print(int((d.datetime.now(d.timezone.utc)-d.datetime.fromisoformat(r)).total_seconds()//60) if r else 99999)" 2>/dev/null || echo 99999)
+            # vault/last_run.txt holds only the time of the last sync (the deals themselves are encrypted)
+            age=$(python3 -c "import json,os,datetime as d;r=open('vault/last_run.txt').read().strip() if os.path.exists('vault/last_run.txt') else json.load(open('data/state.json')).get('last_run');print(int((d.datetime.now(d.timezone.utc)-d.datetime.fromisoformat(r)).total_seconds()//60) if r else 99999)" 2>/dev/null || echo 99999)
             if [ "$age" -lt 300 ]; then
               echo "run=no" >> "$GITHUB_OUTPUT"; echo "Backup schedule: last sync was $age minutes ago; skipping."; exit 0
             fi
@@ -86,6 +89,18 @@ jobs:
       - run: pip install -r requirements.txt
         if: steps.gate.outputs.run == 'yes'
 
+      - name: Unlock saved deals
+        if: steps.gate.outputs.run == 'yes'
+        env:
+          SITE_PASSWORD: ${{ secrets.SITE_PASSWORD }}
+        run: |
+          if ls vault/*.enc >/dev/null 2>&1; then
+            [ -n "$SITE_PASSWORD" ] || { echo "::error::Add the SITE_PASSWORD secret to unlock the saved deals."; exit 1; }
+            python -m tracker.vault unlock
+          else
+            echo "No encrypted deals yet; this run encrypts them for the first time."
+          fi
+
       - name: Run tracker
         if: steps.gate.outputs.run == 'yes'
         env:
@@ -94,6 +109,7 @@ jobs:
           GMAIL_REFRESH_TOKEN: ${{ secrets.GMAIL_REFRESH_TOKEN }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           GOOGLE_SHEET_ID: ${{ secrets.GOOGLE_SHEET_ID }}
+          SITE_PASSWORD: ${{ secrets.SITE_PASSWORD }}
           CLAUDE_MODEL: ${{ vars.CLAUDE_MODEL }}
           BACKFILL_SINCE: ${{ inputs.backfill_since }}
           MAX_CALLS: ${{ inputs.max_calls }}
@@ -105,11 +121,19 @@ jobs:
 
       - name: Commit updated tracker
         if: steps.gate.outputs.run == 'yes'
+        env:
+          SITE_PASSWORD: ${{ secrets.SITE_PASSWORD }}
         run: |
           [ -f PARTNERSHIPS.md ] || { echo "Repo saving is off; nothing to commit"; exit 0; }
           git config user.name "partnership-bot"
           git config user.email "partnership-bot@users.noreply.github.com"
-          git add -f data/ PARTNERSHIPS.md docs/
+          python -m tracker.vault lock
+          python3 -c "import json;print(json.load(open('data/state.json')).get('last_run') or '')" > vault/last_run.txt
+          # Safety: never publish a readable deal page
+          if grep -l 'id="deal-json"' docs/*.html; then echo "::error::A deal page is not encrypted; not committing."; exit 1; fi
+          # Plain copies from before encryption: remove them from the repo (they stay on this runner only)
+          git rm -r -q --cached --ignore-unmatch data PARTNERSHIPS.md
+          git add vault/ docs/
           if git diff --cached --quiet; then
             echo "No changes"
           else
