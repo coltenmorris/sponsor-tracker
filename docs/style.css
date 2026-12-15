@@ -135,6 +135,12 @@ thead .c-brand { z-index: 3; }
 table.deals td.c-pay { white-space: normal; line-height: 1.25; }  /* "Not stated", "Fee + commission" wrap instead of cutting off */
 .c-dates { width: 116px; } .c-score { width: 78px; } .c-last { width: 136px; color: var(--stone); }
 .c-deliv { color: var(--stone); }
+.c-payst { width: 168px; } .c-flag { width: 132px; }
+td.c-payst, td.c-flag { overflow: visible; }
+.paybtn { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; max-width: 100%; }
+.paybtn:focus-visible { outline: 2px solid var(--lamp); outline-offset: 2px; }
+.paybtn:hover .pill { box-shadow: inset 0 0 0 1px var(--mist); }
+.by-you { color: var(--lamp); font-size: .7rem; }
 .empty-row td, .na-empty td { text-align: center; color: var(--stone); }
 
 /* Status labels: small square tags */
@@ -268,7 +274,7 @@ body > footer p { max-width: 640px; }
   table.deals { min-width: 0; }
   table.deals .c-type { display: none; }
   .c-brand { width: 150px; } .c-status { width: 150px; } .c-pay { width: 116px; }
-  .c-due { width: 214px; } .c-last { width: 132px; }
+  .c-due { width: 214px; } .c-last { width: 132px; } .c-payst { width: 150px; } .c-flag { width: 124px; }
   #inbox .c-pay { width: 150px; }
 }
 @media (min-width: 761px) and (max-width: 1080px) {
@@ -301,7 +307,10 @@ body > footer p { max-width: 640px; }
   .c-brand { width: 30%; }
   #deals .c-status, #discussion .c-status { width: 23%; } #deals .c-pay, #discussion .c-pay { width: 21%; }
   #deals .c-due, #discussion .c-due { width: 26%; } #deals .c-last, #discussion .c-last { display: none; }
-  #inbox .c-brand { width: 42%; } #inbox .c-pay { width: 32%; } #inbox .c-last { width: 26%; }
+  #inbox .c-brand { width: 42%; } #inbox .c-pay { width: 30%; } #inbox .c-last { display: none; } #inbox .c-flag { width: 28%; }
+  table.deals .c-payst { display: none; }
+  .money-grid { grid-template-columns: 1fr 1fr; } .money-grid .owed { grid-column: 1 / -1; }
+  .pe-form { grid-template-columns: 1fr; }
   table.deals th, table.deals td { padding: 0 8px; }
   table.deals th:first-child, table.deals td:first-child { padding-left: 14px; }
   table.deals th:last-child, table.deals td:last-child { padding-right: 12px; }
@@ -350,3 +359,43 @@ body > footer p { max-width: 640px; }
 .lock-go:hover { background: var(--lamp); }
 .lock-go:focus-visible { outline: 2px solid var(--lamp); outline-offset: 3px; }
 .lock-msg { min-height: 1.5em; margin-top: 14px; color: var(--lamp); }
+
+/* Money */
+.money-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--rule); border: 1px solid var(--rule); margin: 18px 0 18px; }
+.money-grid .m { display: flex; flex-direction: column; gap: 4px; padding: 18px 20px; background: var(--canopy); }
+.m-v { font-size: clamp(1.7rem, 3.4vw, 2.4rem); font-weight: 700; letter-spacing: -.03em; line-height: 1.05; color: var(--mist); }
+.m.owed .m-v { color: var(--lamp); }
+.m-l { color: var(--stone); font-size: .9rem; font-weight: 500; }
+.m-s { color: var(--stone); font-size: .82rem; }
+table.money-owed { min-width: 0; table-layout: auto; }
+table.money-owed th, table.money-owed td { height: 46px; }
+.mo-brand { font-weight: 600; } .mo-deal { display: block; color: var(--stone); font-weight: 400; font-size: .82rem; line-height: 1.2; }
+table.money-owed th.mo-brand { white-space: normal; padding-top: 8px; padding-bottom: 8px; }
+.mo-inv { color: var(--stone); }
+.banner { border: 1px solid var(--lamp); color: var(--lamp); padding: 12px 16px; margin: 2rem 0 0; }
+.pay-chips { margin-left: 14px; }
+@media (max-width: 760px) { .pay-chips { margin: 8px 0 0; } }
+
+/* Payment editor in the deal pop-up */
+.pay-edit { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--rule); }
+.pay-edit h5 { margin: 14px 0 6px; color: var(--stone); font-size: .8rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+.pe-now { display: flex; align-items: center; gap: 10px; margin: 6px 0 10px; }
+.pe-src { color: var(--stone); font-size: .85rem; }
+.pe-hist { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.pe-hist li { display: grid; grid-template-columns: 104px 1fr; gap: 10px; font-size: .9rem; }
+.pe-d { color: var(--stone); font-variant-numeric: tabular-nums; }
+.pe-form { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; margin-top: 16px; }
+.pe-f { display: grid; gap: 5px; color: var(--stone); font-size: .82rem; font-weight: 500; }
+.pe-f[hidden] { display: none; }
+.pe-f select, .pe-f input { font: 400 .95rem var(--sans); color: var(--mist); background: var(--abyss); border: 1px solid var(--rule-strong);
+  padding: 9px 10px; border-radius: 0; min-width: 0; color-scheme: dark; }
+.pe-f select:focus, .pe-f input:focus { outline: 2px solid var(--lamp); outline-offset: 1px; }
+.pe-token { grid-column: 1 / -1; color: var(--stone); font-size: .85rem; }
+.pe-token p { margin: 0 0 8px; }
+.pe-btns { grid-column: 1 / -1; display: flex; gap: 10px; }
+.pe-save { font: 600 .92rem var(--sans); color: var(--abyss); background: var(--mist); border: 0; padding: 10px 20px; cursor: pointer; }
+.pe-save:hover { background: var(--lamp); } .pe-save:disabled { opacity: .6; cursor: wait; }
+.pe-clear { font: 500 .9rem var(--sans); color: var(--stone); background: none; border: 1px solid var(--rule-strong); padding: 9px 16px; cursor: pointer; }
+.pe-clear:hover { color: var(--mist); }
+.pe-save:focus-visible, .pe-clear:focus-visible { outline: 2px solid var(--lamp); outline-offset: 2px; }
+.pe-msg { grid-column: 1 / -1; min-height: 1.4em; margin: 0; color: var(--lamp); font-size: .9rem; }

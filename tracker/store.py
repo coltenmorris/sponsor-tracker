@@ -100,7 +100,7 @@ class Store:
             rec[f] = new
         for f in ("official_domain", "official_domain_source", "via_agency_or_platform", "agency_name",
                   "agency_domain", "location_source", "next_step", "summary", "red_flags", "acceptance_evidence",
-                  "deliverable_items"):
+                  "deliverable_items", "payment_status", "invoiced_date", "paid_date", "payment_history"):
             rec[f] = extracted.get(f, rec.get(f))
         new_deals = extracted.get("deals")
         if new_deals:

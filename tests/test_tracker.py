@@ -427,7 +427,8 @@ def test_no_paid_out_section_and_label_cleanup(tmp_path):
     ]
     c = build_site(recs, None, tmp_path, today="2026-12-02")
     p1 = (tmp_path / "index.html").read_text()
-    assert "Paid out" not in p1 and 'id="paid"' not in p1 and ">Paid<" not in p1
+    assert "Paid out" not in p1 and 'id="paid"' not in p1
+    assert 'class="pill good"><span class="full">Paid<' in p1  # the Payment column shows it instead
     assert c["quiet"] == 1  # "Expired" is treated as went quiet
     p2 = (tmp_path / "unanswered.html").read_text()
     assert "Gifting" in p2 and "Gifted" not in p2.split('<tbody class="grp')[1].split("title=")[0]
@@ -1119,11 +1120,12 @@ def test_timephoria_plain_reply_goes_quiet(tmp_path):
 
 
 def test_unfinished_accepted_deals_reread_once_for_deadline_rules():
-    from tracker.main import DEADLINE_VERSION, EXTRACT_VERSION
+    from tracker.main import DEADLINE_VERSION, EXTRACT_VERSION, PAYMENT_VERSION
 
     t1 = [raw_msg("m1", "KN", "jen@nike.com", "Nike sponsorship Reel $800"), raw_msg("m2", "KN", ME, "Draft this weekend", ts=1_700_000_100_000)]
     t2 = [raw_msg("x1", "DN", "a@nike.com", "Nike sponsorship old"), raw_msg("x2", "DN", ME, "Thanks", ts=1_700_000_100_000)]
-    base = {"i_replied": True, "creator_accepted": "Accepted", "deals": [], "extract_version": EXTRACT_VERSION}
+    base = {"i_replied": True, "creator_accepted": "Accepted", "deals": [], "extract_version": EXTRACT_VERSION,
+            "payment_version": PAYMENT_VERSION}
     store = Store(state={"partnerships": {
         "KN": {**base, "thread_id": "KN", "status": "In progress", "last_message_id": "m2"},
         "DN": {**base, "thread_id": "DN", "status": "Completed", "last_message_id": "x2"},
@@ -1402,3 +1404,21 @@ def test_vault_lock_pages_hides_deals(tmp_path, monkeypatch):
     assert AESGCM(vault.page_key("pw")).decrypt(blob[:12], blob[12:], None).decode() == page
     vault.placeholder_pages(tmp_path)
     assert "Gymshark" not in (tmp_path / "unanswered.html").read_text()
+
+
+def test_accepted_deals_reread_once_for_payment_tracking():
+    from tracker.main import DEADLINE_VERSION, EXTRACT_VERSION, PAYMENT_VERSION
+
+    t1 = [raw_msg("x1", "DN", "a@nike.com", "Nike sponsorship old"), raw_msg("x2", "DN", ME, "Invoice attached", ts=1_700_000_100_000)]
+    t2 = [raw_msg("y1", "NG", "b@nike.com", "Nike sponsorship pitch"), raw_msg("y2", "NG", ME, "Rates?", ts=1_700_000_100_000)]
+    base = {"i_replied": True, "deals": [], "extract_version": EXTRACT_VERSION, "deadline_version": DEADLINE_VERSION}
+    store = Store(state={"partnerships": {
+        "DN": {**base, "thread_id": "DN", "status": "Completed", "creator_accepted": "Accepted", "last_message_id": "x2"},
+        "NG": {**base, "thread_id": "NG", "status": "Negotiating", "creator_accepted": "Not yet", "last_message_id": "y2"},
+    }})
+    ex = FakeExtractor()
+    run(CFG, FakeGmail({"DN": t1, "NG": t2}), ex, store, check_dns=False)
+    assert ex.calls == 1  # finished deals too, but not pitches still being discussed
+    assert store.partnerships["DN"]["payment_version"] == PAYMENT_VERSION
+    run(CFG, FakeGmail({"DN": t1, "NG": t2}), ex, store, check_dns=False)
+    assert ex.calls == 1

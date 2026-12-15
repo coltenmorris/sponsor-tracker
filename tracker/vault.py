@@ -19,6 +19,7 @@ import base64
 import getpass
 import hashlib
 import html
+import json
 import os
 import sys
 from pathlib import Path
@@ -96,6 +97,32 @@ def lock_page(page: str, title: str, key: bytes) -> str:
         "__ITER__", str(ITERATIONS)).replace("__BLOB__", blob)
 
 
+def seal_json(obj, key: bytes) -> str:
+    """JSON encrypted with a page key, in the format the browser reads and writes
+    (docs/edits.enc for your manual changes, docs/summary.enc for the homepage)."""
+    iv = os.urandom(12)
+    ct = AESGCM(key).encrypt(iv, json.dumps(obj, ensure_ascii=False).encode("utf-8"), None)
+    return json.dumps({"v": 1, "iv": base64.b64encode(iv).decode(), "ct": base64.b64encode(ct).decode()})
+
+
+def open_json(text: str, key: bytes):
+    d = json.loads(text)
+    pt = AESGCM(key).decrypt(base64.b64decode(d["iv"]), base64.b64decode(d["ct"]), None)
+    return json.loads(pt.decode("utf-8"))
+
+
+def read_edits(path: Path, password: str) -> dict:
+    """Manual changes saved from the deal pages ({"deals": {deal_id: {...}}}). Empty if there are
+    none, or if they were saved with a different password (they can't be read then)."""
+    if not path.exists() or not password:
+        return {}
+    try:
+        data = open_json(path.read_text(), page_key(password))
+    except Exception:  # wrong password or damaged file; never crash the sync over it
+        return {"_unreadable": True}
+    return data if isinstance(data, dict) else {}
+
+
 def lock_pages(out_dir: Path, password: str) -> list[str]:
     key = page_key(password)
     done = []
@@ -155,12 +182,14 @@ LOCK_TEMPLATE = """<!DOCTYPE html>
   if (!blob || !window.crypto || !crypto.subtle) { document.getElementById("off").hidden = false; return; }
   var b64 = function (s) { return Uint8Array.from(atob(s), function (c) { return c.charCodeAt(0); }); };
   var store = function () { try { return localStorage.getItem(KEY) ? localStorage : sessionStorage; } catch (e) { return null; } };
-  function open(raw) {
+  function open(raw, keep) {
     var data = b64(blob);
     return crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["decrypt"])
       .then(function (k) { return crypto.subtle.decrypt({ name: "AES-GCM", iv: data.slice(0, 12) }, k, data.slice(12)); })
       .then(function (buf) {
         var page = new TextDecoder().decode(buf);
+        // save the key first: the page reads it to load and save your edits
+        if (keep != null) try { (keep ? localStorage : sessionStorage).setItem(KEY, btoa(String.fromCharCode.apply(null, raw))); } catch (e) {}
         document.open(); document.write(page); document.close();
       });
   }
@@ -179,10 +208,7 @@ LOCK_TEMPLATE = """<!DOCTYPE html>
     e.preventDefault(); msg.textContent = "Unlocking…";
     var keep = document.getElementById("keep").checked;
     derive(document.getElementById("pw").value).then(function (bits) {
-      var raw = new Uint8Array(bits);
-      return open(raw).then(function () {
-        try { (keep ? localStorage : sessionStorage).setItem(KEY, btoa(String.fromCharCode.apply(null, raw))); } catch (e) {}
-      });
+      return open(new Uint8Array(bits), keep);
     }).catch(function () { msg.textContent = "That password didn't work."; document.getElementById("pw").select(); });
   });
 })();

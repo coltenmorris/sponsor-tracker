@@ -32,6 +32,8 @@ UNFINISHED_ACCEPTED = {"Agreed", "Contract sent", "In progress"}
 # Long threads (careful_review_min_messages or more emails) are read in full, from scratch, with
 # extra instructions and then audited in a second pass. Bump to re-read every long thread once.
 CAREFUL_VERSION = 3
+# Bump to re-read every accepted deal (finished ones too) once, for payment tracking.
+PAYMENT_VERSION = 1  # 1: payment_status, invoiced_date, paid_date, payment_history
 from .verify import verify_sender
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -114,6 +116,10 @@ def run(cfg: dict, gmail, extractor, store: Store, dry_run: bool = False, check_
                 if r.get("deadline_version", 0) < DEADLINE_VERSION
                 and (r.get("status") in UNFINISHED_ACCEPTED
                      or any(isinstance(d, dict) and d.get("status") in UNFINISHED_ACCEPTED for d in r.get("deals") or []))}
+    refresh |= {tid for tid, r in store.partnerships.items()
+                if r.get("payment_version", 0) < PAYMENT_VERSION
+                and (r.get("status") in ACCEPTED_STATUSES
+                     or any(isinstance(d, dict) and d.get("status") in ACCEPTED_STATUSES for d in r.get("deals") or []))}
     careful_min = int(cfg.get("careful_review_min_messages") or 2)
     careful_chars = int(cfg.get("careful_review_max_chars") or 300000)
     refresh |= {tid for tid, r in store.partnerships.items()
@@ -277,6 +283,7 @@ def run(cfg: dict, gmail, extractor, store: Store, dry_run: bool = False, check_
                 "i_replied": any(m.from_email == me for m in msgs),
                 "extract_version": EXTRACT_VERSION,
                 "deadline_version": DEADLINE_VERSION,
+                "payment_version": PAYMENT_VERSION,
                 "careful_version": CAREFUL_VERSION if len(msgs) >= careful_min else 0,
                 "note_hash": bn[1] if bn else None,
             }
@@ -382,16 +389,51 @@ def apply_label(gmail, tid: str, ver: dict, prefix: str) -> None:
     gmail.set_thread_label(tid, f"{prefix}/{bucket}", family)
 
 
+def rebuild_site(cfg: dict, store: Store, password: str) -> dict:
+    """Build docs/ from the saved deals plus your edits (docs/edits.enc), then lock it."""
+    from .site import build_site
+    from .vault import lock_pages, page_key, placeholder_pages, read_edits, seal_json
+
+    docs = ROOT / "docs"
+    edits = read_edits(docs / "edits.enc", password)
+    counts = build_site(store.sorted_records(), store.state.get("last_run"), docs,
+                        move_to_unanswered=cfg.get("move_to_unanswered"),
+                        quiet_after_days=int(cfg.get("counteroffer_quiet_after_days", 21)),
+                        reply_after_days=int(cfg.get("needs_reply_unanswered_after_days", 21)),
+                        fixed_deals=cfg.get("fixed_deals"), edits=edits)
+    summary = counts.pop("_summary", None)
+    if password:
+        lock_pages(docs, password)  # publish only the password screen
+        if summary is not None:
+            (docs / "summary.enc").write_text(seal_json(summary, page_key(password)))  # for the homepage
+    else:
+        placeholder_pages(docs)  # never leave readable deal pages in docs/
+        (docs / "summary.enc").unlink(missing_ok=True)
+    if edits.get("_unreadable"):
+        log.warning("docs/edits.enc could not be read with SITE_PASSWORD; your saved changes are not shown")
+    log.info("Website rebuilt: %s", counts)
+    return counts
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry-run", action="store_true", help="preview only; save nothing")
     ap.add_argument("--config", type=Path)
     ap.add_argument("--since", help="historic sync: search from this date (YYYY-MM-DD, Eastern time)")
     ap.add_argument("--max-calls", type=int, help="override max_llm_calls_per_run for this run")
+    ap.add_argument("--rebuild-site", action="store_true",
+                    help="only rebuild the website from the saved deals and your edits (no Gmail, no AI calls)")
     args = ap.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
 
     cfg = load_config(args.config)
+    if args.rebuild_site:
+        password = os.environ.get("SITE_PASSWORD", "")
+        if os.environ.get("GITHUB_ACTIONS") == "true" and not password:
+            log.error("The SITE_PASSWORD secret is not set, so the site can't be rebuilt.")
+            return 1
+        rebuild_site(cfg, Store(ROOT / "data"), password)
+        return 0
     from .google_clients import Gmail, Sheet, credentials_from_env
 
     sheet_id = os.environ.get("GOOGLE_SHEET_ID", "").strip()
@@ -435,19 +477,7 @@ def main(argv=None) -> int:
     if in_repo or not sheet:
         store.save(ROOT / "PARTNERSHIPS.md")  # the workflow commits these when save_deals_to_repo
         if in_repo:
-            from .site import build_site
-
-            counts = build_site(store.sorted_records(), store.state.get("last_run"), ROOT / "docs",
-                                move_to_unanswered=cfg.get("move_to_unanswered"),
-                                quiet_after_days=int(cfg.get("counteroffer_quiet_after_days", 21)),
-                                reply_after_days=int(cfg.get("needs_reply_unanswered_after_days", 21)),
-                                fixed_deals=cfg.get("fixed_deals"))
-            from .vault import lock_pages, placeholder_pages
-            if password:
-                lock_pages(ROOT / "docs", password)  # publish only the password screen
-            else:
-                placeholder_pages(ROOT / "docs")  # never leave readable deal pages in docs/
-            log.info("Website rebuilt: %s", counts)
+            rebuild_site(cfg, store, password)
         log.info("Saved to data/ and PARTNERSHIPS.md")
     if sheet:
         try:

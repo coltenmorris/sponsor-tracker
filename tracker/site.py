@@ -19,6 +19,8 @@ from pathlib import Path
 import copy
 
 from .dates import fill_promised_drafts
+from .payments import (PAY_CATS, PAY_LABEL, PAY_RANK, PAY_SHORT, PAY_STATUSES, PAY_TONE, apply_edits,
+                       money_summary, pay_category, pay_rank, payment_status, scam_flag)
 
 UNANSWERED_STATUSES = {"New inquiry", "Awaiting my reply"}
 ACCEPTED_STATUSES = {"Agreed", "Contract sent", "In progress", "Completed"}
@@ -134,7 +136,7 @@ DEAL_ONLY = {
     "title", "partnership_type", "deliverables", "deliverable_items", "draft_due_date", "post_due_date",
     "start_date", "end_date", "deadlines_text", "compensation_amount", "compensation_currency",
     "compensation_type", "compensation_text", "status", "creator_accepted", "acceptance_evidence", "accepted_date",
-    "source_emails",
+    "source_emails", "payment_status", "invoiced_date", "paid_date", "payment_history",
 }
 
 
@@ -434,6 +436,27 @@ def deal_details(r: dict) -> dict:
         "sources": r.get("source_emails") or "",
         "agency": r.get("agency_name") or "",
         "gmail": f"https://mail.google.com/mail/#all/{r.get('thread_id')}",
+        **_payment_details(r),
+    }
+
+
+def _payment_details(r: dict) -> dict:
+    acc = is_accepted(r)
+    st, src = payment_status(r, acc)
+    flag = scam_flag(r)
+    edit = r.get("_edit") or {}
+    hist = [{"date": _date(h.get("date")) if _iso(h.get("date")) else (h.get("date") or ""), "event": h.get("event") or ""}
+            for h in (r.get("payment_history") or []) if isinstance(h, dict) and h.get("event")]
+    return {
+        "editable": acc or bool(edit) or norm_status(r) in ACCEPTED_STATUSES,
+        "paystatus": st or "", "paylabel": PAY_LABEL.get(st, "") if st else "", "paysource": src,
+        "invoiced": _date(r.get("invoiced_date")) if _iso(r.get("invoiced_date")) else "",
+        "paid": _date(r.get("paid_date")) if _iso(r.get("paid_date")) else "",
+        "payhist": hist,
+        "edit": {k: edit.get(k) for k in ("status", "payment_status", "paid_date", "amount_paid", "note", "at")
+                 if edit.get(k) not in (None, "")},
+        "amount": r.get("compensation_amount") if (r.get("compensation_currency") or "USD") != "%" else None,
+        "flag": flag[0] if flag else "", "flagwhy": flag[2] if flag else "",
     }
 
 
@@ -503,6 +526,8 @@ def _cell(r: dict, c: str, child: bool = False, today: str | None = None) -> str
         body = (f'<span class="full">{_e(label)}</span><span class="short">{_e(short)}</span>' if short else _e(label))
         if label.endswith("% commission"):
             body = f'<span class="full">{_e(label)}</span><span class="short">{_e(label.split()[0])}</span>'
+        if key is None or key <= 0:  # no amount: real-money offers still sort above product-only ones
+            key = {"paid": -1, "affiliate": -2, "gifting": -3, "none": -4}[pay_category(r)]
         return _td(body, sort=key, title=r.get("compensation_text") or label, raw=True, cls="c-pay num")
     if c == "deliverables":
         d = r.get("deliverables") or [it.get("item") for it in (r.get("deliverable_items") or []) if isinstance(it, dict)]
@@ -529,6 +554,28 @@ def _cell(r: dict, c: str, child: bool = False, today: str | None = None) -> str
         return _td(start, sort=key, title=tip, cls="c-dates")
     if c == "score":
         return _score_cell(r)
+    if c == "payment":
+        st, src = payment_status(r, is_accepted(r))
+        did = deal_id(r)
+        if not st:
+            return _td("", sort="9", cls="c-payst")
+        tip = {"you": "Set by you", "emails": "From the emails", "guess": "Guessed from the pay notes"}[src]
+        if r.get("paid_date") and st == "Paid":
+            tip += f". Paid {_date(r['paid_date'])}"
+        elif r.get("invoiced_date") and st in ("Invoiced", "Partly paid"):
+            tip += f". Invoiced {_date(r['invoiced_date'])}"
+        mark = ' <span class="by-you" aria-label="set by you">●</span>' if src == "you" else ""
+        body = (f'<button type="button" class="paybtn" data-deal="{_e(did)}" data-focus="pay" aria-haspopup="dialog" '
+                f'title="{_e(tip)}. Tap to change."><span class="pill {PAY_TONE[st]}"><span class="full">'
+                f'{_e(PAY_LABEL[st])}</span><span class="short">{_e(PAY_SHORT[st])}</span></span>{mark}</button>')
+        return _td(body, sort=str(PAY_RANK.get(st, 9)), raw=True, cls="c-payst")
+    if c == "flag":
+        f = scam_flag(r)
+        v = (r.get("verification") or {}).get("score")
+        key = v if isinstance(v, (int, float)) else 50
+        if not f:
+            return _td("", sort=key, cls="c-flag")
+        return _td(_pill(f[0], f[1], f[2]), sort=key, raw=True, cls="c-flag")
     if c == "last":
         d = (r.get("last_message_date") or "")[:10]
         full = _date(d)
@@ -543,11 +590,13 @@ HEAD = {
     "deliverables": "Deliverables", "dates": "Starts",
     "due": '<span class="full">Next due</span><span class="short">Due</span>',
     "score": '<span class="full">Sender</span><span class="short">Score</span>',
+    "payment": "Payment", "flag": "Sender check",
     "last": '<span class="full">Last email</span><span class="short">Date</span>',
 }
 NUMERIC = {"pay", "score"}
 CLS = {"brand": "c-brand", "type": "c-type", "status": "c-status", "pay": "c-pay num",
-       "deliverables": "c-deliv", "dates": "c-dates", "due": "c-due", "score": "c-score num", "last": "c-last num"}
+       "deliverables": "c-deliv", "dates": "c-dates", "due": "c-due", "score": "c-score num", "last": "c-last num",
+       "payment": "c-payst", "flag": "c-flag"}
 
 
 def _group_head(rows: list[dict], cols: list[str], today: str | None = None) -> str:
@@ -599,6 +648,16 @@ def _group_head(rows: list[dict], cols: list[str], today: str | None = None) -> 
                 cells.append(_cell(rows[0], "due", today=today))
         elif c == "last":
             cells.append(_cell(max(rows, key=lambda x: x.get("last_message_date") or ""), "last"))
+        elif c == "payment":
+            sts = {payment_status(x, is_accepted(x))[0] for x in rows} - {None}
+            if len(sts) == 1:
+                st = sts.pop()
+                cells.append(_td(_pill(PAY_LABEL[st], PAY_TONE[st]), sort=str(PAY_RANK.get(st, 9)), raw=True, cls="c-payst"))
+            else:
+                cells.append(_td(_pill("Mixed", "info", "Open the group to see each deal") if sts else "",
+                                 sort="5", raw=True, cls="c-payst"))
+        elif c == "flag":
+            cells.append(_cell(rows[0], "flag"))
         else:
             cells.append(_td(""))
     return (f'<tr class="group-head" tabindex="0" aria-expanded="false" '
@@ -606,11 +665,11 @@ def _group_head(rows: list[dict], cols: list[str], today: str | None = None) -> 
 
 
 def _table(rows: list[dict], cols: list[str], table_id: str, empty: str, row_attr=None,
-           today: str | None = None) -> str:
+           today: str | None = None, sorted_by: str = "last") -> str:
     """Rows are grouped by brand: one <tbody> per brand, so sorting keeps a brand's deals together."""
     head = "".join(
         f'<th scope="col" class="{CLS[c]}" data-type="{"num" if c in NUMERIC else "text"}"'
-        f'{" aria-sort=descending" if c == "last" else ""}><button type="button">{HEAD[c]}</button></th>'
+        f'{" aria-sort=descending" if c == sorted_by else ""}><button type="button">{HEAD[c]}</button></th>'
         for c in cols
     )
     groups: dict[str, list[dict]] = {}
@@ -787,15 +846,150 @@ SCRIPT = """
     row(dl, 'Pay', d.pay); row(dl, 'Deadlines', d.deadlines); row(dl, 'You agreed', d.accepted);
     row(dl, 'Next step', d.next); row(dl, 'Agency', d.agency); row(dl, 'Summary', d.summary);
     row(dl, 'From the emails', d.sources);
+    if (d.flag) row(dl, d.flag, d.flagwhy);
     body.appendChild(dl);
+    if (d.editable) body.appendChild(payBlock(id, d));
     var a = el('a', 'pop-link', 'Open the email thread'); a.href = d.gmail; a.target = '_blank'; a.rel = 'noopener';
     body.appendChild(a);
     if (pop.showModal) pop.showModal(); else pop.setAttribute('open', '');
   }
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('[data-deal]');
-    if (b) { e.preventDefault(); openDeal(b.dataset.deal); }
+    if (b) {
+      e.preventDefault(); openDeal(b.dataset.deal);
+      if (b.dataset.focus === 'pay') { var f = pop.querySelector('.pay-edit'); if (f) { f.scrollIntoView({ block: 'start' }); var s = f.querySelector('select'); if (s) s.focus(); } }
+    }
   });
+
+  // ---------- Payment and status: shown in the pop-up, saved encrypted to the repo ----------
+  var PAY = __PAY_JSON__, PAYLABEL = __PAYLABEL_JSON__, TONE = __TONE_JSON__;
+  var API = 'https://api.github.com/repos/coltenmorris/sponsor-tracker/contents/docs/edits.enc';
+  function fromB64(s) { return Uint8Array.from(atob(s), function (c) { return c.charCodeAt(0); }); }
+  function toB64(u) { var s = ''; for (var i = 0; i < u.length; i++) s += String.fromCharCode(u[i]); return btoa(s); }
+  function pageKey() {
+    var k = null; try { k = localStorage.getItem('deals-key') || sessionStorage.getItem('deals-key'); } catch (e) {}
+    if (!k) return Promise.reject(new Error('Unlock the page again (the password is not saved in this tab).'));
+    return crypto.subtle.importKey('raw', fromB64(k), 'AES-GCM', false, ['encrypt', 'decrypt']);
+  }
+  function seal(obj) {
+    var iv = crypto.getRandomValues(new Uint8Array(12));
+    return pageKey().then(function (k) { return crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, k, new TextEncoder().encode(JSON.stringify(obj))); })
+      .then(function (ct) { return JSON.stringify({ v: 1, iv: toB64(iv), ct: toB64(new Uint8Array(ct)) }); });
+  }
+  function unseal(text) {
+    var d = JSON.parse(text);
+    return pageKey().then(function (k) { return crypto.subtle.decrypt({ name: 'AES-GCM', iv: fromB64(d.iv) }, k, fromB64(d.ct)); })
+      .then(function (b) { return JSON.parse(new TextDecoder().decode(b)); },
+            function () { throw new Error('Your saved changes were made with a different password, so they were not touched.'); });
+  }
+  function gh(token, opts) {
+    opts = opts || {}; opts.headers = { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json' }; opts.cache = 'no-store';
+    return fetch(API + (opts.method ? '' : '?ref=main&t=' + Date.now()), opts);
+  }
+  function loadEdits(token) {
+    return gh(token).then(function (r) {
+      if (r.status === 404) return { sha: null, edits: { deals: {} } };
+      if (r.status === 401 || r.status === 403) throw new Error('GitHub did not accept the token. Check it can read and write this repo\\'s contents.');
+      if (!r.ok) throw new Error('GitHub answered ' + r.status + '. Try again in a minute.');
+      return r.json().then(function (j) {
+        return unseal(new TextDecoder().decode(fromB64(j.content.replace(/\\s/g, '')))).then(function (e) {
+          if (!e.deals) e.deals = {}; return { sha: j.sha, edits: e };
+        });
+      });
+    });
+  }
+  function saveEdit(token, id, change, tries) {
+    return loadEdits(token).then(function (st) {
+      if (change) st.edits.deals[id] = change; else delete st.edits.deals[id];
+      return seal(st.edits).then(function (txt) {
+        var body = { message: 'Update deal edits', content: btoa(txt), branch: 'main' };
+        if (st.sha) body.sha = st.sha;
+        return gh(token, { method: 'PUT', body: JSON.stringify(body) });
+      });
+    }).then(function (r) {
+      if (r.ok) return;
+      if ((r.status === 409 || r.status === 422) && (tries || 0) < 2) return saveEdit(token, id, change, (tries || 0) + 1);
+      if (r.status === 401 || r.status === 403 || r.status === 404) throw new Error('GitHub did not accept the token. It needs Contents: Read and write on sponsor-tracker.');
+      throw new Error('GitHub answered ' + r.status + '. Try again in a minute.');
+    });
+  }
+  function token() { try { return localStorage.getItem('gh-token') || ''; } catch (e) { return ''; } }
+  function field(label, input) { var l = el('label', 'pe-f'); l.appendChild(el('span', null, label)); l.appendChild(input); return l; }
+  function select(opts, val) {
+    var s = el('select'); opts.forEach(function (o) { var x = el('option', null, o[1]); x.value = o[0]; if (o[0] === (val || '')) x.selected = true; s.appendChild(x); }); return s;
+  }
+  function paintCells(id, st) {
+    document.querySelectorAll('.paybtn[data-deal="' + id + '"]').forEach(function (b) {
+      var pill = b.querySelector('.pill'); if (!pill || !st) return;
+      pill.className = 'pill ' + (TONE[st] || 'info'); pill.textContent = PAYLABEL[st] || st;
+      if (!b.querySelector('.by-you')) { var m = el('span', 'by-you', ' ●'); m.setAttribute('aria-label', 'set by you'); b.appendChild(m); }
+    });
+  }
+  function payBlock(id, d) {
+    var box = el('section', 'pay-edit'); var ed = d.edit || {};
+    box.appendChild(el('h4', null, 'Payment'));
+    var now = el('p', 'pe-now');
+    now.appendChild(el('span', 'pill ' + (TONE[d.paystatus] || 'mute'), d.paylabel || 'Not tracked'));
+    now.appendChild(el('span', 'pe-src', { you: 'Set by you', emails: 'From the emails', guess: 'Guessed from the pay notes' }[d.paysource] || ''));
+    box.appendChild(now);
+    var facts = el('dl', 'pop-dl');
+    row(facts, 'Invoiced', d.invoiced); row(facts, 'Paid', d.paid);
+    if (ed.note) row(facts, 'Your note', ed.note);
+    if (facts.childNodes.length) box.appendChild(facts);
+    if (d.payhist && d.payhist.length) {
+      var ol = el('ol', 'pe-hist');
+      d.payhist.forEach(function (h) { var li = el('li'); li.appendChild(el('span', 'pe-d', h.date || '')); li.appendChild(el('span', null, h.event)); ol.appendChild(li); });
+      box.appendChild(el('h5', null, 'Invoice and payment history')); box.appendChild(ol);
+    }
+    var form = el('form', 'pe-form');
+    var auto = 'Automatic' + (d.paysource && d.paysource !== 'you' && d.paylabel ? ' (' + d.paylabel.toLowerCase() + ')' : '');
+    var payS = select([['', auto]].concat(PAY.map(function (k) { return [k, PAYLABEL[k]]; })), ed.payment_status);
+    var stS = select([['', 'Automatic (from the emails)'], ['In progress', 'In progress'], ['Completed', 'Completed'], ['Declined', 'Declined']], ed.status);
+    var paidI = el('input'); paidI.type = 'date'; paidI.value = ed.paid_date || '';
+    var amtI = el('input'); amtI.type = 'number'; amtI.min = '0'; amtI.step = '0.01'; amtI.placeholder = d.amount ? 'of ' + d.amount : ''; amtI.value = ed.amount_paid || '';
+    var noteI = el('input'); noteI.type = 'text'; noteI.maxLength = 200; noteI.value = ed.note || ''; noteI.placeholder = 'e.g. paid by PayPal';
+    var paidF = field('Paid on', paidI), amtF = field('Amount received', amtI);
+    function sync() { var v = payS.value; paidF.hidden = !(v === 'Paid' || v === 'Partly paid'); amtF.hidden = v !== 'Partly paid';
+      if (v === 'Paid' && !paidI.value) paidI.value = new Date().toISOString().slice(0, 10); }
+    payS.addEventListener('change', sync);
+    form.appendChild(field('Payment', payS)); form.appendChild(paidF); form.appendChild(amtF);
+    form.appendChild(field('Deal status', stS)); form.appendChild(field('Note', noteI));
+    var tokI = null;
+    if (!token()) {
+      var tk = el('div', 'pe-token');
+      tk.appendChild(el('p', null, 'To save changes from this device, paste a GitHub token once. Create one at github.com/settings/personal-access-tokens/new: Only select repositories, sponsor-tracker; Permissions, Contents: Read and write. It is kept only on this device.'));
+      tokI = el('input'); tokI.type = 'password'; tokI.autocomplete = 'off'; tk.appendChild(field('GitHub token', tokI));
+      form.appendChild(tk);
+    }
+    var btns = el('div', 'pe-btns');
+    var save = el('button', 'pe-save', 'Save'); save.type = 'submit'; btns.appendChild(save);
+    if (Object.keys(ed).length) { var clr = el('button', 'pe-clear', 'Use automatic'); clr.type = 'button'; btns.appendChild(clr); }
+    var msg = el('p', 'pe-msg'); msg.setAttribute('role', 'status');
+    form.appendChild(btns); form.appendChild(msg); sync();
+    function go(change) {
+      var t = tokI ? tokI.value.trim() : token();
+      if (!t) { msg.textContent = 'Paste a GitHub token first.'; return; }
+      msg.textContent = 'Saving…'; save.disabled = true;
+      saveEdit(t, id, change).then(function () {
+        if (tokI) try { localStorage.setItem('gh-token', t); } catch (e) {}
+        d.edit = change || {}; if (change && change.payment_status) { paintCells(id, change.payment_status); d.paystatus = change.payment_status; d.paylabel = PAYLABEL[change.payment_status]; d.paysource = 'you'; }
+        msg.textContent = 'Saved. Totals and tables catch up in about two minutes.';
+      }, function (err) { msg.textContent = err.message; }).then(function () { save.disabled = false; });
+    }
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var c = { at: new Date().toISOString() };
+      if (payS.value) c.payment_status = payS.value;
+      if (stS.value) c.status = stS.value;
+      if (!paidF.hidden && paidI.value) c.paid_date = paidI.value;
+      if (!amtF.hidden && amtI.value) c.amount_paid = parseFloat(amtI.value);
+      if (noteI.value.trim()) c.note = noteI.value.trim();
+      go(Object.keys(c).length > 1 ? c : null);
+    });
+    if (clr) clr.addEventListener('click', function () { go(null); });
+    box.appendChild(form);
+    return box;
+  }
   if (pop) {
     pop.querySelector('.pop-x').addEventListener('click', function () { pop.close ? pop.close() : pop.removeAttribute('open'); });
     pop.addEventListener('click', function (e) { if (e.target === pop) pop.close(); });  // click outside
@@ -816,10 +1010,11 @@ SCRIPT = """
   // Search box + section filter chips
   var q = document.getElementById('q'), chips = document.querySelectorAll('.chip[data-section]');
   var actionOnly = false, dueChips = document.querySelectorAll('.chip[data-due]');
-  var on = document.querySelector('.chip.on');
+  var on = document.querySelector('.chip.on[data-section]');
   var section = on ? on.dataset.section : null;
+  var payCat = 'all', payChips = document.querySelectorAll('.chip[data-pay]');
   function apply() {
-    var term = (q.value || '').toLowerCase().trim();
+    var term = (q.value || '').toLowerCase().trim(), catN = {};
     document.querySelectorAll('table.filterable').forEach(function (t) {
       var shown = 0;
       Array.prototype.forEach.call(t.tBodies, function (b) {
@@ -830,8 +1025,9 @@ SCRIPT = """
         Array.prototype.forEach.call(b.rows, function (r) {
           if (r.classList.contains('group-head')) return;
           var text = brand + ' ' + r.textContent.toLowerCase();
-          var ok = (!section || r.dataset.section === section) && (!term || text.indexOf(term) > -1)
-          && (!actionOnly || due(r.dataset.next));
+          var base = (!section || r.dataset.section === section) && (!term || text.indexOf(term) > -1);
+          if (base && r.dataset.pay) catN[r.dataset.pay] = (catN[r.dataset.pay] || 0) + 1;
+          var ok = base && (!actionOnly || due(r.dataset.next)) && (payCat === 'all' || r.dataset.pay === payCat);
           r.hidden = !ok; if (ok) { inGroup++; shown++; }
         });
         if (head) head.hidden = inGroup === 0;
@@ -840,12 +1036,20 @@ SCRIPT = """
       });
       var empty = t.querySelector('.empty-row'); if (empty) empty.hidden = shown > 0;
     });
+    document.querySelectorAll('[data-n]').forEach(function (s) { s.textContent = catN[s.dataset.n] || 0; });
   }
   q.addEventListener('input', apply);
   dueChips.forEach(function (c) {
     c.addEventListener('click', function () {
       actionOnly = c.dataset.due === 'only';
       dueChips.forEach(function (x) { var on = x === c; x.classList.toggle('on', on); x.setAttribute('aria-pressed', String(on)); });
+      apply();
+    });
+  });
+  payChips.forEach(function (c) {
+    c.addEventListener('click', function () {
+      payCat = c.dataset.pay;
+      payChips.forEach(function (x) { var on = x === c; x.classList.toggle('on', on); x.setAttribute('aria-pressed', String(on)); });
       apply();
     });
   });
@@ -858,6 +1062,8 @@ SCRIPT = """
   apply();
 })();
 </script>"""
+SCRIPT = (SCRIPT.replace("__PAY_JSON__", json.dumps(PAY_STATUSES))
+          .replace("__PAYLABEL_JSON__", json.dumps(PAY_LABEL)).replace("__TONE_JSON__", json.dumps(PAY_TONE)))
 
 
 def _asset_version(out_dir: Path, name: str) -> str:
@@ -1004,9 +1210,9 @@ def _stat(label: str, value: str, href: str | None = None) -> str:
     return f'<a class="stat" href="{href}">{inner}</a>' if href else f'<span class="stat">{inner}</span>'
 
 
-MAIN_COLS = ["brand", "type", "status", "pay", "deliverables", "due", "last"]
+MAIN_COLS = ["brand", "type", "status", "pay", "payment", "deliverables", "due", "last"]
 DISCUSS_COLS = ["brand", "type", "status", "pay", "deliverables", "due", "last"]
-INBOX_COLS = ["brand", "type", "pay", "deliverables", "last"]
+INBOX_COLS = ["brand", "type", "pay", "flag", "deliverables", "last"]
 
 
 def _norm(name: str) -> str:
@@ -1025,15 +1231,60 @@ def moved_to_unanswered(r: dict, brands: list[str] | None) -> bool:
     return False
 
 
+def _money_section(m: dict, today: str) -> str:
+    try:
+        t = datetime.strptime(today, "%Y-%m-%d")
+    except ValueError:
+        t = datetime.now(timezone.utc)
+    owed = m["waiting"] + m["to_invoice"]
+    def usd(x):
+        return _money(round(x, 2), "USD")
+    tiles = (f'<div class="m"><span class="m-v">{usd(m["month"])}</span><span class="m-l">Earned in {t:%B}</span></div>'
+             f'<div class="m"><span class="m-v">{usd(m["year"])}</span><span class="m-l">Earned in {t.year}</span></div>'
+             f'<div class="m owed"><span class="m-v">{usd(owed)}</span><span class="m-l">Still owed</span>'
+             f'<span class="m-s">{usd(m["waiting"])} waiting for payment · {usd(m["to_invoice"])} not invoiced yet</span></div>')
+    rows = []
+    for x in m["owed"]:
+        r, st = x["r"], x["status"]
+        name = r.get("brand_name") or "Unknown brand"
+        title = deal_label(r) if r.get("_deal_n", 1) > 1 else ""
+        inv = _date(r.get("invoiced_date")) if _iso(r.get("invoiced_date")) else ""
+        rows.append(
+            f'<tr><th scope="row" class="mo-brand" title="{_e(name + (": " + title if title else ""))}">{_e(name)}'
+            + (f'<span class="mo-deal">{_e(title)}</span>' if title else "") + "</th>"
+            f'<td class="num">{_e(usd(x["amount"]))}</td>'
+            f'<td><button type="button" class="paybtn" data-deal="{_e(deal_id(r))}" data-focus="pay" aria-haspopup="dialog">'
+            f'<span class="pill {PAY_TONE[st]}">{_e(PAY_LABEL[st])}</span></button></td>'
+            f'<td class="mo-inv">{_e("Invoiced " + inv if inv else "")}</td></tr>')
+    notes = []
+    if m["undated_paid"]:
+        notes.append(f'{m["undated_paid"]} paid deal{"s have" if m["undated_paid"] != 1 else " has"} no paid date, '
+                     "so the last email date is used. Set it from the deal to make the month right.")
+    if m["unpriced"]:
+        notes.append(f'{m["unpriced"]} accepted deal{"s have" if m["unpriced"] != 1 else " has"} no amount in the emails '
+                     "and {} not counted.".format("are" if m["unpriced"] != 1 else "is"))
+    if m["other_currency"]:
+        notes.append(f'{m["other_currency"]} deal{"s are" if m["other_currency"] != 1 else " is"} in another currency and not counted.')
+    table = ('<div class="table-wrap"><table class="deals compact money-owed"><thead><tr><th scope="col">Owed by</th>'
+             '<th scope="col" class="num">Amount</th><th scope="col">Payment</th><th scope="col">Invoice</th></tr></thead>'
+             f'<tbody>{"".join(rows)}</tbody></table></div>') if rows else '<p class="hint">Nothing owed right now.</p>'
+    return ('<section class="money" aria-label="Money"><h2 class="sec">Money</h2>'
+            '<p class="hint">From the emails, plus anything you changed. Tap a payment status to change it.</p>'
+            f'<div class="money-grid">{tiles}</div>{table}'
+            + "".join(f'<p class="hint">{_e(n)}</p>' for n in notes) + "</section>")
+
+
 def build_site(records: list[dict], last_run: str | None, out_dir: Path, today: str | None = None,
                move_to_unanswered: list[str] | None = None, quiet_after_days: int = QUIET_AFTER_DAYS,
-               reply_after_days: int = QUIET_AFTER_DAYS, fixed_deals: dict | None = None) -> dict:
-    """Write index.html and unanswered.html; return the counts."""
+               reply_after_days: int = QUIET_AFTER_DAYS, fixed_deals: dict | None = None,
+               edits: dict | None = None) -> dict:
+    """Write index.html and unanswered.html; return the counts (and "_summary" for the homepage)."""
     groups = {k: [] for k in ("accepted", "past", "discussion", "unanswered", "declined", "quiet")}
     # draft dates promised in the notes count too, even if the draft due field was left empty
     records = [fill_promised_drafts(copy.deepcopy(r)) for r in records]
     records = apply_fixed_deals(records, fixed_deals)
     rows = [d for r in records for d in deal_rows(r)]
+    n_edited = apply_edits(rows, edits, deal_id)
     # newest email first; within one thread, deals in order (Deal 1, Deal 2, ...)
     rows.sort(key=lambda r: r.get("_deal_i", 0))
     rows.sort(key=lambda r: r.get("last_message_date") or "", reverse=True)
@@ -1066,9 +1317,13 @@ def build_site(records: list[dict], last_run: str | None, out_dir: Path, today: 
                    '<button type="button" class="chip on" data-due="all" aria-pressed="true">All deals</button>'
                    '<button type="button" class="chip" data-due="only" aria-pressed="false">Only deals with something due</button>'
                    '</div>')
-    page1 = (_needs_action(groups["accepted"], today)
+    money = money_summary(accepted, today, is_accepted)
+    warn = ('<p class="banner">Your saved changes could not be read with the current password, so they are not '
+            'shown. They come back if the password is changed back.</p>' if (edits or {}).get("_unreadable") else "")
+    page1 = (warn + _needs_action(groups["accepted"], today)
              + '<h2 class="sec">This week</h2>'
              + _calendar(groups["accepted"])
+             + _money_section(money, today)
              + action_chip
              + f'<h2>Accepted <span class="count">{len(accepted)}</span></h2>'
              + '<p class="hint">You agreed to both the pay and the deliverables. Hover a status to see your reply.</p>'
@@ -1085,9 +1340,19 @@ def build_site(records: list[dict], last_run: str | None, out_dir: Path, today: 
         for k in ("unanswered", "declined", "quiet")
     )
     inbox = groups["unanswered"] + groups["declined"] + groups["quiet"]
+    # real money first, biggest first (stable: newest first within each); each filter tab in turn, so a
+    # brand's place in "Awaiting reply" never comes from a declined or quiet deal
+    sec_order = {"unanswered": 0, "declined": 1, "quiet": 2}
+    inbox.sort(key=lambda r: (sec_order[r["_section"]], pay_rank(r)))
+    cat_n = {k: sum(1 for r in groups["unanswered"] if pay_category(r) == k) for k, _ in PAY_CATS}
+    pay_chips = ('<button type="button" class="chip on" data-pay="all" aria-pressed="true">Any pay</button>'
+                 + "".join(f'<button type="button" class="chip" data-pay="{k}" aria-pressed="false">{label} '
+                           f'<span data-n="{k}">{cat_n[k]}</span></button>' for k, label in PAY_CATS))
     page2 = (f'<div class="chips" role="group" aria-label="Show">{chips}</div>'
+             f'<div class="chips pay-chips" role="group" aria-label="Pay">{pay_chips}</div>'
+             + '<p class="hint">Sorted by pay: real money first, biggest first. Tap a column name to sort another way.</p>'
              + _table(inbox, INBOX_COLS, "inbox", "Nothing here.",
-                      lambda r: f' data-section="{r["_section"]}"'))
+                      lambda r: f' data-section="{r["_section"]}" data-pay="{pay_category(r)}"', sorted_by="pay"))
 
     out_dir.mkdir(parents=True, exist_ok=True)
     v = {"css_v": _asset_version(out_dir, "style.css"), "js_v": "0"}
@@ -1102,4 +1367,17 @@ def build_site(records: list[dict], last_run: str | None, out_dir: Path, today: 
     (out_dir / "unanswered.html").write_text(_page("Unanswered", "inbox", counts, when, page2, details=d2,
                                                    words=("The", "Unanswered"), aside=stats2,
                                                    lede="Brand emails you haven't replied to, deals you declined and threads that went quiet.", **v))
-    return {**n, **counts}
+    # Homepage summary (encrypted by the caller): what is due soon
+    due = []
+    for r in groups["accepted"]:
+        if norm_status(r) in ("Completed", "Declined"):
+            continue
+        for d, kind, what in deadlines(r):
+            due.append({"date": d, "kind": kind, "brand": r.get("brand_name") or "Unknown brand", "what": what})
+    due.sort(key=lambda x: (x["date"], x["kind"] != "Draft"))
+    summary = {
+        "updated": when, "due": due,
+        "owed": round(money["waiting"] + money["to_invoice"], 2), "waiting": round(money["waiting"], 2),
+        "month": round(money["month"], 2), "awaiting_reply": n["unanswered"],
+    }
+    return {**n, **counts, "edited": n_edited, "_summary": summary}

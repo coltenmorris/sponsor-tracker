@@ -1,0 +1,48 @@
+name: Rebuild site
+
+# Runs when you save a change from the deal page (docs/edits.enc), so the tables, totals and
+# homepage summary catch up within a couple of minutes. Rebuilds from the saved deals only:
+# no Gmail, no AI calls, nothing is spent.
+
+on:
+  push:
+    branches: [main]
+    paths: [docs/edits.enc]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: partnership-sync   # never at the same time as a sync
+  cancel-in-progress: false
+
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Rebuild
+        env:
+          SITE_PASSWORD: ${{ secrets.SITE_PASSWORD }}
+        run: |
+          [ -n "$SITE_PASSWORD" ] || { echo "::error::Add the SITE_PASSWORD secret."; exit 1; }
+          git pull -q --ff-only origin main   # pick up a sync that finished while this waited
+          python -m tracker.vault unlock
+          python -m tracker.main --rebuild-site
+      - name: Commit
+        run: |
+          if grep -l 'id="deal-json"' docs/*.html; then echo "::error::A deal page is not encrypted; not committing."; exit 1; fi
+          git config user.name "partnership-bot"
+          git config user.email "partnership-bot@users.noreply.github.com"
+          git add docs/
+          if git diff --cached --quiet; then echo "No changes"; exit 0; fi
+          git commit -m "Rebuild site after your edit"
+          git pull --rebase -q origin main
+          git push

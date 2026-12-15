@@ -55,6 +55,14 @@ Click any column heading to sort. Every row is one line; hover a cell to see the
 
 "Replied" is detected from the thread itself (any message sent from your account), not guessed. 
 
+### Payments and your own changes
+
+Each accepted deal has a **Payment** status: Not invoiced, Waiting for payment (invoiced), Partly paid, Paid or No payment, with its invoice and payment history. The tracker reads these from the emails. The **Money** section on the Deals page adds up what was earned this month and this year (by paid date) and what is still owed.
+
+To change a deal yourself, tap its payment status (or open its details) and use the form at the bottom: payment status, paid date, amount received, deal status (In progress, Completed, Declined) and a note. Your change wins over what the emails say until you choose **Use automatic** again.
+
+Changes are saved to the repo, encrypted with `SITE_PASSWORD`, as `docs/edits.enc`. Saving needs a GitHub token on that device, pasted once: create a fine-grained token at github.com/settings/personal-access-tokens/new with **Only select repositories: sponsor-tracker** and **Permissions: Contents, Read and write**. The token stays in that browser only. Each save starts the **Rebuild site** workflow, which updates the tables and totals within a couple of minutes without reading Gmail or calling Claude. If you change `SITE_PASSWORD`, earlier saved changes can no longer be read.
+
 ### Historic sync
 
 To pull in older deals once, go to **Actions > Sync partnerships > Run workflow**, enter a date in **Historic sync** (e.g. `2026-06-15`), and click **Run workflow**. It searches Gmail from that date using the sponsorship keywords, reads up to 400 matching threads (change with **Max emails**), and anything beyond that is picked up by the following scheduled runs. Leave the fields blank for a normal sync.

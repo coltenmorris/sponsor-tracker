@@ -25,6 +25,7 @@ Rules:
 - status "Awaiting my reply" means the LAST message is from the brand and needs an answer from ME. If the last message is from ME, never use it: use "Waiting on brand" for an unagreed deal, or the right accepted status (e.g. "In progress" when work is delivered and an invoice is outstanding).
 - Deadlines: for each deliverable, record when a DRAFT is due to the brand for review (draft_due) and when the final content must be POSTED or go live (post_due), plus how long it must stay up (keep_live, e.g. "30 days") if stated. draft_due_date / post_due_date on the deal are the earliest outstanding ones. Convert dates like "7/5" or "by 6th July" to YYYY-MM-DD using the email's year (or the next occurrence after the email date). A date counts whether the brand set it or the creator (ME) committed to it, e.g. "I'll send the first draft this weekend" that the brand accepts: that is a draft_due. If only a window or range is given ("go live 7/26 to 8/10", "draft by the weekend of Dec 12-13"), use the LAST day of the window (8/10, Dec 13) and put the window in notes. Never leave a date only in notes or deadlines_text when it can fill draft_due or post_due. Use null only when no date is stated at all; never guess.
 - Done steps: set draft_done=true on a deliverable once the creator (ME) has sent the draft to the brand (a link, file or "here is the draft"), even if feedback is still pending; set post_done=true once the content is posted or live. Keep the due dates as they were. draft_due_date / post_due_date on the deal are the earliest ones not done yet (null if all are done).
+- Payment, per deal: payment_status is "Paid" once the brand confirms the payment was sent or ME confirms it arrived (or a payment platform email says so); "Partly paid" if only some of it was paid; "Invoiced" once ME sent an invoice (or the brand confirmed receiving one, or ME sent payment details the brand asked for to pay) and no payment is confirmed yet; "Not invoiced" for an accepted deal with money owed and no invoice yet; "No payment" for product-only or gifting deals; null for deals not agreed. "Processing payment" or "you should get it in a few weeks" is still Invoiced, not Paid. invoiced_date / paid_date: date of the latest invoice and of the payment, YYYY-MM-DD. payment_history: every invoice and payment event for this deal, oldest first, each {date, event} with a short event such as "Invoice sent ($1,200)", "Brand asked for a revised invoice", "Revised invoice sent ($1,000)", "W-9 sent", "Bank details sent", "Brand said payment is processing", "Payment received ($1,000)".
 - Dates as ISO YYYY-MM-DD when a specific date is given; otherwise keep the wording in *_text.
 - Write plain text with no em dashes or en dashes."""
 
@@ -33,6 +34,7 @@ DEAL_FIELDS = [
     "start_date", "end_date", "deadlines_text",
     "compensation_amount", "compensation_currency", "compensation_type", "compensation_text",
     "status", "creator_accepted", "acceptance_evidence", "accepted_date", "source_emails",
+    "payment_status", "invoiced_date", "paid_date", "payment_history",
 ]
 
 # Extra care for long threads (more than a few emails), where several deals, renegotiations
@@ -121,6 +123,16 @@ TOOL = {
             "creator_accepted": {"type": "string", "enum": ["Accepted", "Counter-offered", "Not yet", "Declined"]},
             "acceptance_evidence": {"type": ["string", "null"]},
             "accepted_date": {"type": ["string", "null"]},
+            "payment_status": {"type": ["string", "null"],
+                               "enum": ["Not invoiced", "Invoiced", "Partly paid", "Paid", "No payment", None]},
+            "invoiced_date": {"type": ["string", "null"], "description": "Latest invoice sent, YYYY-MM-DD."},
+            "paid_date": {"type": ["string", "null"], "description": "Payment confirmed, YYYY-MM-DD."},
+            "payment_history": {
+                "type": "array",
+                "description": "Invoice and payment events for this deal, oldest first.",
+                "items": {"type": "object", "properties": {"date": {"type": ["string", "null"]}, "event": {"type": "string"}},
+                          "required": ["event"]},
+            },
         },
         "required": ["deals", "is_partnership", "official_domain_source", "via_agency_or_platform", "deliverables",
                      "status", "red_flags", "location_source", "creator_accepted"],
