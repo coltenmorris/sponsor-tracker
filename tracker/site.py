@@ -815,7 +815,7 @@ SCRIPT = """
 
   // Search box + section filter chips
   var q = document.getElementById('q'), chips = document.querySelectorAll('.chip[data-section]');
-  var actionOnly = false, actionChip = document.querySelector('.action-chip');
+  var actionOnly = false, dueChips = document.querySelectorAll('.chip[data-due]');
   var on = document.querySelector('.chip.on');
   var section = on ? on.dataset.section : null;
   function apply() {
@@ -842,10 +842,12 @@ SCRIPT = """
     });
   }
   q.addEventListener('input', apply);
-  if (actionChip) actionChip.addEventListener('click', function () {
-    actionOnly = !actionOnly;
-    actionChip.classList.toggle('on', actionOnly); actionChip.setAttribute('aria-pressed', String(actionOnly));
-    apply();
+  dueChips.forEach(function (c) {
+    c.addEventListener('click', function () {
+      actionOnly = c.dataset.due === 'only';
+      dueChips.forEach(function (x) { var on = x === c; x.classList.toggle('on', on); x.setAttribute('aria-pressed', String(on)); });
+      apply();
+    });
   });
   chips.forEach(function (c) {
     c.addEventListener('click', function () {
@@ -873,13 +875,21 @@ def _safe_json(obj) -> str:
             .replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026"))
 
 
+# One menu shared by every page on winterscopex.com, after the Home link (the homepage, these deal pages and the
+# Instagram media kit and analytics pages). Keep it in sync with the other two sites.
+SITE_MENU = (("deals", "/sponsor-tracker/", "Deals"),
+             ("inbox", "/sponsor-tracker/unanswered.html", "Unanswered"),
+             ("kit", "/winter-ig/", "Media kit"), ("analytics", "/winter-ig/analytics.html", "Analytics"))
+
+
 def _page(title: str, active: str, counts: dict, last_sync: str, content: str,
           css_v: str = "0", js_v: str = "0", details: dict | None = None,
-          words: tuple[str, str] = ("The", "Deals"), aside: str = "") -> str:
+          words: tuple[str, str] = ("The", "Deals"), aside: str = "", lede: str = "") -> str:
     payload = _safe_json(details or {})
     nav = "".join(
-        f'<a href="{href}"{" class=on" if key == active else ""}>{label} <span>{counts[key]}</span></a>'
-        for key, href, label in (("deals", "index.html", "Deals"), ("inbox", "unanswered.html", "Unanswered"))
+        f'<a href="{href}"{" class=on aria-current=page" if key == active else ""}>{label}'
+        + (f' <span>{counts[key]}</span>' if key in counts else "") + "</a>"
+        for key, href, label in SITE_MENU
     )
     return f"""<!DOCTYPE html>
 <html lang="en">
@@ -896,13 +906,13 @@ def _page(title: str, active: str, counts: dict, last_sync: str, content: str,
 <header class="site">
   <div class="wrap">
     <a class="brand" href="/" title="Back to winterscopex.com">Home</a>
-    <nav class="tabs">{nav}</nav>
+    <nav class="tabs" aria-label="winterscopex.com">{nav}</nav>
   </div>
 </header>
 <main class="wrap board">
   <section class="hero">
     <h1 class="display">{words[1]}</h1>
-    <p class="lede">Every brand deal in one inbox, read twice a day.<br>Synced {_e(last_sync)}.</p>
+    <p class="lede">{lede}<br>Synced {_e(last_sync)}.</p>
     <div class="hero-aside">{aside}</div>
     <label class="search"><span>Search</span><input id="q" type="search" placeholder="Brand, deliverable, status" aria-label="Search deals"></label>
   </section>
@@ -1048,8 +1058,10 @@ def build_site(records: list[dict], last_run: str | None, out_dir: Path, today: 
         nb = next_by_kind(r, today)
         return f' data-next="{_e(nb[0][0])}"' if nb else ""
 
-    action_chip = ('<div class="chips"><button type="button" class="chip action-chip" aria-pressed="false">'
-                   'Needs action</button></div>')
+    action_chip = ('<div class="chips due-filter" role="group" aria-label="Which deals to show in the tables below">'
+                   '<button type="button" class="chip on" data-due="all" aria-pressed="true">All deals</button>'
+                   '<button type="button" class="chip" data-due="only" aria-pressed="false">Only deals with something due</button>'
+                   '</div>')
     page1 = (_needs_action(groups["accepted"], today)
              + '<h2 class="sec">This week</h2>'
              + _calendar(groups["accepted"])
@@ -1081,7 +1093,9 @@ def build_site(records: list[dict], last_run: str | None, out_dir: Path, today: 
               + _stat("Awaiting reply", str(n["unanswered"])) + _stat("Declined", str(n["declined"]))
               + _stat("Went quiet", str(n["quiet"])) + "</div>")
     (out_dir / "index.html").write_text(_page("Deals", "deals", counts, when, page1, details=d1,
-                                              words=("The", "Deals"), aside=stats, **v))
+                                              words=("The", "Deals"), aside=stats,
+                                              lede="Every brand deal in one inbox, read twice a day.", **v))
     (out_dir / "unanswered.html").write_text(_page("Unanswered", "inbox", counts, when, page2, details=d2,
-                                                   words=("The", "Unanswered"), aside=stats2, **v))
+                                                   words=("The", "Unanswered"), aside=stats2,
+                                                   lede="Brand emails you haven't replied to, deals you declined and threads that went quiet.", **v))
     return {**n, **counts}

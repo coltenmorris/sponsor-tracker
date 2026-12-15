@@ -63,7 +63,7 @@ header.site .wrap { display: flex; align-items: baseline; gap: 24px; padding-top
 header.site .wrap::after { content: ""; position: absolute; left: 32px; right: 32px; bottom: 0; border-bottom: 1px solid var(--rule); }
 header.site .brand { margin-right: auto; font-weight: 700; font-size: .95rem; letter-spacing: -.01em; color: var(--mist); text-decoration: none; }
 header.site .brand:hover { color: var(--fern); }
-nav.tabs { display: flex; gap: 24px; }
+nav.tabs { display: flex; flex-wrap: wrap; gap: 6px 24px; }
 nav.tabs a { color: var(--stone); font-weight: 500; font-size: .92rem; text-decoration: none; }
 nav.tabs a span { margin-left: 4px; color: var(--stone); font-variant-numeric: tabular-nums; }
 nav.tabs a:hover, nav.tabs a.on { color: var(--mist); }
@@ -97,6 +97,7 @@ a.stat:hover .stat-l { color: var(--mist); }
 .chip + .chip { border-left: 1px solid var(--rule); }
 .chip span { margin-left: 6px; color: var(--stone); opacity: .8; }
 .chip:hover { color: var(--mist); }
+.due-filter { margin-top: 1.6rem; }
 .chip.on { background: var(--mist); color: var(--abyss); }
 .chip.on span { color: var(--abyss); opacity: .6; }
 
@@ -131,6 +132,7 @@ thead .c-brand { z-index: 3; }
 .c-brand a { display: block; overflow: hidden; text-overflow: ellipsis; color: var(--mist); text-decoration: none; }
 .c-brand a:hover { color: var(--fern); }
 .c-type { width: 92px; color: var(--stone); } .c-status { width: 156px; } .c-pay { width: 118px; }
+table.deals td.c-pay { white-space: normal; line-height: 1.25; }  /* "Not stated", "Fee + commission" wrap instead of cutting off */
 .c-dates { width: 116px; } .c-score { width: 78px; } .c-last { width: 136px; color: var(--stone); }
 .c-deliv { color: var(--stone); }
 .empty-row td, .na-empty td { text-align: center; color: var(--stone); }
@@ -262,14 +264,25 @@ body > footer p { max-width: 640px; }
 
 /* Mid-size screens */
 @media (min-width: 761px) and (max-width: 1240px) {
-  .c-brand { width: 150px; } .c-type { width: 72px; } .c-status { width: 156px; } .c-pay { width: 100px; }
-  .c-due { width: 244px; } .c-last { width: 128px; }
+  /* fit the panel instead of scrolling sideways: drop Type, let Pay wrap onto two lines */
+  table.deals { min-width: 0; }
+  table.deals .c-type { display: none; }
+  .c-brand { width: 150px; } .c-status { width: 150px; } .c-pay { width: 116px; }
+  .c-due { width: 214px; } .c-last { width: 132px; }
+  #inbox .c-pay { width: 150px; }
+}
+@media (min-width: 761px) and (max-width: 1080px) {
+  /* deliverables still show in the details popup */
+  table.deals .c-deliv { display: none; }
+  td.c-due .due + .due { display: none; }
+  .c-due { width: 128px; }
 }
 
 /* Phones */
 @media (max-width: 760px) {
   .wrap { padding: 0 16px; }
   header.site .wrap { padding-top: 20px; flex-wrap: wrap; }
+  nav.tabs { gap: 6px 16px; }
   header.site .wrap::after { left: 16px; right: 16px; }
   body > footer .wrap::before { left: 16px; right: 16px; }
   .hero { grid-template-columns: 1fr; padding-top: 32px; }

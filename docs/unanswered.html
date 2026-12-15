@@ -6,20 +6,20 @@
 <title>Unanswered · Partnership Tracker</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text x=%2250%22 y=%2254%22 text-anchor=%22middle%22 dominant-baseline=%22middle%22 font-size=%2280%22>❄️</text></svg>">
 <link rel="preload" href="fonts/schibsted-grotesk-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=b32ab085">
+<link rel="stylesheet" href="style.css?v=80556dde">
 </head>
 <body>
 <div class="thermal" aria-hidden="true"><i></i><i></i><i></i></div>
 <header class="site">
   <div class="wrap">
     <a class="brand" href="/" title="Back to winterscopex.com">Home</a>
-    <nav class="tabs"><a href="index.html">Deals <span>17</span></a><a href="unanswered.html" class=on>Unanswered <span>368</span></a></nav>
+    <nav class="tabs" aria-label="winterscopex.com"><a href="/sponsor-tracker/">Deals <span>17</span></a><a href="/sponsor-tracker/unanswered.html" class=on aria-current=page>Unanswered <span>368</span></a><a href="/winter-ig/">Media kit</a><a href="/winter-ig/analytics.html">Analytics</a></nav>
   </div>
 </header>
 <main class="wrap board">
   <section class="hero">
     <h1 class="display">Unanswered</h1>
-    <p class="lede">Every brand deal in one inbox, read twice a day.<br>Synced Dec 15, 2026, 11:20 UTC.</p>
+    <p class="lede">Brand emails you haven't replied to, deals you declined and threads that went quiet.<br>Synced Dec 15, 2026, 11:20 UTC.</p>
     <div class="hero-aside"><div class="stats"><span class="stat"><span class="stat-v">352</span> <span class="stat-l">Awaiting reply</span></span><span class="stat"><span class="stat-v">8</span> <span class="stat-l">Declined</span></span><span class="stat"><span class="stat-v">8</span> <span class="stat-l">Went quiet</span></span></div></div>
     <label class="search"><span>Search</span><input id="q" type="search" placeholder="Brand, deliverable, status" aria-label="Search deals"></label>
   </section>
@@ -494,7 +494,7 @@ Deal 1: 1 TikTok video featuring Solitaire Clash product">3 deals</td><td class=
 
   // Search box + section filter chips
   var q = document.getElementById('q'), chips = document.querySelectorAll('.chip[data-section]');
-  var actionOnly = false, actionChip = document.querySelector('.action-chip');
+  var actionOnly = false, dueChips = document.querySelectorAll('.chip[data-due]');
   var on = document.querySelector('.chip.on');
   var section = on ? on.dataset.section : null;
   function apply() {
@@ -521,10 +521,12 @@ Deal 1: 1 TikTok video featuring Solitaire Clash product">3 deals</td><td class=
     });
   }
   q.addEventListener('input', apply);
-  if (actionChip) actionChip.addEventListener('click', function () {
-    actionOnly = !actionOnly;
-    actionChip.classList.toggle('on', actionOnly); actionChip.setAttribute('aria-pressed', String(actionOnly));
-    apply();
+  dueChips.forEach(function (c) {
+    c.addEventListener('click', function () {
+      actionOnly = c.dataset.due === 'only';
+      dueChips.forEach(function (x) { var on = x === c; x.classList.toggle('on', on); x.setAttribute('aria-pressed', String(on)); });
+      apply();
+    });
   });
   chips.forEach(function (c) {
     c.addEventListener('click', function () {

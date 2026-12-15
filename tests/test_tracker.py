@@ -387,7 +387,8 @@ def test_build_site_pages_and_escaping(tmp_path):
     assert "Gymshark" in p2 and "Oura" in p2 and "Gymshark" not in p1
     assert p2.index("Gymshark") < p2.index("Oura")  # awaiting reply rows come before declined
     assert 'data-section="unanswered"' in p2 and 'data-section="declined"' in p2
-    assert 'href="unanswered.html"' in p1 and 'href="index.html"' in p2 and "privacy.html" in p1
+    assert 'href="/sponsor-tracker/unanswered.html"' in p1 and 'href="/sponsor-tracker/"' in p2 and "privacy.html" in p1
+    assert 'href="/winter-ig/analytics.html"' in p1 and 'href="/winter-ig/"' in p2
     assert "Dec 2, 2026" in p1 and "\u2014" not in p1 + p2
 
 
@@ -767,7 +768,7 @@ def test_needs_action_at_top_grouped_by_brand(tmp_path):
     assert '<span class="kind draft">Draft</span></td><td class="c-what" title="1 dedicated Instagram Reel">' in needs
     assert '<span class="kind post">Post</span></td><td class="c-what" title="3 Stories">' in needs
     # filter button, and deal rows carry their next deadline for it
-    assert 'class="chip action-chip"' in p1 and 'data-next="2026-12-05"' in p1
+    assert 'data-due="only"' in p1 and 'data-next="2026-12-05"' in p1
 
 
 # ---------------------------------------------------------------- due bubbles + pop-up
