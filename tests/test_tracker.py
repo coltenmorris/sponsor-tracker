@@ -1422,3 +1422,41 @@ def test_accepted_deals_reread_once_for_payment_tracking():
     assert store.partnerships["DN"]["payment_version"] == PAYMENT_VERSION
     run(CFG, FakeGmail({"DN": t1, "NG": t2}), ex, store, check_dns=False)
     assert ex.calls == 1
+
+
+def test_shared_edit_store_only_in_locked_pages(tmp_path, monkeypatch):
+    """With EDITS_TOKEN, the token is built into the pages so anyone with the password can save,
+    but only ever inside the encrypted pages; and changes saved there are applied."""
+    import base64, re
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    from tracker import main as m, vault
+    monkeypatch.setattr(vault, "ITERATIONS", 1000)
+    monkeypatch.setattr(m, "ROOT", tmp_path)
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "docs" / "style.css").write_text("")
+    monkeypatch.setenv("EDITS_TOKEN", "github_pat_TEST123")
+    shared = m.edit_store({})
+    assert shared == {"repo": m.EDITS_REPO, "token": "github_pat_TEST123"}
+    store = Store(state={"partnerships": {}})
+    edits_text = vault.seal_json({"deals": {}}, vault.page_key("pw"))
+    m.rebuild_site({}, store, "pw", edits_text, shared)
+    for name in ("index.html", "unanswered.html"):
+        locked = (tmp_path / "docs" / name).read_text()
+        assert "github_pat_" not in locked
+        blob = base64.b64decode(re.search(r'id="vault"[^>]*>([^<]+)<', locked).group(1))
+        page = AESGCM(vault.page_key("pw")).decrypt(blob[:12], blob[12:], None).decode()
+        assert 'id="edit-store"' in page and "github_pat_TEST123" in page
+    assert (tmp_path / "vault" / "edits_seen.txt").read_text().strip()
+    # no password: placeholder pages, no token anywhere
+    m.rebuild_site({}, store, "", edits_text, shared)
+    assert not any("github_pat_" in p.read_text() for p in (tmp_path / "docs").glob("*.html"))
+    # unchanged edits: the hourly rebuild skips
+    monkeypatch.setattr(m, "load_edits_text", lambda s: edits_text)
+    m.rebuild_site({}, store, "pw", edits_text, shared)
+    called = []
+    monkeypatch.setattr(m, "rebuild_site", lambda *a, **k: called.append(1))
+    m.rebuild_from_edits({}, store, "pw", only_if_changed=True)
+    assert not called
+    monkeypatch.setattr(m, "load_edits_text", lambda s: edits_text + " ")
+    m.rebuild_from_edits({}, store, "pw", only_if_changed=True)
+    assert called

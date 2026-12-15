@@ -104,6 +104,7 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           GOOGLE_SHEET_ID: ${{ secrets.GOOGLE_SHEET_ID }}
           SITE_PASSWORD: ${{ secrets.SITE_PASSWORD }}
+          EDITS_TOKEN: ${{ secrets.EDITS_TOKEN }}
           CLAUDE_MODEL: ${{ vars.CLAUDE_MODEL }}
           BACKFILL_SINCE: ${{ inputs.backfill_since }}
           MAX_CALLS: ${{ inputs.max_calls }}
@@ -125,6 +126,7 @@ jobs:
           python3 -c "import json;print(json.load(open('data/state.json')).get('last_run') or '')" > vault/last_run.txt
           # Safety: never publish a readable deal page
           if grep -l 'id="deal-json"' docs/*.html; then echo "::error::A deal page is not encrypted; not committing."; exit 1; fi
+          if grep -rl 'github_pat_' docs/; then echo "::error::A token is readable in docs/; not committing."; exit 1; fi
           # Plain copies from before encryption: remove them from the repo (they stay on this runner only)
           git rm -r -q --cached --ignore-unmatch data PARTNERSHIPS.md
           git add vault/ docs/

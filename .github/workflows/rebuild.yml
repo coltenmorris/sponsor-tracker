@@ -1,11 +1,13 @@
 name: Rebuild site
 
-# Runs when you save a change from the deal page (docs/edits.enc), so the tables, totals and
-# homepage summary catch up within a couple of minutes. Rebuilds from the saved deals only:
-# no Gmail, no AI calls, nothing is spent.
+# Rebuilds the site from the saved deals plus the changes people saved from the deal pages,
+# so the tables, totals and homepage summary catch up. No Gmail, no AI calls, nothing is spent.
+# Hourly it checks the edits repo (EDITS_TOKEN secret) and only rebuilds if something was saved.
 
 on:
-  push:
+  schedule:
+    - cron: "17 * * * *"
+  push:                       # changes saved the older way (a personal token per device)
     branches: [main]
     paths: [docs/edits.enc]
   workflow_dispatch:
@@ -31,17 +33,21 @@ jobs:
       - name: Rebuild
         env:
           SITE_PASSWORD: ${{ secrets.SITE_PASSWORD }}
+          EDITS_TOKEN: ${{ secrets.EDITS_TOKEN }}
+          ONLY_IF_CHANGED: ${{ github.event_name == 'schedule' }}
         run: |
           [ -n "$SITE_PASSWORD" ] || { echo "::error::Add the SITE_PASSWORD secret."; exit 1; }
           git pull -q --ff-only origin main   # pick up a sync that finished while this waited
           python -m tracker.vault unlock
-          python -m tracker.main --rebuild-site
+          if [ "$ONLY_IF_CHANGED" = "true" ]; then python -m tracker.main --rebuild-site --if-edits-changed
+          else python -m tracker.main --rebuild-site; fi
       - name: Commit
         run: |
           if grep -l 'id="deal-json"' docs/*.html; then echo "::error::A deal page is not encrypted; not committing."; exit 1; fi
+          if grep -rl 'github_pat_' docs/; then echo "::error::A token is readable in docs/; not committing."; exit 1; fi
           git config user.name "partnership-bot"
           git config user.email "partnership-bot@users.noreply.github.com"
-          git add docs/
+          git add docs/ vault/edits_seen.txt
           if git diff --cached --quiet; then echo "No changes"; exit 0; fi
           git commit -m "Rebuild site after your edit"
           git pull --rebase -q origin main

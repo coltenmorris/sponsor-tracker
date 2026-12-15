@@ -863,7 +863,13 @@ SCRIPT = """
 
   // ---------- Payment and status: shown in the pop-up, saved encrypted to the repo ----------
   var PAY = __PAY_JSON__, PAYLABEL = __PAYLABEL_JSON__, TONE = __TONE_JSON__;
-  var API = 'https://api.github.com/repos/coltenmorris/sponsor-tracker/contents/docs/edits.enc';
+  // With a shared store (built into the locked page), anyone who can unlock the page can save.
+  // Otherwise each device pastes its own GitHub token (the older way).
+  var STORE = {}; try { STORE = JSON.parse(document.getElementById('edit-store').textContent) || {}; } catch (e) {}
+  var SHARED = !!(STORE.token && STORE.repo);
+  var API = SHARED ? 'https://api.github.com/repos/' + STORE.repo + '/contents/edits.enc'
+                   : 'https://api.github.com/repos/coltenmorris/sponsor-tracker/contents/docs/edits.enc';
+  var LIVE = null;  // the latest saved changes, read when the page opens
   function fromB64(s) { return Uint8Array.from(atob(s), function (c) { return c.charCodeAt(0); }); }
   function toB64(u) { var s = ''; for (var i = 0; i < u.length; i++) s += String.fromCharCode(u[i]); return btoa(s); }
   function pageKey() {
@@ -884,12 +890,14 @@ SCRIPT = """
   }
   function gh(token, opts) {
     opts = opts || {}; opts.headers = { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json' }; opts.cache = 'no-store';
-    return fetch(API + (opts.method ? '' : '?ref=main&t=' + Date.now()), opts);
+    return fetch(API + (opts.method ? '' : (SHARED ? '?t=' : '?ref=main&t=') + Date.now()), opts);
   }
   function loadEdits(token) {
     return gh(token).then(function (r) {
+      if (r.status === 404 && SHARED) return seedEdits();
       if (r.status === 404) return { sha: null, edits: { deals: {} } };
-      if (r.status === 401 || r.status === 403) throw new Error('GitHub did not accept the token. Check it can read and write this repo\\'s contents.');
+      if (r.status === 401 || r.status === 403) throw new Error(SHARED ? 'Saving is not set up right (the shared token was refused). Ask the site owner to check EDITS_TOKEN.'
+                                                                    : 'GitHub did not accept the token. Check it can read and write this repo\\'s contents.');
       if (!r.ok) throw new Error('GitHub answered ' + r.status + '. Try again in a minute.');
       return r.json().then(function (j) {
         return unseal(new TextDecoder().decode(fromB64(j.content.replace(/\\s/g, '')))).then(function (e) {
@@ -898,22 +906,31 @@ SCRIPT = """
       });
     });
   }
+  // First save to the shared store: start from any changes saved the older way (published next to this page)
+  function seedEdits() {
+    return fetch('edits.enc?t=' + Date.now(), { cache: 'no-store' }).then(function (r) {
+      if (!r.ok) return { sha: null, edits: { deals: {} } };
+      return r.text().then(unseal).then(function (e) { if (!e.deals) e.deals = {}; return { sha: null, edits: e }; });
+    }, function () { return { sha: null, edits: { deals: {} } }; });
+  }
   function saveEdit(token, id, change, tries) {
     return loadEdits(token).then(function (st) {
       if (change) st.edits.deals[id] = change; else delete st.edits.deals[id];
       return seal(st.edits).then(function (txt) {
-        var body = { message: 'Update deal edits', content: btoa(txt), branch: 'main' };
+        var body = { message: 'Update deal edits', content: btoa(txt) };
+        if (!SHARED) body.branch = 'main';
         if (st.sha) body.sha = st.sha;
         return gh(token, { method: 'PUT', body: JSON.stringify(body) });
       });
     }).then(function (r) {
       if (r.ok) return;
       if ((r.status === 409 || r.status === 422) && (tries || 0) < 2) return saveEdit(token, id, change, (tries || 0) + 1);
-      if (r.status === 401 || r.status === 403 || r.status === 404) throw new Error('GitHub did not accept the token. It needs Contents: Read and write on sponsor-tracker.');
+      if (r.status === 401 || r.status === 403 || r.status === 404) throw new Error(SHARED ? 'Saving is not set up right (the shared token was refused). Ask the site owner to check EDITS_TOKEN.'
+                                                                                          : 'GitHub did not accept the token. It needs Contents: Read and write on sponsor-tracker.');
       throw new Error('GitHub answered ' + r.status + '. Try again in a minute.');
     });
   }
-  function token() { try { return localStorage.getItem('gh-token') || ''; } catch (e) { return ''; } }
+  function token() { if (SHARED) return STORE.token; try { return localStorage.getItem('gh-token') || ''; } catch (e) { return ''; } }
   function field(label, input) { var l = el('label', 'pe-f'); l.appendChild(el('span', null, label)); l.appendChild(input); return l; }
   function select(opts, val) {
     var s = el('select'); opts.forEach(function (o) { var x = el('option', null, o[1]); x.value = o[0]; if (o[0] === (val || '')) x.selected = true; s.appendChild(x); }); return s;
@@ -926,7 +943,8 @@ SCRIPT = """
     });
   }
   function payBlock(id, d) {
-    var box = el('section', 'pay-edit'); var ed = d.edit || {};
+    var box = el('section', 'pay-edit');
+    var ed = LIVE && Object.prototype.hasOwnProperty.call(LIVE, id) ? LIVE[id] : (LIVE ? {} : d.edit || {});
     box.appendChild(el('h4', null, 'Payment'));
     var now = el('p', 'pe-now');
     now.appendChild(el('span', 'pill ' + (TONE[d.paystatus] || 'mute'), d.paylabel || 'Not tracked'));
@@ -972,8 +990,10 @@ SCRIPT = """
       msg.textContent = 'Saving…'; save.disabled = true;
       saveEdit(t, id, change).then(function () {
         if (tokI) try { localStorage.setItem('gh-token', t); } catch (e) {}
-        d.edit = change || {}; if (change && change.payment_status) { paintCells(id, change.payment_status); d.paystatus = change.payment_status; d.paylabel = PAYLABEL[change.payment_status]; d.paysource = 'you'; }
-        msg.textContent = 'Saved. Totals and tables catch up in about two minutes.';
+        d.edit = change || {}; if (LIVE) { if (change) LIVE[id] = change; else delete LIVE[id]; }
+        if (change && change.payment_status) { paintCells(id, change.payment_status); d.paystatus = change.payment_status; d.paylabel = PAYLABEL[change.payment_status]; d.paysource = 'you'; }
+        msg.textContent = SHARED ? 'Saved for everyone. Totals and tables catch up within the hour.'
+                                 : 'Saved. Totals and tables catch up in about two minutes.';
       }, function (err) { msg.textContent = err.message; }).then(function () { save.disabled = false; });
     }
     form.addEventListener('submit', function (e) {
@@ -990,6 +1010,11 @@ SCRIPT = """
     box.appendChild(form);
     return box;
   }
+  // Show changes saved since this page was built (by anyone), so nobody edits an old copy
+  if (SHARED) loadEdits(token()).then(function (st) {
+    LIVE = st.edits.deals || {};
+    Object.keys(LIVE).forEach(function (id) { if (LIVE[id] && LIVE[id].payment_status) paintCells(id, LIVE[id].payment_status); });
+  }, function () {});
   if (pop) {
     pop.querySelector('.pop-x').addEventListener('click', function () { pop.close ? pop.close() : pop.removeAttribute('open'); });
     pop.addEventListener('click', function (e) { if (e.target === pop) pop.close(); });  // click outside
@@ -1090,8 +1115,11 @@ SITE_MENU = (("deals", "/sponsor-tracker/", "Deals"),
 
 def _page(title: str, active: str, counts: dict, last_sync: str, content: str,
           css_v: str = "0", js_v: str = "0", details: dict | None = None,
-          words: tuple[str, str] = ("The", "Deals"), aside: str = "", lede: str = "") -> str:
+          words: tuple[str, str] = ("The", "Deals"), aside: str = "", lede: str = "",
+          edit_store: dict | None = None) -> str:
     payload = _safe_json(details or {})
+    store = (f'<script type="application/json" id="edit-store">{_safe_json(edit_store)}</script>\n'
+             if edit_store else "")
     nav = "".join(
         f'<a href="{href}"{" class=on aria-current=page" if key == active else ""}>{label}'
         + (f' <span>{counts[key]}</span>' if key in counts else "") + "</a>"
@@ -1137,7 +1165,7 @@ def _page(title: str, active: str, counts: dict, last_sync: str, content: str,
   <div class="pop-body"></div>
 </dialog>
 <script type="application/json" id="deal-json">{payload}</script>
-<script>document.getElementById("lock-out").addEventListener("click", function (e) {{
+{store}<script>document.getElementById("lock-out").addEventListener("click", function (e) {{
   e.preventDefault(); try {{ localStorage.removeItem("deals-key"); sessionStorage.removeItem("deals-key"); }} catch (x) {{}}
   location.reload(); }});</script>
 {SCRIPT}
@@ -1277,7 +1305,7 @@ def _money_section(m: dict, today: str) -> str:
 def build_site(records: list[dict], last_run: str | None, out_dir: Path, today: str | None = None,
                move_to_unanswered: list[str] | None = None, quiet_after_days: int = QUIET_AFTER_DAYS,
                reply_after_days: int = QUIET_AFTER_DAYS, fixed_deals: dict | None = None,
-               edits: dict | None = None) -> dict:
+               edits: dict | None = None, edit_store: dict | None = None) -> dict:
     """Write index.html and unanswered.html; return the counts (and "_summary" for the homepage)."""
     groups = {k: [] for k in ("accepted", "past", "discussion", "unanswered", "declined", "quiet")}
     # draft dates promised in the notes count too, even if the draft due field was left empty
@@ -1355,7 +1383,7 @@ def build_site(records: list[dict], last_run: str | None, out_dir: Path, today: 
                       lambda r: f' data-section="{r["_section"]}" data-pay="{pay_category(r)}"', sorted_by="pay"))
 
     out_dir.mkdir(parents=True, exist_ok=True)
-    v = {"css_v": _asset_version(out_dir, "style.css"), "js_v": "0"}
+    v = {"css_v": _asset_version(out_dir, "style.css"), "js_v": "0", "edit_store": edit_store}
     d1 = {deal_id(r): deal_details(r) for k in ("accepted", "past", "discussion") for r in groups[k]}
     d2 = {deal_id(r): deal_details(r) for k in ("unanswered", "declined", "quiet") for r in groups[k]}
     stats2 = ('<div class="stats">'
