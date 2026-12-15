@@ -1363,7 +1363,7 @@ def build_site(records: list[dict], last_run: str | None, out_dir: Path, today: 
               + _stat("Went quiet", str(n["quiet"])) + "</div>")
     (out_dir / "index.html").write_text(_page("Deals", "deals", counts, when, page1, details=d1,
                                               words=("The", "Deals"), aside=stats,
-                                              lede="Every brand deal in one inbox, read twice a day.", **v))
+                                              lede="Every brand deal in one inbox, read once a day at noon Eastern.", **v))
     (out_dir / "unanswered.html").write_text(_page("Unanswered", "inbox", counts, when, page2, details=d2,
                                                    words=("The", "Unanswered"), aside=stats2,
                                                    lede="Brand emails you haven't replied to, deals you declined and threads that went quiet.", **v))

@@ -1,6 +1,6 @@
 # Partnership Tracker
 
-Watches one Gmail inbox twice a day (9 AM and 9 PM Eastern), finds sponsorship, partnership and collab emails, checks whether the sender really belongs to the brand, and keeps a running tracker that updates as each email chain continues.
+Watches one Gmail inbox once a day (noon Eastern), finds sponsorship, partnership and collab emails, checks whether the sender really belongs to the brand, and keeps a running tracker that updates as each email chain continues.
 
 **Where results go** (set by `save_deals_to_repo` in `config.yaml`, currently `true`):
 
@@ -170,7 +170,7 @@ Optional repo **variable** (Variables tab) `CLAUDE_MODEL` overrides the model in
 
 ### 6. Run it
 
-**Actions > Sync partnerships > Run workflow.** If GitHub asks you to enable workflows first, click the button to allow them. The first run looks back 60 days (`initial_lookback_days`), then it runs twice a day on its own, at about 9 AM and 9 PM Eastern (GitHub can start scheduled runs late, and on busy days it sometimes skips one). The workflow lists both the winter and summer UTC times and skips whichever is not 9 o'clock in New York, so daylight saving is handled. Each time also has two backup schedules, about 40 and 85 minutes later, that sync only if the regular run did not happen in the last 5 hours. To change the times, edit the `cron` lines and the matching check in `.github/workflows/sync.yml`. You can also trigger a sync anytime with **Run workflow**. Open `PARTNERSHIPS.md` in the repo to see results.
+**Actions > Sync partnerships > Run workflow.** If GitHub asks you to enable workflows first, click the button to allow them. The first run looks back 60 days (`initial_lookback_days`), then it runs once a day on its own, at about noon Eastern (GitHub can start scheduled runs late, and on busy days it sometimes skips one). The workflow lists both the winter and summer UTC times and skips whichever is not noon in New York, so daylight saving is handled. Each time also has two backup schedules, about 40 and 85 minutes later, that sync only if the regular run did not happen in the last 5 hours. To change the times, edit the `cron` lines and the matching check in `.github/workflows/sync.yml`. You can also trigger a sync anytime with **Run workflow**. See results on the website (or run `python -m tracker.vault unlock` and open `PARTNERSHIPS.md`).
 
 ---
 
