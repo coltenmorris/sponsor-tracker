@@ -1394,10 +1394,8 @@ def _money_section(m: dict, today: str, pay_data: dict | None = None) -> str:
     owed = m["waiting"] + m["to_invoice"]
     def usd(x):
         return _money(round(x, 2), "USD")
-    tiles = (f'<div class="m"><span class="m-v">{usd(m["month"])}</span><span class="m-l">Earned in {t:%B}</span></div>'
-             f'<div class="m"><span class="m-v">{usd(m["year"])}</span><span class="m-l">Earned in {t.year}</span></div>'
-             f'<div class="m owed"><span class="m-v">{usd(owed)}</span><span class="m-l">Still owed</span>'
-             f'<span class="m-s">{usd(m["waiting"])} waiting for payment · {usd(m["to_invoice"])} not invoiced yet</span></div>')
+    tiles = (f'<div class="m"><span class="m-v">{usd(m["year"])}</span><span class="m-l">Earned in {t.year}</span></div>'
+             f'<div class="m owed"><span class="m-v">{usd(owed)}</span><span class="m-l">Still owed</span></div>')
     rows = []
     for x in m["owed"]:
         r, st = x["r"], x["status"]

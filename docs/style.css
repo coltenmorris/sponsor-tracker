@@ -360,7 +360,7 @@ body > footer p { max-width: 640px; }
 .lock-msg { min-height: 1.5em; margin-top: 14px; color: var(--lamp); }
 
 /* Money */
-.money-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--rule); border: 1px solid var(--rule); margin: 18px 0 18px; }
+.money-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1px; background: var(--rule); border: 1px solid var(--rule); margin: 18px 0 18px; }
 .money-grid .m { display: flex; flex-direction: column; gap: 4px; padding: 18px 20px; background: var(--canopy); }
 .m-v { font-size: clamp(1.7rem, 3.4vw, 2.4rem); font-weight: 700; letter-spacing: -.03em; line-height: 1.05; color: var(--mist); }
 .m.owed .m-v { color: var(--lamp); }
@@ -375,7 +375,7 @@ table.money-owed th.mo-brand { white-space: normal; padding-top: 8px; padding-bo
 .pay-chips { margin-left: 14px; }
 @media (max-width: 760px) {
   .pay-chips { margin: 8px 0 0; }
-  .money-grid { grid-template-columns: 1fr 1fr; } .money-grid .owed { grid-column: 1 / -1; }
+  .money-grid { grid-template-columns: 1fr 1fr; }
 }
 
 /* Payment editor in the deal pop-up */
