@@ -25,6 +25,8 @@ class Message:
     link_domains: list[str] = field(default_factory=list)
     label_ids: list[str] = field(default_factory=list)
     list_unsubscribe: bool = False
+    attachments: list[dict] = field(default_factory=list)  # [{filename, mime, size, attachment_id, data}]
+    attachment_text: str = ""  # filled by attachments.read_attachments for the relevant ones
 
     @property
     def from_domain(self) -> str:
@@ -75,15 +77,20 @@ def _decode(data: str | None) -> str:
     return base64.urlsafe_b64decode(data + "=" * (-len(data) % 4)).decode("utf-8", errors="replace")
 
 
-def _walk_parts(payload: dict) -> tuple[str, str]:
-    """Return (plain_text, html) found anywhere in a MIME tree."""
+def _walk_parts(payload: dict, files: list | None = None) -> tuple[str, str]:
+    """Return (plain_text, html) found anywhere in a MIME tree; attached files go in `files`."""
     plain, html = [], []
     stack = [payload]
     while stack:
         part = stack.pop()
         mime = part.get("mimeType", "")
-        data = part.get("body", {}).get("data")
-        if mime == "text/plain" and data:
+        body = part.get("body", {}) or {}
+        data = body.get("data")
+        if part.get("filename"):
+            if files is not None:
+                files.append({"filename": part["filename"], "mime": mime, "size": body.get("size") or 0,
+                              "attachment_id": body.get("attachmentId"), "data": data})
+        elif mime == "text/plain" and data:
             plain.append(_decode(data))
         elif mime == "text/html" and data:
             html.append(_decode(data))
@@ -123,7 +130,8 @@ def parse_message(raw: dict) -> Message:
     _, reply_to = parseaddr(headers.get("reply-to", ""))
     to = [a for _, a in getaddresses([headers.get("to", ""), headers.get("cc", "")]) if a]
 
-    plain, html = _walk_parts(payload)
+    files: list[dict] = []
+    plain, html = _walk_parts(payload, files)
     links: list[str] = []
     if html:
         html_text, links = html_to_text(html)
@@ -157,6 +165,7 @@ def parse_message(raw: dict) -> Message:
         link_domains=link_domains,
         label_ids=raw.get("labelIds", []),
         list_unsubscribe="list-unsubscribe" in headers,
+        attachments=files,
     )
 
 
@@ -170,7 +179,7 @@ def render_thread_for_llm(msgs: list[Message], me: str, max_chars: int = 40000,
     blocks = []
     for m in msgs:
         who = "ME (the creator)" if m.from_email == me else f"{m.from_name} <{m.from_email}>"
-        body = m.body[:per_message]
+        body = m.body[:per_message] + (f"\n\n{m.attachment_text}" if m.attachment_text else "")
         blocks.append(
             f"--- Message {m.id} | {m.date_iso} | From: {who}\n"
             f"Subject: {m.subject}\n"
@@ -196,7 +205,8 @@ def _block(m: Message, me: str, per_message: int, num: str = "") -> str:
     return (f"--- {num}Message {m.id} | {m.date_iso} | From: {who}\n"
             f"Subject: {m.subject}\n"
             f"Reply-To: {m.reply_to or '(none)'}\n"
-            f"Link domains: {', '.join(m.link_domains[:15]) or '(none)'}\n\n{m.body[:per_message]}\n")
+            f"Link domains: {', '.join(m.link_domains[:15]) or '(none)'}\n\n{m.body[:per_message]}\n"
+            + (f"\n{m.attachment_text}\n" if m.attachment_text else ""))
 
 
 def thread_chunks(msgs: list[Message], me: str, max_chars: int = 40000, per_message: int = 5000) -> list[str]:

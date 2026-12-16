@@ -1489,3 +1489,109 @@ def test_manual_payments_count_and_set_status():
     apply_edits(rows, {"deals": {"T": {"payment_status": "Paid"}}, "payments": edits["payments"][:1]}, lambda r: r["thread_id"])
     m = money_summary(rows, "2026-12-16", lambda r: True)
     assert (m["month"], m["year"]) == (400, 1000)
+
+
+def _pdf_bytes(text):
+    """A tiny one-page PDF with `text` on it."""
+    stream = f"BT /F1 12 Tf 72 720 Td ({text}) Tj ET".encode()
+    objs = [b"<< /Type /Catalog /Pages 2 0 R >>", b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+            b"<< /Length %d >>\nstream\n" % len(stream) + stream + b"\nendstream",
+            b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"]
+    out, offs = b"%PDF-1.4\n", []
+    for i, o in enumerate(objs, 1):
+        offs.append(len(out)); out += b"%d 0 obj\n" % i + o + b"\nendobj\n"
+    x = len(out)
+    out += b"xref\n0 %d\n0000000000 65535 f \n" % (len(objs) + 1) + b"".join(b"%010d 00000 n \n" % o for o in offs)
+    return out + b"trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n" % (len(objs) + 1, x)
+
+
+def _docx_bytes(text):
+    import io, zipfile
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        z.writestr("word/document.xml", '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
+                   f'<w:body><w:p><w:r><w:t>{text}</w:t></w:r></w:p></w:body></w:document>')
+    return buf.getvalue()
+
+
+def _with_files(raw, files):
+    """Turn raw_msg's single-part payload into multipart with attachments [(name, mime, bytes)]."""
+    body = raw["payload"]
+    parts = [{"mimeType": body["mimeType"], "body": body["body"]}]
+    for i, (name, mime, data) in enumerate(files):
+        parts.append({"mimeType": mime, "filename": name, "body": {"attachmentId": f"att{i}", "size": len(data)}})
+    raw["payload"] = {"mimeType": "multipart/mixed", "headers": body["headers"], "parts": parts}
+    raw["_files"] = {f"att{i}": base64.urlsafe_b64encode(d).decode() for i, (_, _, d) in enumerate(files)}
+    return raw
+
+
+class FakeGmailFiles(FakeGmail):
+    def __init__(self, threads):
+        super().__init__(threads)
+        self.fetched = []
+
+    def get_attachment(self, mid, aid):
+        self.fetched.append((mid, aid))
+        for msgs_ in self.threads.values():
+            for m in msgs_:
+                if m["id"] == mid:
+                    return m["_files"][aid]
+        raise KeyError(aid)
+
+
+def test_relevant_attachments_are_read_and_sent_with_the_email():
+    from tracker.attachments import read_attachments
+    raw = _with_files(raw_msg("m1", "T", "a@nike.com", "Hi, see attached."), [
+        ("Invoice-0042.pdf", "application/pdf", _pdf_bytes("Invoice total 1500 USD due 2026-12-30")),
+        ("Nike contract.docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+         _docx_bytes("Two Reels, post by January 9")),
+        ("notes.txt", "text/plain", b"lunch menu"),        # no hint it matters: the email says nothing either
+        ("photo.jpg", "image/jpeg", b"\xff\xd8"),
+    ])
+    gm = FakeGmailFiles({"T": [raw]})
+    m = msgs(raw)
+    assert [a["filename"] for a in m[0].attachments] == ["Invoice-0042.pdf", "Nike contract.docx", "notes.txt", "photo.jpg"]
+    assert read_attachments(m, gm.get_attachment) == 2
+    assert {a for _, a in gm.fetched} == {"att0", "att1"}  # the menu and the photo are never downloaded
+    t = m[0].attachment_text
+    assert "[Attached file: Invoice-0042.pdf]" in t and "Invoice total 1500 USD" in t and "Two Reels, post by January 9" in t
+    assert "lunch menu" not in t
+    from tracker.emailparse import render_thread_for_llm, thread_chunks
+    assert "Invoice total 1500 USD" in render_thread_for_llm(m, ME)
+    assert "Invoice total 1500 USD" in thread_chunks(m, ME)[0]
+
+
+def test_text_attachment_counts_when_the_email_mentions_an_invoice():
+    from tracker.attachments import read_attachments
+    raw = _with_files(raw_msg("m1", "T", ME, "Here is my invoice for the campaign."),
+                      [("doc.txt", "text/plain", b"Amount: $800")])
+    m = msgs(raw)
+    assert read_attachments(m, FakeGmailFiles({"T": [raw]}).get_attachment) == 1
+
+
+def test_existing_deals_reread_only_if_they_have_relevant_attachments():
+    from tracker.main import (ATTACH_VERSION, CAREFUL_VERSION, DEADLINE_VERSION, EXTRACT_VERSION,
+                              PAYMENT_VERSION)
+    plain = [raw_msg("p1", "P", "a@nike.com", "Nike sponsorship $500")]
+    filed = [_with_files(raw_msg("f1", "F", "b@nike.com", "Nike sponsorship, contract attached"),
+                         [("contract.pdf", "application/pdf", _pdf_bytes("Nike pays 800 for one Reel"))])]
+    base = {"i_replied": True, "status": "Negotiating", "deals": [], "extract_version": EXTRACT_VERSION,
+            "deadline_version": DEADLINE_VERSION, "payment_version": PAYMENT_VERSION, "careful_version": CAREFUL_VERSION,
+            "message_count": 1}
+    store = Store(state={"partnerships": {"P": {**base, "thread_id": "P", "last_message_id": "p1"},
+                                          "F": {**base, "thread_id": "F", "last_message_id": "f1"}}})
+    seen = []
+
+    class Ex(FakeExtractor):
+        def extract(self, text, previous, today, note=None, **kw):
+            seen.append(text)
+            return super().extract(text, previous, today, note, **kw)
+    ex = Ex()
+    run(CFG, FakeGmailFiles({"P": plain, "F": filed}), ex, store, check_dns=False)
+    assert ex.calls == 1 and "Nike pays 800 for one Reel" in seen[0]
+    assert store.partnerships["P"]["attach_version"] == ATTACH_VERSION  # checked, not re-read
+    assert store.partnerships["F"]["attach_version"] == ATTACH_VERSION
+    ex2 = Ex()
+    run(CFG, FakeGmailFiles({"P": plain, "F": filed}), ex2, store, check_dns=False)
+    assert ex2.calls == 0  # nothing again next time

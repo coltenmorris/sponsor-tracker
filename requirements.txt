@@ -6,3 +6,4 @@ dnspython>=2.6
 tldextract>=5.1
 PyYAML>=6.0
 cryptography>=42
+pypdf>=4.0

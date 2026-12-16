@@ -55,6 +55,10 @@ Click any column heading to sort. Every row is one line; hover a cell to see the
 
 "Replied" is detected from the thread itself (any message sent from your account), not guessed. 
 
+### Attachments
+
+Attached files are read along with the emails when they look like they matter for a deal: PDFs, Word documents (.docx) and text files whose name, or the email they came with, mentions an invoice, contract, agreement, brief, schedule, deadline, payment and so on. Their text is sent to Claude as part of that email, so amounts, invoice dates, deliverables and due dates that only appear in a document are picked up. Images, spreadsheets, old .doc files and files over 8 MB are skipped, and each file is cut to about 12,000 characters (30,000 per thread) to keep the cost down. Deals you had already replied to are checked once: only threads with a relevant attachment are read again.
+
 ### Payments and your own changes
 
 Each accepted deal has a **Payment** status: Not invoiced, Waiting for payment (invoiced), Partly paid, Paid or No payment, with its invoice and payment history. The tracker reads these from the emails. The **Money** section on the Deals page adds up what was earned this month and this year (by paid date) and what is still owed.

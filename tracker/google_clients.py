@@ -52,6 +52,11 @@ class Gmail:
     def get_thread(self, thread_id: str) -> dict:
         return self.svc.users().threads().get(userId="me", id=thread_id, format="full").execute()
 
+    def get_attachment(self, message_id: str, attachment_id: str) -> str:
+        """An attachment's contents, base64url encoded (same scope as reading mail)."""
+        return self.svc.users().messages().attachments().get(
+            userId="me", messageId=message_id, id=attachment_id).execute().get("data", "")
+
     # --- optional labelling (needs gmail.modify scope) ---------------------
     def _label_id(self, name: str) -> str:
         if self._labels is None:

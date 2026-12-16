@@ -17,6 +17,7 @@ from pathlib import Path
 import yaml
 
 from .dates import fill_promised_drafts
+from .attachments import read_attachments
 from .emailparse import parse_thread, render_thread_for_llm, thread_chunks
 from .extractor import Extractor
 from .store import Store
@@ -33,6 +34,7 @@ UNFINISHED_ACCEPTED = {"Agreed", "Contract sent", "In progress"}
 # extra instructions and then audited in a second pass. Bump to re-read every long thread once.
 CAREFUL_VERSION = 3
 # Bump to re-read every accepted deal (finished ones too) once, for payment tracking.
+ATTACH_VERSION = 1   # 1: relevant attachments (invoices, contracts, briefs) are read too
 PAYMENT_VERSION = 1  # 1: payment_status, invoiced_date, paid_date, payment_history
 from .verify import verify_sender
 
@@ -125,6 +127,12 @@ def run(cfg: dict, gmail, extractor, store: Store, dry_run: bool = False, check_
     refresh |= {tid for tid, r in store.partnerships.items()
                 if (r.get("message_count") or 0) >= careful_min
                 and r.get("careful_version", 0) < CAREFUL_VERSION}
+    # One time: deals you replied to are checked for attachments; only those with a relevant one
+    # (invoice, contract, brief...) are read again, the rest are just marked as checked.
+    attach_check = {tid for tid, r in store.partnerships.items()
+                    if (r.get("i_replied") or r.get("status") in ACCEPTED_STATUSES)
+                    and r.get("attach_version", 0) < ATTACH_VERSION} - refresh
+    refresh |= attach_check
     # A brand note that is new, changed or removed re-reads that brand's threads once.
     notes = cfg.get("brand_notes") or {}
     for tid, r in store.partnerships.items():
@@ -182,6 +190,12 @@ def run(cfg: dict, gmail, extractor, store: Store, dry_run: bool = False, check_
             if ign and ign.get("last_message_id") == last.id:
                 continue
             if not prev and not looks_like_partnership(msgs, me, kw, cfg.get("exclude_senders", [])):
+                continue
+            n_files = read_attachments(msgs, gmail.get_attachment) if hasattr(gmail, "get_attachment") else 0
+            if n_files and VERBOSE:
+                log.info("Read %d attached file(s)", n_files)
+            if tid in attach_check and prev and prev.get("last_message_id") == last.id and not n_files:
+                prev["attach_version"] = ATTACH_VERSION  # nothing attached worth reading; no new read needed
                 continue
 
             previous = {k: v for k, v in (prev or {}).items() if k not in ("history", "verification")} or None
@@ -284,6 +298,7 @@ def run(cfg: dict, gmail, extractor, store: Store, dry_run: bool = False, check_
                 "extract_version": EXTRACT_VERSION,
                 "deadline_version": DEADLINE_VERSION,
                 "payment_version": PAYMENT_VERSION,
+                "attach_version": ATTACH_VERSION,
                 "careful_version": CAREFUL_VERSION if len(msgs) >= careful_min else 0,
                 "note_hash": bn[1] if bn else None,
             }
