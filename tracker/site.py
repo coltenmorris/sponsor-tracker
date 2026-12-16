@@ -732,6 +732,7 @@ SCRIPT = """
           var b = groups[0];
           Array.prototype.slice.call(b.rows).sort(cmp).forEach(function (r) { b.appendChild(r); });
         }
+        document.dispatchEvent(new Event('table-sorted'));
       });
     });
   });
@@ -1161,7 +1162,8 @@ SCRIPT = """
   var actionOnly = false, dueChips = document.querySelectorAll('.chip[data-due]');
   var on = document.querySelector('.chip.on[data-section]');
   var section = on ? on.dataset.section : null;
-  var payCat = 'all', payChips = document.querySelectorAll('.chip[data-pay]');
+  var payCat = 'all', paySel = document.getElementById('pay-sel');
+  var PAGE = 25, limit = PAGE, moreBtn = document.getElementById('more-rows');
   function apply() {
     var term = (q.value || '').toLowerCase().trim(), catN = {};
     document.querySelectorAll('table.filterable').forEach(function (t) {
@@ -1184,10 +1186,19 @@ SCRIPT = """
         b.classList.toggle('filter-open', !!(term || actionOnly));  // show matches inside collapsed groups
       });
       var empty = t.querySelector('.empty-row'); if (empty) empty.hidden = shown > 0;
+      if (t.id === 'inbox' && moreBtn) {  // long list: show it 25 brands at a time
+        var vis = Array.prototype.filter.call(t.tBodies, function (b) { return !b.hidden && !b.classList.contains('empty-body'); });
+        vis.forEach(function (b, i) { if (i >= limit) b.hidden = true; });
+        var left = vis.length - limit;
+        moreBtn.hidden = left <= 0;
+        moreBtn.textContent = 'Show ' + Math.min(PAGE, left) + ' more (' + left + ' left)';
+      }
     });
-    document.querySelectorAll('[data-n]').forEach(function (s) { s.textContent = catN[s.dataset.n] || 0; });
+    document.querySelectorAll('option[data-n]').forEach(function (o) { o.textContent = o.dataset.l + ' (' + (catN[o.dataset.n] || 0) + ')'; });
   }
-  q.addEventListener('input', apply);
+  if (moreBtn) moreBtn.addEventListener('click', function () { limit += PAGE; apply(); });
+  document.addEventListener('table-sorted', function () { apply(); });
+  q.addEventListener('input', function () { limit = PAGE; apply(); });
   dueChips.forEach(function (c) {
     c.addEventListener('click', function () {
       actionOnly = c.dataset.due === 'only';
@@ -1195,17 +1206,19 @@ SCRIPT = """
       apply();
     });
   });
-  payChips.forEach(function (c) {
+  if (paySel) paySel.addEventListener('change', function () { payCat = paySel.value; limit = PAGE; apply(); });
+  var views = document.querySelectorAll('.chip[data-view]');
+  views.forEach(function (c) {
     c.addEventListener('click', function () {
-      payCat = c.dataset.pay;
-      payChips.forEach(function (x) { var on = x === c; x.classList.toggle('on', on); x.setAttribute('aria-pressed', String(on)); });
-      apply();
+      views.forEach(function (x) { var on = x === c; x.classList.toggle('on', on); x.setAttribute('aria-pressed', String(on)); });
+      document.getElementById('cu-list').hidden = c.dataset.view !== 'list';
+      document.getElementById('cu-week').hidden = c.dataset.view !== 'week';
     });
   });
   chips.forEach(function (c) {
     c.addEventListener('click', function () {
       chips.forEach(function (x) { x.classList.remove('on'); x.setAttribute('aria-pressed', 'false'); });
-      c.classList.add('on'); c.setAttribute('aria-pressed', 'true'); section = c.dataset.section; apply();
+      c.classList.add('on'); c.setAttribute('aria-pressed', 'true'); section = c.dataset.section; limit = PAGE; apply();
     });
   });
   apply();
@@ -1270,8 +1283,7 @@ def _page(title: str, active: str, counts: dict, last_sync: str, content: str,
 <main class="wrap board">
   <section class="hero">
     <h1 class="display">{words[1]}</h1>
-    <p class="lede">{lede}<br>Synced {_e(last_sync)}.</p>
-    <div class="hero-aside">{aside}</div>
+    <p class="lede">{lede} Synced {_e(last_sync)}.</p>
     <label class="search"><span>Search</span><input id="q" type="search" placeholder="Brand, deliverable, status" aria-label="Search deals"></label>
   </section>
   {content}
@@ -1280,7 +1292,6 @@ def _page(title: str, active: str, counts: dict, last_sync: str, content: str,
   <div class="wrap">
     <a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="https://github.com/coltenmorris/sponsor-tracker">GitHub</a>
     <a href="#" id="lock-out" title="Forget the password on this device">Lock</a>
-    <p>Tap a column name to sort. Tap a deal for its full details.</p>
   </div>
 </footer>
 <dialog id="pop" aria-labelledby="pop-title">
@@ -1303,7 +1314,7 @@ def _brand_note(rows: list[dict]) -> str:
     brands = len({brand_key(r) for r in rows})
     if brands == len(rows):
         return ""
-    return f" {len(rows)} deals from {brands} brands (tap ▸ to see each)."
+    return f" {len(rows)} deals from {brands} brands; tap ▸ to see each."
 
 
 def _needs_action(accepted: list[dict], today: str) -> str:
@@ -1334,11 +1345,20 @@ def _needs_action(accepted: list[dict], today: str) -> str:
             f'<span class="na-n"></span></th></tr>{rows}</tbody>')
     empty = ('<tbody class="na-empty-body"><tr class="na-empty"><td colspan="3">'
              'Nothing due right now.</td></tr></tbody>')
-    return (f'<section class="needs-action"><h2>Needs action <span class="count" id="na-count">0</span></h2>'
-            '<p class="hint">Every upcoming draft and post for accepted deals, plus anything late. Tap a date for details.</p>'
-            '<div class="table-wrap"><table class="deals compact" id="needs">'
+    return ('<div class="table-wrap" id="cu-list"><table class="deals compact" id="needs">'
             '<colgroup><col class="w-kind"><col class="w-what"><col class="w-when"></colgroup>'
-            f'{"".join(bodies)}{empty}</table></div></section>')
+            f'{"".join(bodies)}{empty}</table></div>')
+
+
+def _coming_up(accepted: list[dict], today: str) -> str:
+    """Drafts and posts for accepted deals, late ones first, as a list or a week calendar."""
+    return ('<section class="needs-action coming-up"><div class="sec-head"><h2>Coming up <span class="count" id="na-count">0</span></h2>'
+            '<div class="seg" role="group" aria-label="Show as">'
+            '<button type="button" class="chip on" data-view="list" aria-pressed="true">List</button>'
+            '<button type="button" class="chip" data-view="week" aria-pressed="false">Week</button></div></div>'
+            '<p class="hint">Drafts and posts for accepted deals. Tap one for details.</p>'
+            + _needs_action(accepted, today)
+            + '<div id="cu-week" hidden>' + _calendar(accepted) + '</div></section>')
 
 
 def _calendar(accepted: list[dict]) -> str:
@@ -1370,7 +1390,7 @@ def _stat(label: str, value: str, href: str | None = None) -> str:
     return f'<a class="stat" href="{href}">{inner}</a>' if href else f'<span class="stat">{inner}</span>'
 
 
-MAIN_COLS = ["brand", "type", "status", "pay", "payment", "deliverables", "due", "last"]
+MAIN_COLS = ["brand", "type", "status", "pay", "deliverables", "due", "last"]
 DISCUSS_COLS = ["brand", "type", "status", "pay", "deliverables", "due", "last"]
 INBOX_COLS = ["brand", "type", "pay", "flag", "deliverables", "last"]
 
@@ -1442,7 +1462,7 @@ def _money_section(m: dict, today: str, pay_data: dict | None = None) -> str:
              '<div id="pay-form" hidden></div><div id="pay-list"></div>'
              f'<script type="application/json" id="pay-data">{_safe_json(pay_data or {})}</script></div>')
     return ('<section class="money" id="money" aria-label="Money"><h2 class="sec">Money</h2>'
-            '<p class="hint">From the emails, plus anything you changed or added. Tap a payment status to change it.</p>'
+            '<p class="hint">Tap a payment status to change it.</p>'
             f'<div class="money-grid">{tiles}</div>{table}'
             + "".join(f'<p class="hint">{_e(n)}</p>' for n in notes) + added + "</section>")
 
@@ -1477,18 +1497,14 @@ def build_site(records: list[dict], last_run: str | None, out_dir: Path, today: 
 
     accepted = groups["accepted"] + groups["past"]
 
-    stats = ('<div class="stats">'
-             + _stat("Accepted", str(len(accepted))) + _stat("In discussion", str(n["discussion"]))
-             + _stat("Awaiting reply", str(n["unanswered"]), "unanswered.html")
-             + "</div>")
     today = today or datetime.now(timezone.utc).date().isoformat()
     def next_attr(r):
         nb = next_by_kind(r, today)
         return f' data-next="{_e(nb[0][0])}"' if nb else ""
 
     action_chip = ('<div class="chips due-filter" role="group" aria-label="Which deals to show in the tables below">'
-                   '<button type="button" class="chip on" data-due="all" aria-pressed="true">All deals</button>'
-                   '<button type="button" class="chip" data-due="only" aria-pressed="false">Only deals with something due</button>'
+                   '<button type="button" class="chip on" data-due="all" aria-pressed="true">All</button>'
+                   '<button type="button" class="chip" data-due="only" aria-pressed="false">Something due</button>'
                    '</div>')
     payments = clean_payments(edits)
     linked = {deal_id(r) for r in rows}
@@ -1505,15 +1521,18 @@ def build_site(records: list[dict], last_run: str | None, out_dir: Path, today: 
                 "payments": payments}
     warn = ('<p class="banner">Your saved changes could not be read with the current password, so they are not '
             'shown. They come back if the password is changed back.</p>' if (edits or {}).get("_unreadable") else "")
-    page1 = (warn + _needs_action(groups["accepted"], today)
-             + '<h2 class="sec">This week</h2>'
-             + _calendar(groups["accepted"])
-             + f'<h2>Accepted <span class="count">{len(accepted)}</span></h2>'
-             + f'<p class="hint">You agreed to both the pay and the deliverables.{_brand_note(accepted)} Tap a deal to see your reply and every detail.</p>'
-             + action_chip
-             + _table(accepted, MAIN_COLS, "deals", "No accepted deals yet.", row_attr=next_attr, today=today)
+    finished = ""
+    if groups["past"]:
+        finished = (f'<details class="finished"><summary>Finished <span class="count">{n["past"]}</span></summary>'
+                    + _table(groups["past"], MAIN_COLS, "past", "Nothing finished yet.", row_attr=next_attr, today=today)
+                    + '</details>')
+    page1 = (warn + _coming_up(groups["accepted"], today)
+             + f'<div class="sec-head"><h2>Accepted <span class="count">{n["accepted"]}</span></h2>{action_chip}</div>'
+             + f'<p class="hint">Agreed pay and deliverables.{_brand_note(groups["accepted"])}</p>'
+             + _table(groups["accepted"], MAIN_COLS, "deals", "No deals in progress.", row_attr=next_attr, today=today)
+             + finished
              + f'<h2>In discussion <span class="count">{n["discussion"]}</span></h2>'
-             + f'<p class="hint">You have replied, but have not agreed to final terms yet.{_brand_note(groups["discussion"])}</p>'
+             + f'<p class="hint">Replied, terms not final.{_brand_note(groups["discussion"])}</p>'
              + _table(groups["discussion"], DISCUSS_COLS, "discussion", "Nothing in discussion.",
                       row_attr=next_attr, today=today)
              + _money_section(money, today, pay_data))
@@ -1530,28 +1549,27 @@ def build_site(records: list[dict], last_run: str | None, out_dir: Path, today: 
     sec_order = {"unanswered": 0, "declined": 1, "quiet": 2}
     inbox.sort(key=lambda r: (sec_order[r["_section"]], pay_rank(r)))
     cat_n = {k: sum(1 for r in groups["unanswered"] if pay_category(r) == k) for k, _ in PAY_CATS}
-    pay_chips = ('<button type="button" class="chip on" data-pay="all" aria-pressed="true">Any pay</button>'
-                 + "".join(f'<button type="button" class="chip" data-pay="{k}" aria-pressed="false">{label} '
-                           f'<span data-n="{k}">{cat_n[k]}</span></button>' for k, label in PAY_CATS))
-    page2 = (f'<div class="chips" role="group" aria-label="Show">{chips}</div>'
-             f'<div class="chips pay-chips" role="group" aria-label="Pay">{pay_chips}</div>'
-             + '<p class="hint">Sorted by pay: real money first, biggest first. Tap a column name to sort another way.</p>'
+    pay_opts = ('<option value="all">Any pay</option>'
+                + "".join(f'<option value="{k}" data-n="{k}" data-l="{_e(label)}">{_e(label)} ({cat_n[k]})</option>'
+                          for k, label in PAY_CATS))
+    page2 = ('<div class="filters">'
+             f'<div class="chips" role="group" aria-label="Show">{chips}</div>'
+             f'<label class="pay-sel"><span>Pay</span><select id="pay-sel">{pay_opts}</select></label></div>'
+             + '<p class="hint">Best-paying first.</p>'
              + _table(inbox, INBOX_COLS, "inbox", "Nothing here.",
-                      lambda r: f' data-section="{r["_section"]}" data-pay="{pay_category(r)}"', sorted_by="pay"))
+                      lambda r: f' data-section="{r["_section"]}" data-pay="{pay_category(r)}"', sorted_by="pay")
+             + '<button type="button" class="more-rows" id="more-rows" hidden></button>')
 
     out_dir.mkdir(parents=True, exist_ok=True)
     v = {"css_v": _asset_version(out_dir, "style.css"), "js_v": "0", "edit_store": edit_store}
     d1 = {deal_id(r): deal_details(r) for k in ("accepted", "past", "discussion") for r in groups[k]}
     d2 = {deal_id(r): deal_details(r) for k in ("unanswered", "declined", "quiet") for r in groups[k]}
-    stats2 = ('<div class="stats">'
-              + _stat("Awaiting reply", str(n["unanswered"])) + _stat("Declined", str(n["declined"]))
-              + _stat("Went quiet", str(n["quiet"])) + "</div>")
     (out_dir / "index.html").write_text(_page("Deals", "deals", counts, when, page1, details=d1,
-                                              words=("The", "Deals"), aside=stats,
-                                              lede="Every brand deal in one inbox, read once a day at 9 AM Pacific.", **v))
+                                              words=("The", "Deals"), aside="",
+                                              lede="Every brand deal from your inbox, read daily at 9 AM Pacific.", **v))
     (out_dir / "unanswered.html").write_text(_page("Unanswered", "inbox", counts, when, page2, details=d2,
-                                                   words=("The", "Unanswered"), aside=stats2,
-                                                   lede="Brand emails you haven't replied to, deals you declined and threads that went quiet.", **v))
+                                                   words=("The", "Unanswered"), aside="",
+                                                   lede="Pitches you haven't answered, ones you declined and threads that went quiet.", **v))
     # Homepage summary (encrypted by the caller): what is due soon
     due = []
     for r in groups["accepted"]:

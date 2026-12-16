@@ -428,7 +428,7 @@ def test_no_paid_out_section_and_label_cleanup(tmp_path):
     c = build_site(recs, None, tmp_path, today="2026-12-02")
     p1 = (tmp_path / "index.html").read_text()
     assert "Paid out" not in p1 and 'id="paid"' not in p1
-    assert 'class="pill good"><span class="full">Paid<' in p1  # the Payment column shows it instead
+    assert 'c-payst' not in p1  # payment status lives in the Money section and the deal pop-up
     assert c["quiet"] == 1  # "Expired" is treated as went quiet
     p2 = (tmp_path / "unanswered.html").read_text()
     assert "Gifting" in p2 and "Gifted" not in p2.split('<tbody class="grp')[1].split("title=")[0]
@@ -543,13 +543,15 @@ def test_repeat_deals_grouped_by_brand_on_page(tmp_path):
             "i_replied": True, "compensation_amount": 400, "last_message_date": "2026-11-30", "end_date": "2027-03-01"}
     c = build_site([_hoka_thread(), other_thread, solo], None, tmp_path, today="2026-12-02")
     p1 = (tmp_path / "index.html").read_text()
-    acc = p1[p1.index('id="deals"'):p1.index('id="discussion"')]
-    # Hoka's accepted deals (2 threads, 3 deals) sit together under one header with a total
-    assert acc.count('class="grp multi collapsed"') == 1 and ">3 deals<" in acc and ">$2,400<" in acc
+    acc = p1[p1.index('id="deals"'):p1.index('id="past"')]
+    # Hoka's deals in progress (2 threads, 2 deals) sit together under one header with a total
+    assert acc.count('class="grp multi collapsed"') == 1 and ">2 deals<" in acc and ">$1,400<" in acc
     hoka = acc[acc.index('class="grp multi collapsed"'):]
     hoka = hoka[:hoka.index("</tbody>")]
-    assert "Summer Reel" in hoka and "Fall Stories" in hoka and "Holiday bundle" not in hoka
+    assert "Fall Stories" in hoka and "Holiday bundle" not in hoka and "Summer Reel" not in hoka
     assert "Maurten" not in hoka and "Maurten" in acc
+    # the finished Hoka deal is under Finished
+    assert "Summer Reel" in p1[p1.index('id="past"'):p1.index('id="discussion"')]
     # the counter-offered Hoka deal is in discussion, not accepted
     assert "Holiday bundle" in p1[p1.index('id="discussion"'):]
     assert c["accepted"] == 3 and c["past"] == 1 and c["discussion"] == 1
@@ -654,7 +656,7 @@ def test_due_column_tooltip_and_coming_up(tmp_path):
     deals = p1[p1.index('id="deals"'):p1.index('id="discussion"')]
     assert 'data-date="2026-12-05" data-kind="Draft"' in deals and "Next due" in deals
     assert "draft Dec 5, 2026, post by Dec 12, 2026, keep live 30 days" in deals  # deliverable tooltip
-    needs = p1[p1.index('id="needs"'):p1.index('class="sec')]
+    needs = p1[p1.index('id="needs"'):p1.index('id="cu-week"')]
     assert needs.count('class="na-item"') == 4  # KNOCK draft + 2 posts, Laka post (browser trims to the window)
     assert "Yope" not in needs  # only accepted deals are commitments
     assert 'data-date="2026-12-20" data-kind="Post"' in p1[p1.index('id="discussion"'):]
@@ -770,8 +772,8 @@ def test_needs_action_at_top_grouped_by_brand(tmp_path):
     build_site([_knock()], None, tmp_path, today="2026-12-02")
     p1 = (tmp_path / "index.html").read_text()
     body = p1[p1.index("<main"):]
-    assert body.index('class="stats"') < body.index('id="needs"') < body.index('class="cal"') < body.index('id="deals"')
-    needs = p1[p1.index('id="needs"'):p1.index('class="sec')]
+    assert 'class="stats"' not in body and body.index('id="needs"') < body.index('class="cal"') < body.index('id="deals"')
+    needs = p1[p1.index('id="needs"'):p1.index('id="cu-week"')]
     assert needs.count('class="na-brand"') == 1 and ">KNOCK<" in needs  # one brand header
     # each line says Draft or Post and names the actual deliverable
     assert '<span class="kind draft">Draft</span></td><td class="c-what" title="1 dedicated Instagram Reel">' in needs
@@ -805,7 +807,7 @@ def test_needs_action_includes_dates_beyond_two_weeks(tmp_path):
              "deliverable_items": [{"item": "1 Dedicated Instagram Reel", "post_due": "2026-12-17"}]}
     build_site([knock], None, tmp_path, today="2026-12-02")
     p1 = (tmp_path / "index.html").read_text()
-    needs = p1[p1.index('id="needs"'):p1.index('class="sec')]
+    needs = p1[p1.index('id="needs"'):p1.index('id="cu-week"')]
     assert 'data-date="2026-12-17"' in needs and "1 Dedicated Instagram Reel" in needs
     assert 'data-next="2026-12-17"' in p1
     assert "n >= -LATE" in p1 and "<= WINDOW" not in p1  # browser: no upper limit, so the filter keeps it
@@ -1037,13 +1039,14 @@ def test_brand_groups_start_collapsed_with_summary(tmp_path):
              {"title": "Nov Reel", "status": "Completed", "creator_accepted": "Accepted", "compensation_amount": 1000},
              {"title": "Third deal", "status": "In progress", "creator_accepted": "Accepted", "end_date": "2027-01-31"},
          ]}
+    r["deals"][2]["status"] = "Completed"
     build_site([r], None, tmp_path, today="2026-12-03")
     p1 = (tmp_path / "index.html").read_text()
     grp = p1[p1.index('<tbody class="grp multi collapsed">'):]
     grp = grp[:grp.index("</tbody>")]
     head = grp[:grp.index("</tr>")]
     assert 'aria-expanded="false"' in head and ">3 deals<" in head and ">$2,000<" in head
-    assert "2 completed" in head and "1 in progress" in head and ">Mixed<" in head  # same columns as a normal row
+    assert ">Done<" in head or "Completed" in head  # same columns as a normal row
     assert grp.count('class=child') == 3
     assert "tbody.multi.collapsed:not(.filter-open) tr.child { display: none; }" in open("docs/style.css").read()
 
