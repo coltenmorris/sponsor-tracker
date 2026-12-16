@@ -1613,3 +1613,33 @@ def test_attachment_checks_continue_after_budget_is_spent():
     assert ex.calls == 0
     assert store.partnerships["P"]["attach_version"] == ATTACH_VERSION  # free check still done
     assert store.partnerships["F"].get("attach_version", 0) == 0 and "F" in store.state["pending"]
+
+
+def test_new_reply_on_long_thread_reads_only_the_new_emails():
+    from tracker.main import (ATTACH_VERSION, CAREFUL_VERSION, DEADLINE_VERSION, EXTRACT_VERSION,
+                              PAYMENT_VERSION)
+    t = [raw_msg("a1", "L", "a@nike.com", "Nike sponsorship FIRST PITCH $500", ts=1_700_000_000_000),
+         raw_msg("a2", "L", ME, "Sounds good, OLD REPLY", ts=1_700_000_100_000),
+         raw_msg("a3", "L", "a@nike.com", "Great, contract attached SECOND", ts=1_700_000_200_000)]
+    t[2] = _with_files(t[2], [("contract.pdf", "application/pdf", _pdf_bytes("OLD CONTRACT TEXT"))])
+    base = {"i_replied": True, "status": "Negotiating", "deals": [], "extract_version": EXTRACT_VERSION,
+            "deadline_version": DEADLINE_VERSION, "payment_version": PAYMENT_VERSION, "careful_version": CAREFUL_VERSION,
+            "attach_version": ATTACH_VERSION, "message_count": 3, "brand_name": "Nike"}
+    store = Store(state={"partnerships": {"L": {**base, "thread_id": "L", "last_message_id": "a3"}}})
+    seen = []
+
+    class Ex(FakeExtractor):
+        def extract(self, text, previous, today, note=None, **kw):
+            seen.append((text, previous, kw))
+            return super().extract(text, previous, today, note, **kw)
+    new = t + [_with_files(raw_msg("a4", "L", "a@nike.com", "Nike: invoice paid, $500 sent", ts=1_700_000_300_000),
+                           [("receipt.pdf", "application/pdf", _pdf_bytes("RECEIPT 500"))])]
+    gm = FakeGmailFiles({"L": new})
+    ex = Ex()
+    run(CFG, gm, ex, store, check_dns=False)
+    assert ex.calls == 1
+    text, previous, kw = seen[0]
+    assert "invoice paid" in text and "RECEIPT 500" in text and "SECOND" in text  # new email + the one before
+    assert "FIRST PITCH" not in text and "OLD REPLY" not in text and "OLD CONTRACT TEXT" not in text
+    assert previous and previous["brand_name"] == "Nike" and not kw.get("careful")
+    assert {a for _, a in gm.fetched} == {"att0"} and gm.fetched[0][0] == "a4"  # only the new email's file

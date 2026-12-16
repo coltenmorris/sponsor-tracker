@@ -190,7 +190,14 @@ def run(cfg: dict, gmail, extractor, store: Store, dry_run: bool = False, check_
                 continue
             if not prev and not looks_like_partnership(msgs, me, kw, cfg.get("exclude_senders", [])):
                 continue
-            n_files = read_attachments(msgs, gmail.get_attachment) if hasattr(gmail, "get_attachment") else 0
+            # A tracked thread with new replies is read from where the last read stopped: the saved
+            # record plus only the new emails (and their attachments), never the whole thread again.
+            ids = [m.id for m in msgs]
+            new_from = None
+            if prev and tid not in refresh and prev.get("last_message_id") in ids:
+                new_from = ids.index(prev["last_message_id"]) + 1
+            to_read = msgs[new_from:] if new_from is not None else msgs
+            n_files = read_attachments(to_read, gmail.get_attachment) if hasattr(gmail, "get_attachment") else 0
             if n_files and VERBOSE:
                 log.info("Read %d attached file(s)", n_files)
             if tid in attach_check and prev and prev.get("last_message_id") == last.id and not n_files:
@@ -205,7 +212,16 @@ def run(cfg: dict, gmail, extractor, store: Store, dry_run: bool = False, check_
             bn = brand_note(notes, (prev or {}).get("brand_name"), inbound0.from_name, msgs[0].subject)
             note = bn[0] if bn else None
             careful = len(msgs) >= careful_min
-            if careful:
+            if new_from is not None:
+                # Only the new emails, with the one before for context; the record carries the rest.
+                stats["llm_calls"] += 1
+                if VERBOSE:
+                    log.info("Reading %d new email(s) of a tracked thread", len(msgs) - new_from)
+                recent = msgs[max(new_from - 1, 0):]
+                text = ("[Only the newest emails of this thread are shown; everything earlier is already in the "
+                        "previous record. Update it with what these add.]\n\n" + render_thread_for_llm(recent, me))
+                data = extractor.extract(text, previous, now.date().isoformat(), note=note)
+            elif careful:
                 # Long thread: read every email in full, from scratch, then audit the result.
                 chunks = thread_chunks(msgs, me, max_chars=careful_chars, per_message=15000)
                 if VERBOSE:
@@ -237,10 +253,6 @@ def run(cfg: dict, gmail, extractor, store: Store, dry_run: bool = False, check_
                             data = checked
                     except Exception:
                         log.warning("Audit pass failed for one thread; keeping the first read")
-            elif prev and tid not in refresh:
-                # Ongoing deal, just a new reply: the record so far plus the latest emails is enough.
-                stats["llm_calls"] += 1
-                data = extractor.extract(render_thread_for_llm(msgs, me), previous, now.date().isoformat(), note=note)
             else:
                 # First read or re-check: read the whole thread, part by part, oldest first, so
                 # earlier deals in a long conversation are not missed.
