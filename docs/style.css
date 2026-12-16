@@ -401,3 +401,15 @@ table.money-owed th.mo-brand { white-space: normal; padding-top: 8px; padding-bo
 .pe-clear:hover { color: var(--mist); }
 .pe-save:focus-visible, .pe-clear:focus-visible { outline: 2px solid var(--lamp); outline-offset: 2px; }
 .pe-msg { grid-column: 1 / -1; min-height: 1.4em; margin: 0; color: var(--lamp); font-size: .9rem; }
+
+/* Payments added by hand */
+.pay-log { margin-top: 28px; }
+.pl-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.pl-head h3 { margin: 0; font-size: 1.15rem; }
+#pay-form { margin: 0 0 18px; padding: 4px 18px 16px; border: 1px solid var(--rule); background: var(--canopy); }
+#pay-form[hidden] { display: none; }
+.pe-wide { grid-column: 1 / -1; }
+table.pay-added td.pe-d { white-space: nowrap; width: 1%; }
+table.pay-added td:last-child { width: 1%; text-align: right; }
+.pl-rm { padding: 5px 12px; font-size: .82rem; }
+@media (max-width: 760px) { .pl-head h3 { font-size: 1rem; } .pl-head .pe-save { padding: 9px 14px; } }

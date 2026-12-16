@@ -59,10 +59,38 @@ def guess_payment(r: dict) -> str:
     return "Not invoiced"
 
 
+def _num(v) -> float | None:
+    try:
+        x = float(v)
+    except (TypeError, ValueError):
+        return None
+    return x if x > 0 else None
+
+
+def clean_payments(edits: dict | None) -> list[dict]:
+    """Payments you added by hand: [{id, deal, from, amount, date, note}], newest first."""
+    out = []
+    for x in (edits or {}).get("payments") or []:
+        if not isinstance(x, dict) or _num(x.get("amount")) is None or not _day(x.get("date")):
+            continue
+        out.append({"id": str(x.get("id") or ""), "deal": str(x.get("deal") or ""),
+                    "from": str(x.get("from") or "")[:80], "amount": _num(x.get("amount")),
+                    "date": x["date"][:10], "note": str(x.get("note") or "")[:200]})
+    out.sort(key=lambda x: x["date"], reverse=True)
+    return out
+
+
+def received(r: dict) -> float:
+    return sum(x["amount"] for x in r.get("_payments") or [])
+
+
 def payment_status(r: dict, accepted: bool) -> tuple[str | None, str]:
-    """(status, source) where source is "you" (your edit), "emails" or "guess"."""
+    """(status, source) where source is "you" (your edit or payments you added), "emails" or "guess"."""
     if r.get("_edit", {}).get("payment_status"):
         return r["_edit"]["payment_status"], "you"
+    if r.get("_payments"):
+        amt = _amount(r)
+        return ("Paid" if amt is None or received(r) >= amt - 0.005 else "Partly paid"), "you"
     if not accepted:
         return None, ""
     st = r.get("payment_status")
@@ -75,8 +103,14 @@ def apply_edits(rows: list[dict], edits: dict | None, deal_id) -> int:
     """Put your saved changes onto the deal rows (before they are sorted into sections).
     Returns how many rows changed."""
     by_id = (edits or {}).get("deals") or {}
+    pays: dict[str, list] = {}
+    for x in clean_payments(edits):
+        pays.setdefault(x["deal"], []).append(x)
     n = 0
     for r in rows:
+        if pays.get(deal_id(r)):
+            r["_payments"] = sorted(pays[deal_id(r)], key=lambda x: x["date"])
+            n += 1
         e = by_id.get(deal_id(r))
         if not isinstance(e, dict):
             continue
@@ -109,15 +143,28 @@ def _day(v) -> date | None:
         return None
 
 
-def money_summary(rows: list[dict], today: str, accepted) -> dict:
-    """Earned this month / this year (paid deals, by paid date) and what is still owed."""
+def money_summary(rows: list[dict], today: str, accepted, unlinked: list[dict] | None = None) -> dict:
+    """Earned this month / this year (by the date the money came in) and what is still owed.
+    Payments you added count on their own dates; `unlinked` are ones not tied to a deal."""
     t = _day(today) or date.today()
     out = {"month": 0.0, "year": 0.0, "waiting": 0.0, "to_invoice": 0.0, "owed": [], "paid": [],
            "other_currency": 0, "undated_paid": 0, "unpriced": 0}
+
+    def earn(amount, when, r=None):
+        if when and when.year == t.year:
+            out["year"] += amount
+            if when.month == t.month:
+                out["month"] += amount
+        out["paid"].append({"r": r, "amount": amount, "when": when.isoformat() if when else ""})
+
+    for x in unlinked or []:
+        earn(x["amount"], _day(x["date"]))
     for r in rows:
-        if not accepted(r):
+        if not accepted(r) and not r.get("_payments"):
             continue
         st, _ = payment_status(r, True)
+        for x in r.get("_payments") or []:  # in dollars, whatever the deal's currency
+            earn(x["amount"], _day(x["date"]), r)
         if st == "No payment":
             continue
         amt = _amount(r)
@@ -130,24 +177,24 @@ def money_summary(rows: list[dict], today: str, accepted) -> dict:
             out["other_currency"] += 1
             continue
         edit = r.get("_edit") or {}
-        try:
-            got = float(edit.get("amount_paid")) if edit.get("amount_paid") not in (None, "") else None
-        except (TypeError, ValueError):
-            got = None
-        if st == "Paid" or (st == "Partly paid" and got):
-            paid = amt if st == "Paid" else min(got, amt)
-            when = _day(r.get("paid_date")) or _day(edit.get("paid_date"))
-            if not when:
-                out["undated_paid"] += 1
-                when = _day(r.get("invoiced_date")) or _day(r.get("last_message_date"))
-            if when and when.year == t.year:
-                out["year"] += paid
-                if when.month == t.month:
-                    out["month"] += paid
-            out["paid"].append({"r": r, "amount": paid, "when": when.isoformat() if when else ""})
-            if st == "Paid":
-                continue
-            amt -= paid
+        got = received(r)
+        if not got and st == "Partly paid":
+            got = min(_num(edit.get("amount_paid")) or 0.0, amt)  # older edits: one amount received
+            if got:
+                when = _day(edit.get("paid_date")) or _day(r.get("paid_date")) or _day(r.get("last_message_date"))
+                earn(got, when, r)
+        rest = max(amt - got, 0.0)
+        if st == "Paid":
+            if rest > 0.005:  # marked paid: whatever was not logged as a payment came in on the paid date
+                when = _day(r.get("paid_date")) or _day(edit.get("paid_date"))
+                if not when:
+                    out["undated_paid"] += 1
+                    when = _day(r.get("invoiced_date")) or _day(r.get("last_message_date"))
+                earn(rest, when, r)
+            continue
+        if rest <= 0.005:
+            continue
+        amt = rest
         key = "waiting" if st in ("Invoiced", "Partly paid") else "to_invoice"
         out[key] += amt
         out["owed"].append({"r": r, "amount": amt, "status": st})

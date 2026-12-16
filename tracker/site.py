@@ -20,7 +20,7 @@ import copy
 
 from .dates import fill_promised_drafts
 from .payments import (PAY_CATS, PAY_LABEL, PAY_RANK, PAY_SHORT, PAY_STATUSES, PAY_TONE, apply_edits,
-                       money_summary, pay_category, pay_rank, payment_status, scam_flag)
+                       clean_payments, money_summary, pay_category, pay_rank, payment_status, scam_flag)
 
 UNANSWERED_STATUSES = {"New inquiry", "Awaiting my reply"}
 ACCEPTED_STATUSES = {"Agreed", "Contract sent", "In progress", "Completed"}
@@ -447,6 +447,8 @@ def _payment_details(r: dict) -> dict:
     edit = r.get("_edit") or {}
     hist = [{"date": _date(h.get("date")) if _iso(h.get("date")) else (h.get("date") or ""), "event": h.get("event") or ""}
             for h in (r.get("payment_history") or []) if isinstance(h, dict) and h.get("event")]
+    hist += [{"date": _date(x["date"]), "event": f'{_money(x["amount"], "USD")} received (added by you)'
+              + (f': {x["note"]}' if x["note"] else "")} for x in r.get("_payments") or []]
     return {
         "editable": acc or bool(edit) or norm_status(r) in ACCEPTED_STATUSES,
         "paystatus": st or "", "paylabel": PAY_LABEL.get(st, "") if st else "", "paysource": src,
@@ -869,7 +871,8 @@ SCRIPT = """
   var SHARED = !!(STORE.token && STORE.repo);
   var API = SHARED ? 'https://api.github.com/repos/' + STORE.repo + '/contents/edits.enc'
                    : 'https://api.github.com/repos/coltenmorris/sponsor-tracker/contents/docs/edits.enc';
-  var LIVE = null;  // the latest saved changes, read when the page opens
+  var LIVE = null;  // the latest saved changes per deal, read when the page opens
+  var LIVE_ALL = null;
   function fromB64(s) { return Uint8Array.from(atob(s), function (c) { return c.charCodeAt(0); }); }
   function toB64(u) { var s = ''; for (var i = 0; i < u.length; i++) s += String.fromCharCode(u[i]); return btoa(s); }
   function pageKey() {
@@ -913,9 +916,13 @@ SCRIPT = """
       return r.text().then(unseal).then(function (e) { if (!e.deals) e.deals = {}; return { sha: null, edits: e }; });
     }, function () { return { sha: null, edits: { deals: {} } }; });
   }
-  function saveEdit(token, id, change, tries) {
+  function saveEdit(token, id, change) {
+    return saveWith(token, function (e) { if (change) e.deals[id] = change; else delete e.deals[id]; });
+  }
+  // Read the latest saved changes, apply one change, write them back (retrying if someone saved meanwhile)
+  function saveWith(token, mutate, tries) {
     return loadEdits(token).then(function (st) {
-      if (change) st.edits.deals[id] = change; else delete st.edits.deals[id];
+      mutate(st.edits); LIVE_ALL = st.edits;
       return seal(st.edits).then(function (txt) {
         var body = { message: 'Update deal edits', content: btoa(txt) };
         if (!SHARED) body.branch = 'main';
@@ -924,7 +931,7 @@ SCRIPT = """
       });
     }).then(function (r) {
       if (r.ok) return;
-      if ((r.status === 409 || r.status === 422) && (tries || 0) < 2) return saveEdit(token, id, change, (tries || 0) + 1);
+      if ((r.status === 409 || r.status === 422) && (tries || 0) < 2) return saveWith(token, mutate, (tries || 0) + 1);
       if (r.status === 401 || r.status === 403 || r.status === 404) throw new Error(SHARED ? 'Saving is not set up right (the shared token was refused). Ask the site owner to check EDITS_TOKEN.'
                                                                                           : 'GitHub did not accept the token. It needs Contents: Read and write on sponsor-tracker.');
       throw new Error('GitHub answered ' + r.status + '. Try again in a minute.');
@@ -1010,9 +1017,119 @@ SCRIPT = """
     box.appendChild(form);
     return box;
   }
+  // ---------- Payments added by hand (Money section) ----------
+  var PD = null; try { PD = JSON.parse(document.getElementById('pay-data').textContent); } catch (e) {}
+  var payList = document.getElementById('pay-list'), payForm = document.getElementById('pay-form'), payAdd = document.getElementById('pay-add');
+  var NAMES = {};
+  if (PD) { (PD.groups || []).forEach(function (g) { g[1].forEach(function (o) { NAMES[o.id] = o.label; }); });
+            Object.keys(PD.names || {}).forEach(function (k) { if (!NAMES[k]) NAMES[k] = PD.names[k]; }); }
+  function usd(n) { return '$' + Number(n).toLocaleString('en-US', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }); }
+  function niceDate(d) {
+    var x = new Date(d + 'T12:00:00'); if (isNaN(x)) return d;
+    var o = { month: 'short', day: 'numeric' }; if (x.getFullYear() !== new Date().getFullYear()) o.year = 'numeric';
+    return x.toLocaleDateString('en-US', o);
+  }
+  function renderPayments() {
+    if (!payList || !PD) return;
+    payList.textContent = '';
+    var ps = (PD.payments || []).filter(function (x) { return x && x.amount > 0 && x.date; })
+      .sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; });
+    if (!ps.length) { payList.appendChild(el('p', 'hint', 'None yet. Add one when money comes in, for a deal or anything else.')); return; }
+    var wrap = el('div', 'table-wrap'), t = el('table', 'deals compact money-owed pay-added');
+    var hr = el('tr'); ['Date', 'From', 'Amount', ''].forEach(function (h, i) { var th = el('th', i === 2 ? 'num' : null, h); th.scope = 'col'; hr.appendChild(th); });
+    var thead = el('thead'); thead.appendChild(hr); t.appendChild(thead);
+    var tb = el('tbody');
+    ps.forEach(function (x) {
+      var tr = el('tr');
+      tr.appendChild(el('td', 'pe-d', niceDate(x.date)));
+      var from = x.deal ? (NAMES[x.deal] || 'A deal no longer listed') : (x.from || 'Not linked to a deal');
+      var th = el('th', 'mo-brand', from); th.scope = 'row';
+      if (x.note) th.appendChild(el('span', 'mo-deal', x.note));
+      tr.appendChild(th);
+      tr.appendChild(el('td', 'num', usd(x.amount)));
+      var td = el('td'), rm = el('button', 'pe-clear pl-rm', 'Remove'); rm.type = 'button';
+      rm.setAttribute('aria-label', 'Remove the ' + usd(x.amount) + ' payment from ' + from);
+      rm.addEventListener('click', function () {
+        if (!confirm('Remove the ' + usd(x.amount) + ' payment from ' + from + '?')) return;
+        var t0 = token(); if (!t0) { openPayForm(); return; }
+        rm.disabled = true; rm.textContent = 'Removing…';
+        saveWith(t0, function (e) { e.payments = (e.payments || []).filter(function (y) { return y.id !== x.id; }); })
+          .then(function () { PD.payments = LIVE_ALL.payments || []; renderPayments(); flash('Removed. Totals catch up ' + (SHARED ? 'within the hour.' : 'in about two minutes.')); },
+                function (err) { rm.disabled = false; rm.textContent = 'Remove'; flash(err.message); });
+      });
+      td.appendChild(rm); tr.appendChild(td); tb.appendChild(tr);
+    });
+    t.appendChild(tb); wrap.appendChild(t); payList.appendChild(wrap);
+  }
+  function flash(text) { var m = document.getElementById('pl-msg'); if (!m) { m = el('p', 'pe-msg'); m.id = 'pl-msg'; m.setAttribute('role', 'status'); payList.parentNode.insertBefore(m, payList); } m.textContent = text; }
+  function openPayForm() {
+    if (!payForm || !PD) return;
+    if (!payForm.hidden) { payForm.hidden = true; payAdd.setAttribute('aria-expanded', 'false'); return; }
+    payForm.textContent = ''; payForm.hidden = false; payAdd.setAttribute('aria-expanded', 'true');
+    var f = el('form', 'pe-form');
+    var dealS = el('select'), first = el('option', null, 'Choose a deal'); first.value = ''; dealS.appendChild(first);
+    (PD.groups || []).forEach(function (g) {
+      if (!g[1].length) return;
+      var og = el('optgroup'); og.label = g[0];
+      g[1].forEach(function (o) { var x = el('option', null, o.label + (o.amount ? ' (' + usd(o.amount) + ')' : '')); x.value = o.id; og.appendChild(x); });
+      dealS.appendChild(og);
+    });
+    var none = el('option', null, 'Not linked to a deal'); none.value = '-'; dealS.appendChild(none);
+    var fromI = el('input'); fromI.type = 'text'; fromI.maxLength = 80; fromI.placeholder = 'e.g. a brand, or TikTok Creator Fund';
+    var amtI = el('input'); amtI.type = 'number'; amtI.min = '0.01'; amtI.step = '0.01'; amtI.required = true; amtI.inputMode = 'decimal';
+    var dateI = el('input'); dateI.type = 'date'; dateI.required = true; dateI.value = new Date().toISOString().slice(0, 10);
+    var noteI = el('input'); noteI.type = 'text'; noteI.maxLength = 200; noteI.placeholder = 'e.g. PayPal, first half';
+    var dealF = field('Deal', dealS), fromF = field('From', fromI); fromF.hidden = true;
+    dealS.required = true;
+    dealS.addEventListener('change', function () {
+      fromF.hidden = dealS.value !== '-';
+      var o = null; (PD.groups || []).forEach(function (g) { g[1].forEach(function (x) { if (x.id === dealS.value) o = x; }); });
+      if (o && o.amount && !amtI.value) {
+        var got = (PD.payments || []).filter(function (p) { return p.deal === o.id; }).reduce(function (a, p) { return a + p.amount; }, 0);
+        if (o.amount - got > 0) amtI.value = o.amount - got;
+      }
+    });
+    dealF.classList.add('pe-wide');
+    f.appendChild(dealF); f.appendChild(fromF); f.appendChild(field('Amount received (USD)', amtI)); f.appendChild(field('Date received', dateI));
+    var noteF = field('Note', noteI); f.appendChild(noteF);
+    var tokI = null;
+    if (!token()) {
+      var tk = el('div', 'pe-token');
+      tk.appendChild(el('p', null, 'To save from this device, paste a GitHub token once (Contents: Read and write on sponsor-tracker). It is kept only on this device.'));
+      tokI = el('input'); tokI.type = 'password'; tokI.autocomplete = 'off'; tk.appendChild(field('GitHub token', tokI)); f.appendChild(tk);
+    }
+    var btns = el('div', 'pe-btns'), save = el('button', 'pe-save', 'Save payment'); save.type = 'submit'; btns.appendChild(save);
+    var cancel = el('button', 'pe-clear', 'Cancel'); cancel.type = 'button'; btns.appendChild(cancel);
+    var msg = el('p', 'pe-msg'); msg.setAttribute('role', 'status');
+    f.appendChild(btns); f.appendChild(msg);
+    cancel.addEventListener('click', function () { payForm.hidden = true; payAdd.setAttribute('aria-expanded', 'false'); payAdd.focus(); });
+    f.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var amt = parseFloat(amtI.value);
+      if (!dealS.value) { msg.textContent = 'Choose a deal, or Not linked to a deal.'; return; }
+      if (!(amt > 0)) { msg.textContent = 'Enter the amount received.'; return; }
+      var t = tokI ? tokI.value.trim() : token();
+      if (!t) { msg.textContent = 'Paste a GitHub token first.'; return; }
+      var pay = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), amount: Math.round(amt * 100) / 100,
+                  date: dateI.value, note: noteI.value.trim(), at: new Date().toISOString() };
+      if (dealS.value === '-') pay.from = fromI.value.trim(); else pay.deal = dealS.value;
+      msg.textContent = 'Saving…'; save.disabled = true;
+      saveWith(t, function (ed) { if (!Array.isArray(ed.payments)) ed.payments = []; ed.payments.push(pay); }).then(function () {
+        if (tokI) try { localStorage.setItem('gh-token', t); } catch (x) {}
+        PD.payments = LIVE_ALL.payments || []; renderPayments();
+        payForm.hidden = true; payAdd.setAttribute('aria-expanded', 'false');
+        flash('Saved ' + usd(pay.amount) + '. Totals and the deal status catch up ' + (SHARED ? 'within the hour.' : 'in about two minutes.'));
+      }, function (err) { msg.textContent = err.message; }).then(function () { save.disabled = false; });
+    });
+    payForm.appendChild(f); dealS.focus();
+  }
+  if (payAdd) payAdd.addEventListener('click', openPayForm);
+  renderPayments();
+
   // Show changes saved since this page was built (by anyone), so nobody edits an old copy
   if (SHARED) loadEdits(token()).then(function (st) {
-    LIVE = st.edits.deals || {};
+    LIVE = st.edits.deals || {}; LIVE_ALL = st.edits;
+    if (PD && Array.isArray(st.edits.payments)) { PD.payments = st.edits.payments.slice(); renderPayments(); }
     Object.keys(LIVE).forEach(function (id) { if (LIVE[id] && LIVE[id].payment_status) paintCells(id, LIVE[id].payment_status); });
   }, function () {});
   if (pop) {
@@ -1259,7 +1376,17 @@ def moved_to_unanswered(r: dict, brands: list[str] | None) -> bool:
     return False
 
 
-def _money_section(m: dict, today: str) -> str:
+def _amount_usd(r: dict):
+    try:
+        a = float(r.get("compensation_amount"))
+    except (TypeError, ValueError):
+        return None
+    if (r.get("compensation_currency") or "USD").upper() != "USD" or a <= 0:
+        return None
+    return a
+
+
+def _money_section(m: dict, today: str, pay_data: dict | None = None) -> str:
     try:
         t = datetime.strptime(today, "%Y-%m-%d")
     except ValueError:
@@ -1296,10 +1423,14 @@ def _money_section(m: dict, today: str) -> str:
     table = ('<div class="table-wrap"><table class="deals compact money-owed"><thead><tr><th scope="col">Owed by</th>'
              '<th scope="col" class="num">Amount</th><th scope="col">Payment</th><th scope="col">Invoice</th></tr></thead>'
              f'<tbody>{"".join(rows)}</tbody></table></div>') if rows else '<p class="hint">Nothing owed right now.</p>'
-    return ('<section class="money" aria-label="Money"><h2 class="sec">Money</h2>'
-            '<p class="hint">From the emails, plus anything you changed. Tap a payment status to change it.</p>'
+    added = ('<div class="pay-log"><div class="pl-head"><h3>Payments you added</h3>'
+             '<button type="button" class="pe-save" id="pay-add" aria-expanded="false" aria-controls="pay-form">Add a payment</button></div>'
+             '<div id="pay-form" hidden></div><div id="pay-list"></div>'
+             f'<script type="application/json" id="pay-data">{_safe_json(pay_data or {})}</script></div>')
+    return ('<section class="money" id="money" aria-label="Money"><h2 class="sec">Money</h2>'
+            '<p class="hint">From the emails, plus anything you changed or added. Tap a payment status to change it.</p>'
             f'<div class="money-grid">{tiles}</div>{table}'
-            + "".join(f'<p class="hint">{_e(n)}</p>' for n in notes) + "</section>")
+            + "".join(f'<p class="hint">{_e(n)}</p>' for n in notes) + added + "</section>")
 
 
 def build_site(records: list[dict], last_run: str | None, out_dir: Path, today: str | None = None,
@@ -1345,13 +1476,24 @@ def build_site(records: list[dict], last_run: str | None, out_dir: Path, today: 
                    '<button type="button" class="chip on" data-due="all" aria-pressed="true">All deals</button>'
                    '<button type="button" class="chip" data-due="only" aria-pressed="false">Only deals with something due</button>'
                    '</div>')
-    money = money_summary(accepted, today, is_accepted)
+    payments = clean_payments(edits)
+    linked = {deal_id(r) for r in rows}
+    unlinked = [x for x in payments if x["deal"] not in linked]
+    money_rows = accepted + [r for r in rows if r.get("_payments") and r not in accepted]
+    money = money_summary(money_rows, today, is_accepted, unlinked)
+    def opt(r):
+        name = r.get("brand_name") or "Unknown brand"
+        return {"id": deal_id(r), "label": name + (f" · {deal_label(r)}" if r.get("_deal_n", 1) > 1 else ""),
+                "amount": _amount_usd(r)}
+    pay_data = {"groups": [["In progress", [opt(r) for r in sorted(groups["accepted"], key=lambda r: (r.get("brand_name") or "").lower())]],
+                           ["Finished", [opt(r) for r in sorted(groups["past"], key=lambda r: (r.get("brand_name") or "").lower())]]],
+                "names": {deal_id(r): opt(r)["label"] for r in rows if r.get("_payments")},
+                "payments": payments}
     warn = ('<p class="banner">Your saved changes could not be read with the current password, so they are not '
             'shown. They come back if the password is changed back.</p>' if (edits or {}).get("_unreadable") else "")
     page1 = (warn + _needs_action(groups["accepted"], today)
              + '<h2 class="sec">This week</h2>'
              + _calendar(groups["accepted"])
-             + _money_section(money, today)
              + action_chip
              + f'<h2>Accepted <span class="count">{len(accepted)}</span></h2>'
              + '<p class="hint">You agreed to both the pay and the deliverables. Hover a status to see your reply.</p>'
@@ -1359,7 +1501,8 @@ def build_site(records: list[dict], last_run: str | None, out_dir: Path, today: 
              + f'<h2>In discussion <span class="count">{n["discussion"]}</span></h2>'
              + '<p class="hint">You have replied, but have not agreed to final terms yet.</p>'
              + _table(groups["discussion"], DISCUSS_COLS, "discussion", "Nothing in discussion.",
-                      row_attr=next_attr, today=today))
+                      row_attr=next_attr, today=today)
+             + _money_section(money, today, pay_data))
 
     label = {"unanswered": "Awaiting reply", "declined": "Declined", "quiet": "Went quiet"}
     chips = "".join(

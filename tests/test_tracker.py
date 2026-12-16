@@ -1460,3 +1460,32 @@ def test_shared_edit_store_only_in_locked_pages(tmp_path, monkeypatch):
     monkeypatch.setattr(m, "load_edits_text", lambda s: edits_text + " ")
     m.rebuild_from_edits({}, store, "pw", only_if_changed=True)
     assert called
+
+
+def test_manual_payments_count_and_set_status():
+    from tracker.payments import apply_edits, clean_payments, money_summary, payment_status
+    deal = {"thread_id": "T", "status": "In progress", "creator_accepted": "Accepted", "compensation_amount": 1000,
+            "compensation_currency": "USD", "compensation_type": "Flat fee", "payment_status": "Invoiced"}
+    rows = [dict(deal)]
+    edits = {"payments": [{"id": "a", "deal": "T", "amount": 400, "date": "2026-12-03", "note": "half"},
+                          {"id": "b", "from": "Creator fund", "amount": 50, "date": "2026-11-20"},
+                          {"id": "bad", "deal": "T", "amount": "x", "date": "2026-12-01"}]}
+    assert len(clean_payments(edits)) == 2
+    apply_edits(rows, edits, lambda r: r["thread_id"])
+    assert payment_status(rows[0], True) == ("Partly paid", "you")
+    unlinked = [x for x in clean_payments(edits) if not x["deal"]]
+    m = money_summary(rows, "2026-12-16", lambda r: True, unlinked)
+    assert (m["month"], m["year"], m["waiting"]) == (400, 450, 600)
+    assert m["owed"][0]["amount"] == 600
+    # paid in full
+    edits["payments"].append({"id": "c", "deal": "T", "amount": 600, "date": "2026-12-10"})
+    rows = [dict(deal)]
+    apply_edits(rows, edits, lambda r: r["thread_id"])
+    assert payment_status(rows[0], True)[0] == "Paid"
+    m = money_summary(rows, "2026-12-16", lambda r: True, unlinked)
+    assert (m["month"], m["year"], m["owed"]) == (1000, 1050, [])
+    # marked paid by hand with only part logged: the rest counts on the paid date, nothing double counted
+    rows = [dict(deal, paid_date="2026-10-01")]
+    apply_edits(rows, {"deals": {"T": {"payment_status": "Paid"}}, "payments": edits["payments"][:1]}, lambda r: r["thread_id"])
+    m = money_summary(rows, "2026-12-16", lambda r: True)
+    assert (m["month"], m["year"]) == (400, 1000)

@@ -61,6 +61,8 @@ Each accepted deal has a **Payment** status: Not invoiced, Waiting for payment (
 
 To change a deal yourself, tap its payment status (or open its details) and use the form at the bottom: payment status, paid date, amount received, deal status (In progress, Completed, Declined) and a note. Your change wins over what the emails say until you choose **Use automatic** again.
 
+**Adding a payment.** At the bottom of the Deals page, under Money, **Add a payment** logs money that came in: pick the deal it was for (in progress or finished), or **Not linked to a deal** and type who it was from, then the amount, date and an optional note. Payments count toward Earned on the date you give, lower what that deal still owes, and mark it Partly paid or Paid (unless you set its payment status yourself). They are listed under **Payments you added**, where you can remove one.
+
 **Letting anyone with the password save (recommended).** Changes go to a small private repo that holds nothing but the encrypted changes file, and a token for that repo is built into the locked pages. Anyone who can unlock the site can then save, without a GitHub account. One-time setup:
 
 1. Create a **private** repo named `sponsor-tracker-edits` (tick **Add a README**). Another name works if you set `edits_repo: owner/name` in `config.yaml`.
