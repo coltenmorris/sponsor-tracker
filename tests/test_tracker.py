@@ -1595,3 +1595,21 @@ def test_existing_deals_reread_only_if_they_have_relevant_attachments():
     ex2 = Ex()
     run(CFG, FakeGmailFiles({"P": plain, "F": filed}), ex2, store, check_dns=False)
     assert ex2.calls == 0  # nothing again next time
+
+
+def test_attachment_checks_continue_after_budget_is_spent():
+    from tracker.main import (ATTACH_VERSION, CAREFUL_VERSION, DEADLINE_VERSION, EXTRACT_VERSION,
+                              PAYMENT_VERSION)
+    plain = [raw_msg("p1", "P", "a@nike.com", "Nike sponsorship $500")]
+    filed = [_with_files(raw_msg("f1", "F", "b@nike.com", "Nike sponsorship, invoice attached"),
+                         [("invoice.pdf", "application/pdf", _pdf_bytes("Total 800"))])]
+    base = {"i_replied": True, "status": "Negotiating", "deals": [], "extract_version": EXTRACT_VERSION,
+            "deadline_version": DEADLINE_VERSION, "payment_version": PAYMENT_VERSION, "careful_version": CAREFUL_VERSION,
+            "message_count": 1}
+    store = Store(state={"partnerships": {"P": {**base, "thread_id": "P", "last_message_id": "p1"},
+                                          "F": {**base, "thread_id": "F", "last_message_id": "f1"}}})
+    ex = FakeExtractor()
+    run({**CFG, "daily_budget_usd": 0}, FakeGmailFiles({"P": plain, "F": filed}), ex, store, check_dns=False)
+    assert ex.calls == 0
+    assert store.partnerships["P"]["attach_version"] == ATTACH_VERSION  # free check still done
+    assert store.partnerships["F"].get("attach_version", 0) == 0 and "F" in store.state["pending"]

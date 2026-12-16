@@ -168,16 +168,15 @@ def run(cfg: dict, gmail, extractor, store: Store, dry_run: bool = False, check_
     def spent_today() -> float:
         return spent_before + getattr(extractor, "spent", 0.0) - spent_start
 
+    stopped = None  # why Claude calls stopped for this run (budget or call cap)
     for i, tid in enumerate(thread_ids):
-        if budget is not None and spent_today() >= float(budget):
-            log.warning("Daily budget of $%.2f reached; %d thread(s) queued for the next run",
-                        float(budget), len(thread_ids) - i)
-            pending += thread_ids[i:]
-            break
-        if stats["llm_calls"] >= cap:
-            log.warning("Hit max_llm_calls_per_run; %d thread(s) queued for next run", len(thread_ids) - i)
-            pending += thread_ids[i:]
-            break
+        if not stopped and budget is not None and spent_today() >= float(budget):
+            stopped = f"Daily budget of ${float(budget):.2f} reached"
+        if not stopped and stats["llm_calls"] >= cap:
+            stopped = "Hit max_llm_calls_per_run"
+        if stopped and tid not in attach_check:
+            pending.append(tid)
+            continue
         try:
             msgs = parse_thread(gmail.get_thread(tid))
             if not msgs:
@@ -196,6 +195,9 @@ def run(cfg: dict, gmail, extractor, store: Store, dry_run: bool = False, check_
                 log.info("Read %d attached file(s)", n_files)
             if tid in attach_check and prev and prev.get("last_message_id") == last.id and not n_files:
                 prev["attach_version"] = ATTACH_VERSION  # nothing attached worth reading; no new read needed
+                continue
+            if stopped:  # this one needs Claude; the attachment check above was free
+                pending.append(tid)
                 continue
 
             previous = {k: v for k, v in (prev or {}).items() if k not in ("history", "verification")} or None
@@ -319,6 +321,8 @@ def run(cfg: dict, gmail, extractor, store: Store, dry_run: bool = False, check_
             else:
                 log.error("A thread failed (%s); it will be retried next run", type(e).__name__)
 
+    if stopped:
+        log.warning("%s; %d thread(s) queued for the next run", stopped, len(pending))
     store.state["pending"] = pending[:500]
     store.state["last_run"] = now.replace(microsecond=0).isoformat()
     store.state["spend"] = {"day": day, "usd": round(spent_today(), 6)}

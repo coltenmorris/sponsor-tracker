@@ -37,7 +37,7 @@ careful_review_min_messages: 2
 # Override with the CLAUDE_CAREFUL_MODEL repo variable.
 careful_review_model: null   # null = same as model (Haiku). Opus/Sonnet cost 20 to 40x more.
 # Threads longer than this many characters are read in parts (no audit pass).
-careful_review_max_chars: 280000   # keeps each Haiku call under 100K tokens (the cheaper price tier)
+careful_review_max_chars: 200000   # keeps each Haiku call under 100K tokens (the cheaper price tier), attachments included
 
 # Claude model used for extraction. Override with the CLAUDE_MODEL repo variable.
 model: claude-haiku-5-5
