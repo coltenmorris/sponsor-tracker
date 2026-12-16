@@ -190,7 +190,10 @@ LOCK_TEMPLATE = """<!DOCTYPE html>
         var page = new TextDecoder().decode(buf);
         // save the key first: the page reads it to load and save your edits
         if (keep != null) try { (keep ? localStorage : sessionStorage).setItem(KEY, btoa(String.fromCharCode.apply(null, raw))); } catch (e) {}
-        document.open(); document.write(page); document.close();
+        // replace the lock screen only once it has finished loading; writing earlier (a remembered
+        // password unlocks very fast) adds the page below the lock screen instead of replacing it
+        var show = function () { document.open(); document.write(page); document.close(); };
+        if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", show); else show();
       });
   }
   function derive(pw) {
