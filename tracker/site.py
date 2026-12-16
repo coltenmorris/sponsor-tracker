@@ -14,6 +14,7 @@ import hashlib
 import json
 import re
 from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
 from html import escape
 from pathlib import Path
 import copy
@@ -751,15 +752,16 @@ SCRIPT = """
   });
   var LATE = 14;  // late items stay listed for two weeks; upcoming ones always show
   function due(iso) { var n = days(iso); return !isNaN(n) && n >= -LATE; }
-  var naBrands = 0;
+  var naBrands = 0, naItems = 0;
   document.querySelectorAll('#needs tbody.na-brand').forEach(function (b) {
     var n = 0;
     b.querySelectorAll('tr.na-item').forEach(function (tr) { var ok = due(tr.dataset.date); tr.hidden = !ok; if (ok) n++; });
     b.hidden = n === 0;
+    naItems += n;
     if (n) { naBrands++; b.querySelector('.na-n').textContent = n + (n === 1 ? ' item' : ' items'); }
   });
   var naEmpty = document.querySelector('#needs .na-empty-body'); if (naEmpty) naEmpty.hidden = naBrands > 0;
-  var naCount = document.getElementById('na-count'); if (naCount) naCount.textContent = naBrands;
+  var naCount = document.getElementById('na-count'); if (naCount) naCount.textContent = naItems;
 
   // Week calendar (Sunday to Saturday), like Google Calendar's week view
   (function () {
@@ -786,7 +788,7 @@ SCRIPT = """
       grid.textContent = '';
       for (var i = 0; i < 7; i++) {
         var day = addDays(start, i), key = iso(day), evs = byDay[key] || [];
-        var col = mk('div', 'cal-day' + (key === iso(today) ? ' is-today' : '') + (day < today ? ' is-past' : '')
+        var col = mk('div', 'cal-day' + (evs.length ? '' : ' is-empty') + (key === iso(today) ? ' is-today' : '') + (day < today ? ' is-past' : '')
                             + (i === 0 || i === 6 ? ' is-weekend' : ''));
         col.setAttribute('role', 'gridcell');
         var head = mk('div', 'cal-head');
@@ -807,6 +809,7 @@ SCRIPT = """
         col.appendChild(list);
         grid.appendChild(col);
       }
+      grid.classList.toggle('week-empty', !grid.querySelector('.cal-ev'));
       root.querySelector('.cal-today').disabled = start.getTime() === thisWeek.getTime();
     }
     root.querySelector('.cal-prev').addEventListener('click', function () { start = addDays(start, -7); draw(); });
@@ -857,6 +860,10 @@ SCRIPT = """
   }
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('[data-deal]');
+    // a tap anywhere on a deal row opens it (not on links, buttons or a brand group's header row)
+    if (!b && e.target.closest && !e.target.closest('a, button, input, select, thead, tr.group-head, #pay-list')) {
+      var tr = e.target.closest('table.deals tr'); if (tr) b = tr.querySelector('[data-deal]');
+    }
     if (b) {
       e.preventDefault(); openDeal(b.dataset.deal);
       if (b.dataset.focus === 'pay') { var f = pop.querySelector('.pay-edit'); if (f) { f.scrollIntoView({ block: 'start' }); var s = f.querySelector('select'); if (s) s.focus(); } }
@@ -1273,7 +1280,7 @@ def _page(title: str, active: str, counts: dict, last_sync: str, content: str,
   <div class="wrap">
     <a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="https://github.com/coltenmorris/sponsor-tracker">GitHub</a>
     <a href="#" id="lock-out" title="Forget the password on this device">Lock</a>
-    <p>Tap a column name to sort. Hover a cell for full details.</p>
+    <p>Tap a column name to sort. Tap a deal for its full details.</p>
   </div>
 </footer>
 <dialog id="pop" aria-labelledby="pop-title">
@@ -1289,6 +1296,14 @@ def _page(title: str, active: str, counts: dict, last_sync: str, content: str,
 </body>
 </html>
 """
+
+
+def _brand_note(rows: list[dict]) -> str:
+    """When some brands have more than one deal, the table has fewer rows than the count says it has deals."""
+    brands = len({brand_key(r) for r in rows})
+    if brands == len(rows):
+        return ""
+    return f" {len(rows)} deals from {brands} brands (tap ▸ to see each)."
 
 
 def _needs_action(accepted: list[dict], today: str) -> str:
@@ -1397,6 +1412,7 @@ def _money_section(m: dict, today: str, pay_data: dict | None = None) -> str:
     tiles = (f'<div class="m"><span class="m-v">{usd(m["year"])}</span><span class="m-l">Earned in {t.year}</span></div>'
              f'<div class="m owed"><span class="m-v">{usd(owed)}</span><span class="m-l">Still owed</span></div>')
     rows = []
+    any_inv = any(_iso(x["r"].get("invoiced_date")) for x in m["owed"])
     for x in m["owed"]:
         r, st = x["r"], x["status"]
         name = r.get("brand_name") or "Unknown brand"
@@ -1408,7 +1424,7 @@ def _money_section(m: dict, today: str, pay_data: dict | None = None) -> str:
             f'<td class="num">{_e(usd(x["amount"]))}</td>'
             f'<td><button type="button" class="paybtn" data-deal="{_e(deal_id(r))}" data-focus="pay" aria-haspopup="dialog">'
             f'<span class="pill {PAY_TONE[st]}">{_e(PAY_LABEL[st])}</span></button></td>'
-            f'<td class="mo-inv">{_e("Invoiced " + inv if inv else "")}</td></tr>')
+            + (f'<td class="mo-inv">{_e("Invoiced " + inv if inv else "")}</td>' if any_inv else "") + '</tr>')
     notes = []
     if m["undated_paid"]:
         notes.append(f'{m["undated_paid"]} paid deal{"s have" if m["undated_paid"] != 1 else " has"} no paid date, '
@@ -1419,7 +1435,7 @@ def _money_section(m: dict, today: str, pay_data: dict | None = None) -> str:
     if m["other_currency"]:
         notes.append(f'{m["other_currency"]} deal{"s are" if m["other_currency"] != 1 else " is"} in another currency and not counted.')
     table = ('<div class="table-wrap"><table class="deals compact money-owed"><thead><tr><th scope="col">Owed by</th>'
-             '<th scope="col" class="num">Amount</th><th scope="col">Payment</th><th scope="col">Invoice</th></tr></thead>'
+             '<th scope="col" class="num">Amount</th><th scope="col">Payment</th>' + ('<th scope="col">Invoice</th>' if any_inv else '') + '</tr></thead>'
              f'<tbody>{"".join(rows)}</tbody></table></div>') if rows else '<p class="hint">Nothing owed right now.</p>'
     added = ('<div class="pay-log"><div class="pl-head"><h3>Payments you added</h3>'
              '<button type="button" class="pe-save" id="pay-add" aria-expanded="false" aria-controls="pay-form">Add a payment</button></div>'
@@ -1452,10 +1468,10 @@ def build_site(records: list[dict], last_run: str | None, out_dir: Path, today: 
         groups[r["_section"]].append(r)
     n = {k: len(v) for k, v in groups.items()}
     counts = {"deals": n["accepted"] + n["past"] + n["discussion"],
-              "inbox": n["unanswered"] + n["declined"] + n["quiet"]}
+              "inbox": n["unanswered"]}
     try:
-        d = datetime.fromisoformat(last_run).astimezone(timezone.utc)
-        when = f"{d:%b} {d.day}, {d.year}, {d:%H:%M} UTC"
+        d = datetime.fromisoformat(last_run).astimezone(ZoneInfo("America/Los_Angeles"))
+        when = f"{d:%b} {d.day}, {d.year}, {d.hour % 12 or 12}:{d:%M} {d:%p} Pacific"
     except (TypeError, ValueError):
         when = "never"
 
@@ -1492,12 +1508,12 @@ def build_site(records: list[dict], last_run: str | None, out_dir: Path, today: 
     page1 = (warn + _needs_action(groups["accepted"], today)
              + '<h2 class="sec">This week</h2>'
              + _calendar(groups["accepted"])
-             + action_chip
              + f'<h2>Accepted <span class="count">{len(accepted)}</span></h2>'
-             + '<p class="hint">You agreed to both the pay and the deliverables. Hover a status to see your reply.</p>'
+             + f'<p class="hint">You agreed to both the pay and the deliverables.{_brand_note(accepted)} Tap a deal to see your reply and every detail.</p>'
+             + action_chip
              + _table(accepted, MAIN_COLS, "deals", "No accepted deals yet.", row_attr=next_attr, today=today)
              + f'<h2>In discussion <span class="count">{n["discussion"]}</span></h2>'
-             + '<p class="hint">You have replied, but have not agreed to final terms yet.</p>'
+             + f'<p class="hint">You have replied, but have not agreed to final terms yet.{_brand_note(groups["discussion"])}</p>'
              + _table(groups["discussion"], DISCUSS_COLS, "discussion", "Nothing in discussion.",
                       row_attr=next_attr, today=today)
              + _money_section(money, today, pay_data))
@@ -1532,7 +1548,7 @@ def build_site(records: list[dict], last_run: str | None, out_dir: Path, today: 
               + _stat("Went quiet", str(n["quiet"])) + "</div>")
     (out_dir / "index.html").write_text(_page("Deals", "deals", counts, when, page1, details=d1,
                                               words=("The", "Deals"), aside=stats,
-                                              lede="Every brand deal in one inbox, read once a day at noon Eastern.", **v))
+                                              lede="Every brand deal in one inbox, read once a day at 9 AM Pacific.", **v))
     (out_dir / "unanswered.html").write_text(_page("Unanswered", "inbox", counts, when, page2, details=d2,
                                                    words=("The", "Unanswered"), aside=stats2,
                                                    lede="Brand emails you haven't replied to, deals you declined and threads that went quiet.", **v))

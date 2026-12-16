@@ -97,7 +97,7 @@ a.stat:hover .stat-l { color: var(--mist); }
 .chip + .chip { border-left: 1px solid var(--rule); }
 .chip span { margin-left: 6px; color: var(--stone); opacity: .8; }
 .chip:hover { color: var(--mist); }
-.due-filter { margin-top: 1.6rem; }
+.due-filter { margin: 1rem 0 .4rem; }
 .chip.on { background: var(--mist); color: var(--abyss); }
 .chip.on span { color: var(--abyss); opacity: .6; }
 
@@ -175,7 +175,10 @@ td.c-due .due + .due { margin-left: 6px; }
 .due-k { font-weight: 500; opacity: .7; }
 .due.soon { background: var(--lamp); color: var(--abyss); box-shadow: none; }
 .due.over { background: var(--clay); color: var(--abyss); box-shadow: none; }
-.due.details { color: var(--fern); box-shadow: inset 0 0 0 1px rgba(143, 175, 120, .45); }
+.due.details { color: var(--stone); font-weight: 500; background: none; box-shadow: none; padding-left: 0; padding-right: 0; }
+.due.details::after { content: " ›"; }
+button.due.details:hover { color: var(--mist); box-shadow: none; }
+table.deals tbody tr:not(.group-head):not(.empty-row) { cursor: pointer; }
 button.due { cursor: pointer; }
 button.due:hover { box-shadow: inset 0 0 0 1px var(--mist); }
 button.due.soon:hover, button.due.over:hover { filter: brightness(1.08); }
@@ -288,7 +291,10 @@ body > footer p { max-width: 640px; }
 @media (max-width: 760px) {
   .wrap { padding: 0 16px; }
   header.site .wrap { padding-top: 20px; flex-wrap: wrap; }
-  nav.tabs { gap: 6px 16px; }
+  header.site .wrap { flex-wrap: nowrap; align-items: center; gap: 16px; }
+  nav.tabs { flex-wrap: nowrap; gap: 18px; overflow-x: auto; scrollbar-width: none; white-space: nowrap;
+    -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); mask-image: linear-gradient(90deg, #000 85%, transparent); padding-right: 24px; }
+  nav.tabs::-webkit-scrollbar { display: none; }
   header.site .wrap::after { left: 16px; right: 16px; }
   body > footer .wrap::before { left: 16px; right: 16px; }
   .hero { grid-template-columns: 1fr; padding-top: 32px; }
@@ -334,6 +340,10 @@ body > footer p { max-width: 640px; }
   .cal-num { font-size: 1.6rem; }
   .cal-events { flex: 1; padding: 10px 10px 10px 8px; justify-content: center; }
   .cal-none { display: block; color: var(--stone); font-size: .82rem; }
+  .cal-day.is-empty:not(.is-today) { display: none; }
+  .cal-grid.week-empty::before { content: "Nothing due this week"; padding: 14px 12px; color: var(--stone); font-size: .88rem; }
+  .cal-grid.week-empty .cal-day { display: none; }
+  .cal-day.is-today.is-empty .cal-none::after { content: " today"; }
   dialog#pop { width: 100vw; max-width: 100vw; margin: auto 0 0; max-height: 86vh; }
   .pop-head h3 { font-size: 1.6rem; }
   .pop-dl { grid-template-columns: 1fr; gap: 2px; } .pop-dl dd { margin-bottom: 10px; }

@@ -389,7 +389,7 @@ def test_build_site_pages_and_escaping(tmp_path):
          "verification": {"score": 15, "label": "Likely scam"}, "last_message_date": "2026-09-01"},
     ]
     counts = build_site(recs, "2026-12-02T12:17:00+00:00", tmp_path)
-    assert counts["deals"] == 1 and counts["inbox"] == 2 and counts["unanswered"] == 1 and counts["declined"] == 1
+    assert counts["deals"] == 1 and counts["inbox"] == 1 and counts["unanswered"] == 1 and counts["declined"] == 1
     p1, p2 = (tmp_path / "index.html").read_text(), (tmp_path / "unanswered.html").read_text()
     assert "<script>alert" not in p1 and "&lt;script&gt;" in p1 and 'x" onmouseover' not in p1
     assert "Gymshark" in p2 and "Oura" in p2 and "Gymshark" not in p1
@@ -412,7 +412,7 @@ def test_page_one_has_active_and_past_accepted(tmp_path):
     p1, p2 = (tmp_path / "index.html").read_text(), (tmp_path / "unanswered.html").read_text()
     assert "Hoka" in p1 and "Maurten" in p1 and "Whoop" not in p1
     assert 'data-section="quiet"' in p2 and "Whoop" in p2
-    assert c["deals"] == 2 and c["discussion"] == 1 and c["past"] == 1 and c["inbox"] == 1
+    assert c["deals"] == 2 and c["discussion"] == 1 and c["past"] == 1 and c["inbox"] == 0
     assert 'class="thermal"' in p1 and 'class="thermal"' in p2 and "snow" not in p1
 
 
