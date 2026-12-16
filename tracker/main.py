@@ -169,50 +169,67 @@ def run(cfg: dict, gmail, extractor, store: Store, dry_run: bool = False, check_
         return spent_before + getattr(extractor, "spent", 0.0) - spent_start
 
     stopped = None  # why Claude calls stopped for this run (budget or call cap)
-    for i, tid in enumerate(thread_ids):
+
+    def gate(tid: str) -> bool:
+        """Whether to look at this thread now. Once the budget or call cap is hit, only threads
+        that still need the free attachment check are looked at; the rest wait for the next run."""
+        nonlocal stopped
         if not stopped and budget is not None and spent_today() >= float(budget):
             stopped = f"Daily budget of ${float(budget):.2f} reached"
         if not stopped and stats["llm_calls"] >= cap:
             stopped = "Hit max_llm_calls_per_run"
         if stopped and tid not in attach_check:
             pending.append(tid)
-            continue
+            return False
+        return True
+
+    def handle(tid: str) -> None:
         try:
             msgs = parse_thread(gmail.get_thread(tid))
             if not msgs:
-                continue
+                return
             last = msgs[-1]
             prev = store.partnerships.get(tid)
             if prev and prev.get("last_message_id") == last.id and tid not in refresh:
-                continue  # nothing new
+                return  # nothing new
             ign = store.ignored.get(tid)
             if ign and ign.get("last_message_id") == last.id:
-                continue
+                return
             if not prev and not looks_like_partnership(msgs, me, kw, cfg.get("exclude_senders", [])):
-                continue
+                return
             # A tracked thread with new replies is read from where the last read stopped: the saved
             # record plus only the new emails (and their attachments), never the whole thread again.
             ids = [m.id for m in msgs]
             new_from = None
             if prev and tid not in refresh and prev.get("last_message_id") in ids:
                 new_from = ids.index(prev["last_message_id"]) + 1
-            to_read = msgs[new_from:] if new_from is not None else msgs
+            # A pitch you have not replied to gets the light read; once you reply, the whole thread
+            # gets one full read, then new replies are read on their own as usual.
+            light = (hasattr(extractor, "pitch") and not any(m.from_email == me for m in msgs)
+                     and (not prev or bool(prev.get("light"))))
+            if prev and prev.get("light") and not light:
+                new_from = None
+            to_read = msgs[new_from:] if new_from is not None and not light else msgs
             n_files = read_attachments(to_read, gmail.get_attachment) if hasattr(gmail, "get_attachment") else 0
             if n_files and VERBOSE:
                 log.info("Read %d attached file(s)", n_files)
             if tid in attach_check and prev and prev.get("last_message_id") == last.id and not n_files:
                 prev["attach_version"] = ATTACH_VERSION  # nothing attached worth reading; no new read needed
-                continue
+                return
             if stopped:  # this one needs Claude; the attachment check above was free
                 pending.append(tid)
-                continue
+                return
 
             previous = {k: v for k, v in (prev or {}).items() if k not in ("history", "verification")} or None
             inbound0 = next((m for m in msgs if m.from_email != me), msgs[0])
             bn = brand_note(notes, (prev or {}).get("brand_name"), inbound0.from_name, msgs[0].subject)
             note = bn[0] if bn else None
             careful = len(msgs) >= careful_min
-            if new_from is not None:
+            if light:
+                stats["llm_calls"] += 1
+                data = extractor.pitch(render_thread_for_llm(msgs, me, max_chars=30000, per_message=4000),
+                                       now.date().isoformat())
+            elif new_from is not None:
                 # Only the new emails, with the one before for context; the record carries the rest.
                 stats["llm_calls"] += 1
                 if VERBOSE:
@@ -289,7 +306,7 @@ def run(cfg: dict, gmail, extractor, store: Store, dry_run: bool = False, check_
                 else:
                     store.ignore(tid, last.id, data.get("reason_if_not"))
                     stats["ignored"] += 1
-                    continue
+                    return
 
             inbound = [m for m in msgs if m.from_email != me]
             ver = verify_sender(
@@ -313,7 +330,8 @@ def run(cfg: dict, gmail, extractor, store: Store, dry_run: bool = False, check_
                 "deadline_version": DEADLINE_VERSION,
                 "payment_version": PAYMENT_VERSION,
                 "attach_version": ATTACH_VERSION,
-                "careful_version": CAREFUL_VERSION if len(msgs) >= careful_min else 0,
+                "careful_version": CAREFUL_VERSION if (len(msgs) >= careful_min or light) else 0,
+                "light": light,
                 "note_hash": bn[1] if bn else None,
             }
             changes = store.upsert(tid, data, ver, meta)
@@ -332,6 +350,33 @@ def run(cfg: dict, gmail, extractor, store: Store, dry_run: bool = False, check_
                 log.exception("Thread %s failed: %s", tid, e)
             else:
                 log.error("A thread failed (%s); it will be retried next run", type(e).__name__)
+
+
+    batcher = getattr(extractor, "batcher", None)
+    if batcher is None:
+        for tid in thread_ids:
+            if gate(tid):
+                handle(tid)
+    else:
+        # Batch mode: threads are read side by side in waves, and each round of Claude calls
+        # goes out as one Message Batch (half price). The budget is checked between waves.
+        import time as _time
+
+        wave = max(1, int(cfg.get("batch_wave_size") or 15))
+        limit = float(cfg.get("batch_time_limit_minutes") or 80) * 60
+        t0 = _time.monotonic()
+        todo = list(thread_ids)
+        while todo:
+            if _time.monotonic() - t0 > limit:
+                log.warning("Batch time limit reached; %d thread(s) queued for the next run", len(todo))
+                pending.extend(todo)
+                break
+            group = []
+            while todo and len(group) < wave:
+                tid = todo.pop(0)
+                if gate(tid):
+                    group.append(tid)
+            batcher.run_all([(lambda t=t: handle(t)) for t in group])
 
     if stopped:
         log.warning("%s; %d thread(s) queued for the next run", stopped, len(pending))
@@ -563,7 +608,8 @@ def main(argv=None) -> int:
 
     extractor = Extractor(model=os.environ.get("CLAUDE_MODEL") or cfg["model"],
                           careful_model=os.environ.get("CLAUDE_CAREFUL_MODEL") or cfg.get("careful_review_model"),
-                          prices={k: tuple(v) for k, v in (cfg.get("model_prices") or {}).items()})
+                          prices={k: tuple(v) for k, v in (cfg.get("model_prices") or {}).items()},
+                          batch=bool(cfg.get("use_batch_api")) and not args.dry_run)
     since = None
     if args.since:
         from zoneinfo import ZoneInfo

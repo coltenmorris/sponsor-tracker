@@ -55,6 +55,12 @@ Click any column heading to sort. Every row is one line; hover a cell to see the
 
 "Replied" is detected from the thread itself (any message sent from your account), not guessed. 
 
+### Keeping the cost down
+
+- **Light read for pitches.** A brand email you have not replied to gets a short prompt and a small answer (brand, what they want, pay, scam signs). Once you reply, the thread gets one full read, and after that each new reply is read on its own with the saved record.
+- **Prompt caching.** The instructions and answer format are the same on every call, so they are cached; repeat calls in a run pay a tenth of the price for that part.
+- **Batches.** With `use_batch_api: true` (the default), each round of Claude calls goes out as one Message Batch at half price. A run waits for its batches (usually minutes; at most `batch_time_limit_minutes`, after which the rest waits for the next run). Threads are read in waves of `batch_wave_size`, and the daily budget is checked between waves, so one run can go over the budget by up to one wave. Set `use_batch_api: false` to send calls one by one.
+
 ### Attachments
 
 Attached files are read along with the emails when they look like they matter for a deal: PDFs, Word documents (.docx) and text files whose name, or the email they came with, mentions an invoice, contract, agreement, brief, schedule, deadline, payment and so on. Their text is sent to Claude as part of that email, so amounts, invoice dates, deliverables and due dates that only appear in a document are picked up. Images, spreadsheets, old .doc files and files over 8 MB are skipped, and each file is cut to about 12,000 characters (30,000 per thread) to keep the cost down. Deals you had already replied to are checked once: only threads with a relevant attachment are read again.

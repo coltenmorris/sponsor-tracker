@@ -1643,3 +1643,132 @@ def test_new_reply_on_long_thread_reads_only_the_new_emails():
     assert "FIRST PITCH" not in text and "OLD REPLY" not in text and "OLD CONTRACT TEXT" not in text
     assert previous and previous["brand_name"] == "Nike" and not kw.get("careful")
     assert {a for _, a in gm.fetched} == {"att0"} and gm.fetched[0][0] == "a4"  # only the new email's file
+
+
+# ---------------------------------------------------------------- token savings
+class _Usage:
+    def __init__(self, i=0, w=0, r=0, o=0):
+        self.input_tokens, self.cache_creation_input_tokens, self.cache_read_input_tokens, self.output_tokens = i, w, r, o
+
+
+def test_call_cost_counts_cache_and_batch_prices():
+    from tracker.extractor import call_cost
+    m = "claude-haiku-5-5"  # $0.10 in / $0.50 out per million
+    assert call_cost(m, _Usage(i=50_000)) == pytest.approx(0.005)
+    assert call_cost(m, _Usage(r=50_000)) == pytest.approx(0.0005)
+    assert call_cost(m, _Usage(w=50_000)) == pytest.approx(0.00625)
+    assert call_cost(m, _Usage(i=50_000, o=10_000), batch=True) == pytest.approx(0.005)
+    assert call_cost(m, _Usage(i=150_000)) == pytest.approx(0.075)  # over 100K: 5x price
+
+
+class _Block:
+    def __init__(self, name, data):
+        self.type, self.name, self.input = "tool_use", name, data
+
+
+class _Msg:
+    def __init__(self, name, data):
+        self.content, self.usage = [_Block(name, data)], _Usage(i=1000, o=100)
+
+
+def _answer(params):
+    """What the fake Claude answers, by which tool was asked for."""
+    name = params["tools"][0]["name"]
+    text = params["messages"][-1]["content"]
+    if name == "record_timeline":
+        return _Msg(name, {"emails": [], "deals_found": []})
+    if name == "record_pitch":
+        return _Msg(name, {"is_partnership": "Nike" in text, "brand_name": "Nike", "official_domain": "nike.com",
+                           "official_domain_source": "known", "via_agency_or_platform": False, "deliverables": ["1 Reel"],
+                           "red_flags": [], "location_source": "unknown", "compensation_amount": 500,
+                           "compensation_currency": "USD", "compensation_type": "Flat fee"})
+    return _Msg(name, {"is_partnership": True, "brand_name": "Nike", "official_domain": "nike.com",
+                       "official_domain_source": "known", "via_agency_or_platform": False, "deliverables": ["1 Reel"],
+                       "red_flags": [], "location_source": "unknown", "status": "Negotiating",
+                       "creator_accepted": "Not yet", "deals": []})
+
+
+class FakeAnthropic:
+    """messages.create plus a tiny Message Batches API."""
+
+    def __init__(self):
+        self.created, self.batches_made = [], []
+        outer = self
+
+        class Batches:
+            def create(self, requests):
+                outer.batches_made.append(requests)
+                return type("B", (), {"id": f"b{len(outer.batches_made)}", "processing_status": "ended"})()
+
+            def retrieve(self, bid):
+                return type("B", (), {"id": bid, "processing_status": "ended"})()
+
+            def results(self, bid):
+                reqs = outer.batches_made[int(bid[1:]) - 1]
+                for r in reqs:
+                    res = type("R", (), {"type": "succeeded", "message": _answer(r["params"])})()
+                    yield type("X", (), {"custom_id": r["custom_id"], "result": res})()
+
+            def cancel(self, bid):
+                pass
+
+        class Messages:
+            batches = Batches()
+
+            def create(self, **kw):
+                outer.created.append(kw)
+                return _answer(kw)
+
+        self.messages = Messages()
+
+
+def test_calls_cache_the_fixed_instructions():
+    from tracker.extractor import Extractor
+    fake = FakeAnthropic()
+    ex = Extractor("claude-haiku-5-5", client=fake)
+    ex.extract("--- Message 1 | From: a@nike.com\n\nNike sponsorship", None, "2026-12-16")
+    sysblock = fake.created[0]["system"]
+    assert sysblock[0]["cache_control"] == {"type": "ephemeral"} and "You review email threads" in sysblock[0]["text"]
+
+
+def test_new_pitch_gets_light_read_then_full_read_after_reply():
+    from tracker.extractor import Extractor
+    fake = FakeAnthropic()
+    ex = Extractor("claude-haiku-5-5", client=fake)
+    pitch = [raw_msg("n1", "N", "a@nike.com", "Nike sponsorship: $500 for 1 Reel?", ts=1_700_000_000_000),
+             raw_msg("n2", "N", "a@nike.com", "Following up on Nike!", ts=1_700_000_100_000)]
+    store = Store(state={"partnerships": {}})
+    run(CFG, FakeGmail({"N": pitch}), ex, store, check_dns=False)
+    assert [c["tools"][0]["name"] for c in fake.created] == ["record_pitch"]  # one short call, not 3 careful passes
+    rec = store.partnerships["N"]
+    assert rec["light"] and rec["status"] == "Awaiting my reply" and rec["brand_name"] == "Nike"
+    # a brand follow-up with no reply from you: still light
+    pitch.append(raw_msg("n3", "N", "a@nike.com", "Nike again", ts=1_700_000_200_000))
+    run(CFG, FakeGmail({"N": pitch}), ex, store, check_dns=False)
+    assert [c["tools"][0]["name"] for c in fake.created][-1] == "record_pitch"
+    # you reply: one full read of the whole thread
+    fake.created.clear()
+    pitch.append(raw_msg("n4", "N", ME, "Sounds good, send the brief", ts=1_700_000_300_000))
+    run(CFG, FakeGmail({"N": pitch}), ex, store, check_dns=False)
+    names = [c["tools"][0]["name"] for c in fake.created]
+    assert "record_pitch" not in names and "record_partnership" in names
+    assert "FIRST" not in fake.created[-1]["messages"][0]["content"]  # sanity: real thread text sent
+    assert "Nike sponsorship: $500" in fake.created[-1]["messages"][0]["content"]
+    assert store.partnerships["N"]["light"] is False
+
+
+def test_batch_mode_groups_each_round_into_one_batch():
+    from tracker.extractor import Extractor
+    fake = FakeAnthropic()
+    ex = Extractor("claude-haiku-5-5", client=fake, batch=True)
+    ex.batcher.poll = 0
+    threads = {f"T{i}": [raw_msg(f"m{i}", f"T{i}", "a@nike.com", f"Nike sponsorship pitch {i}")] for i in range(5)}
+    threads["L"] = [raw_msg("l1", "L", "a@nike.com", "Nike sponsorship $500", ts=1_700_000_000_000),
+                    raw_msg("l2", "L", ME, "Yes please", ts=1_700_000_100_000)]
+    store = Store(state={"partnerships": {}})
+    stats = run(CFG, FakeGmail(threads), ex, store, check_dns=False)
+    assert fake.created == []  # nothing sent one by one
+    assert len(store.partnerships) == 6 and stats["errors"] == 0
+    # round 1: five pitches + the timeline of the long thread; round 2: its read; round 3: its audit
+    assert [len(b) for b in fake.batches_made] == [6, 1, 1]
+    assert ex.spent == pytest.approx(8 * (1000 * 0.10 + 100 * 0.50) / 1e6 * 0.5)

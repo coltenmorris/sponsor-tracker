@@ -173,21 +173,27 @@ PRICES = {
 LONG_PROMPT_TOKENS = {"claude-haiku-5-5": (100_000, 5.0)}  # (threshold, multiplier)
 
 
-def call_cost(model: str, usage, prices: dict | None = None) -> float:
+CACHE_WRITE, CACHE_READ, BATCH = 1.25, 0.10, 0.5  # multipliers on the input price / whole call
+
+
+def call_cost(model: str, usage, prices: dict | None = None, batch: bool = False) -> float:
     """Dollar cost of one API call from its usage block. Unknown models count at Opus rates
-    so the budget errs on the safe side."""
+    so the budget errs on the safe side. Cached prompt parts and batch calls are cheaper."""
     prices = {**PRICES, **(prices or {})}
     pin, pout = prices.get(model, PRICES["claude-opus-5-5"])
-    inp = (getattr(usage, "input_tokens", 0) or 0) + (getattr(usage, "cache_creation_input_tokens", 0) or 0) \
-        + (getattr(usage, "cache_read_input_tokens", 0) or 0)
+    fresh = getattr(usage, "input_tokens", 0) or 0
+    write = getattr(usage, "cache_creation_input_tokens", 0) or 0
+    read = getattr(usage, "cache_read_input_tokens", 0) or 0
     out = getattr(usage, "output_tokens", 0) or 0
     th = LONG_PROMPT_TOKENS.get(model)
-    mult = th[1] if th and inp > th[0] else 1.0
-    return (inp * pin + out * pout) * mult / 1_000_000
+    mult = th[1] if th and fresh + write + read > th[0] else 1.0
+    cost = ((fresh + write * CACHE_WRITE + read * CACHE_READ) * pin + out * pout) * mult / 1_000_000
+    return cost * (BATCH if batch else 1.0)
 
 
 class Extractor:
-    def __init__(self, model: str, client=None, careful_model: str | None = None, prices: dict | None = None):
+    def __init__(self, model: str, client=None, careful_model: str | None = None, prices: dict | None = None,
+                 batch: bool = False):
         if client is None:
             import anthropic
 
@@ -198,12 +204,21 @@ class Extractor:
         self.careful_ok = True  # set False for the rest of the run if the careful model is refused
         self.prices = prices or {}
         self.spent = 0.0  # dollars spent on API calls by this extractor
+        self.batcher = None
+        if batch:
+            from .batching import Batcher
+
+            self.batcher = Batcher(client)  # calls go out as Message Batches, at half price
 
     def _call(self, **kw):
-        resp = self.client.messages.create(**kw)
+        # The instructions and the answer format are the same on every call of a kind, so they
+        # are cached: repeat calls in the same run pay a tenth of the price for that part.
+        if isinstance(kw.get("system"), str):
+            kw["system"] = [{"type": "text", "text": kw["system"], "cache_control": {"type": "ephemeral"}}]
+        resp = self.batcher.call(**kw) if self.batcher else self.client.messages.create(**kw)
         usage = getattr(resp, "usage", None)
         if usage is not None:
-            self.spent += call_cost(kw["model"], usage, self.prices)
+            self.spent += call_cost(kw["model"], usage, self.prices, batch=self.batcher is not None)
         return resp
 
     def _create(self, careful: bool, **kw):
@@ -266,6 +281,23 @@ class Extractor:
                 return clean(dict(block.input))
         raise RuntimeError("Model returned no structured output")
 
+
+    def pitch(self, thread_text: str, today: str) -> dict:
+        """Light read of a pitch you have not replied to (see PITCH_SYSTEM)."""
+        resp = self._create(
+            False,
+            max_tokens=2000,
+            system=PITCH_SYSTEM,
+            tools=[PITCH_TOOL],
+            tool_choice={"type": "tool", "name": PITCH_TOOL["name"]},
+            messages=[{"role": "user", "content": f"Today is {today}.\n\nEMAIL THREAD (oldest first):\n{thread_text}"}],
+        )
+        for block in resp.content:
+            if getattr(block, "type", None) == "tool_use":
+                d = clean(dict(block.input))
+                d.update(status="Awaiting my reply", creator_accepted="Not yet", deals=[])
+                return d
+        raise RuntimeError("Model returned no structured output")
 
     def consolidate(self, record: dict, today: str, note: str | None = None) -> list[dict]:
         """After a long thread was read in parts, merge duplicate deals (the same deal named
@@ -365,6 +397,26 @@ class Extractor:
         raise RuntimeError("Model returned no structured output")
 
 
+# ---------- Light first read: a cold pitch you have not replied to ----------
+# Most brand emails are one-off pitches. They get a short prompt and a small answer (who, what,
+# pay, scam signs); the full read with deals, deadlines and payments happens once you reply.
+def _rules(*starts: str) -> str:
+    keep = [ln for ln in SYSTEM.splitlines() if ln.startswith(starts)]
+    return "\n".join(keep)
+
+
+PITCH_SYSTEM = ("You review brand emails sent to a content creator. The creator has NOT replied to this thread "
+                "yet. Record who the brand is, what they are pitching, what they would pay and any scam signs.\n\nRules:\n"
+                + _rules("- Only mark is_partnership", "- Never invent", "- official_domain", "- red_flags",
+                         "- Attached files", "- Dates as ISO", "- Write plain text"))
+
+_PITCH_FIELDS = ["is_partnership", "reason_if_not", "brand_name", "official_domain", "official_domain_source",
+                 "via_agency_or_platform", "agency_name", "agency_domain", "company_type", "location",
+                 "location_source", "partnership_type", "deliverables", "deadlines_text", "post_due_date",
+                 "compensation_amount", "compensation_currency", "compensation_type", "compensation_text",
+                 "summary", "red_flags"]
+
+
 TIMELINE_TOOL = {
     "name": "record_timeline",
     "description": "List every email in the thread, in order, with what it changes for any deal.",
@@ -432,3 +484,14 @@ def clean(d: dict) -> dict:
     out.setdefault("deliverables", [])
     out.setdefault("red_flags", [])
     return out
+
+
+PITCH_TOOL = {
+    "name": "record_pitch",
+    "description": "Record the brand pitch in this email thread.",
+    "input_schema": {
+        "type": "object",
+        "properties": {k: TOOL["input_schema"]["properties"][k] for k in _PITCH_FIELDS},
+        "required": [k for k in TOOL["input_schema"]["required"] if k in _PITCH_FIELDS],
+    },
+}

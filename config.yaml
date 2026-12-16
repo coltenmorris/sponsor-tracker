@@ -152,3 +152,11 @@ google_sheet_tab: Partnerships
 
 # Private repo that holds the changes saved from the deal pages (with the EDITS_TOKEN secret).
 edits_repo: coltenmorris/sponsor-tracker-edits
+
+# Send Claude calls as Message Batches: half price, but each round waits for the batch to
+# finish (usually minutes, at most batch_time_limit_minutes in total; the rest waits for the
+# next run). Threads are read side by side in waves of batch_wave_size, and the daily budget
+# is checked between waves, so a run can go over the budget by up to one wave.
+use_batch_api: true
+batch_wave_size: 15
+batch_time_limit_minutes: 80
