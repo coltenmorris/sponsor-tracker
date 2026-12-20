@@ -126,7 +126,11 @@ needs_reply_unanswered_after_days: 21
 # when reading that brand's emails (it still takes dates, pay and deliverables
 # from the emails). Adding, changing or removing a note re-reads that brand's threads
 # once on the next sync. Match is on the brand name, ignoring case.
-brand_notes: {}
+brand_notes:
+  Dr. Althea: >-
+    I agreed to the long-term package with Dr. Althea, and one of its videos is due
+    December 20, 2026. Take which video that is, and each video's draft and post
+    dates, from the newest emails.
 
 # Exact deals for a brand, when you know them. These replace whatever the
 # tracker reads from that brand's emails on the website.
