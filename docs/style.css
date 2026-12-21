@@ -423,3 +423,13 @@ table.pay-added td.pe-d { white-space: nowrap; width: 1%; }
 table.pay-added td:last-child { width: 1%; text-align: right; }
 .pl-rm { padding: 5px 12px; font-size: .82rem; }
 @media (max-width: 760px) { .pl-head h3 { font-size: 1rem; } .pl-head .pe-save { padding: 9px 14px; } }
+
+tr[data-open]:focus-visible { outline: 2px solid var(--lamp); outline-offset: -2px; }
+/* Phones: 16px fields (smaller ones make iPhones zoom in) and 40px tap areas */
+@media (max-width: 760px) {
+  #q, .pe-f select, .pe-f input, .lock input[type="password"] { font-size: 16px; }
+  header.site .wrap { padding-top: 11px; padding-bottom: 5px; }
+  header.site .brand, nav.tabs a, body > footer a { display: inline-flex; align-items: center; min-height: 40px; }
+  table.deals thead th button, .paybtn { min-height: 40px; }
+  .cal-today, .cal-nav { min-height: 40px; min-width: 40px; }
+}

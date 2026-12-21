@@ -1772,3 +1772,17 @@ def test_batch_mode_groups_each_round_into_one_batch():
     # round 1: five pitches + the timeline of the long thread; round 2: its read; round 3: its audit
     assert [len(b) for b in fake.batches_made] == [6, 1, 1]
     assert ex.spent == pytest.approx(8 * (1000 * 0.10 + 100 * 0.50) / 1e6 * 0.5)
+
+
+def test_unanswered_rows_open_details_and_short_flags(tmp_path):
+    from tracker.site import build_site
+
+    r = {"thread_id": "U1", "brand_name": "Glamly", "status": "New inquiry", "creator_accepted": "Not yet",
+         "i_replied": False, "last_message_date": "2026-12-01", "verification": {"score": 10, "label": "Likely scam", "reasons": ["Bad domain"]}}
+    build_site([r], None, tmp_path, today="2026-12-02")
+    p2 = (tmp_path / "unanswered.html").read_text()
+    row = p2[p2.index('id="inbox"'):]
+    row = row[:row.index("</table>")]
+    assert 'data-open="' in row and "tr.dataset.open" in p2
+    assert '<span class="full">Possible scam</span><span class="short">Scam?</span>' in row
+    assert "No matches." in p2

@@ -578,7 +578,10 @@ def _cell(r: dict, c: str, child: bool = False, today: str | None = None) -> str
         key = v if isinstance(v, (int, float)) else 50
         if not f:
             return _td("", sort=key, cls="c-flag")
-        return _td(_pill(f[0], f[1], f[2]), sort=key, raw=True, cls="c-flag")
+        short = {"Check sender": "Check", "Possible scam": "Scam?"}.get(f[0], f[0])  # phones
+        pill = (f'<span class="pill {f[1]}" title="{_e(f[2])}"><span class="full">{_e(f[0])}</span>'
+                f'<span class="short">{_e(short)}</span></span>')
+        return _td(pill, sort=key, raw=True, cls="c-flag")
     if c == "last":
         d = (r.get("last_message_date") or "")[:10]
         full = _date(d)
@@ -862,12 +865,18 @@ SCRIPT = """
     var b = e.target.closest && e.target.closest('[data-deal]');
     // a tap anywhere on a deal row opens it (not on links, buttons or a brand group's header row)
     if (!b && e.target.closest && !e.target.closest('a, button, input, select, thead, tr.group-head, #pay-list')) {
-      var tr = e.target.closest('table.deals tr'); if (tr) b = tr.querySelector('[data-deal]');
+      var tr = e.target.closest('table.deals tr');
+      if (tr && tr.dataset.open) { openDeal(tr.dataset.open); return; }  // Unanswered rows have no button of their own
+      if (tr) b = tr.querySelector('[data-deal]');
     }
     if (b) {
       e.preventDefault(); openDeal(b.dataset.deal);
       if (b.dataset.focus === 'pay') { var f = pop.querySelector('.pay-edit'); if (f) { f.scrollIntoView({ block: 'start' }); var s = f.querySelector('select'); if (s) s.focus(); } }
     }
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && e.target.matches && e.target.matches('tr[data-open]')) { e.preventDefault(); openDeal(e.target.dataset.open); }
   });
 
   // ---------- Payment and status: shown in the pop-up, saved encrypted to the repo ----------
@@ -1183,7 +1192,11 @@ SCRIPT = """
         b.hidden = inGroup === 0;
         b.classList.toggle('filter-open', !!(term || actionOnly));  // show matches inside collapsed groups
       });
-      var empty = t.querySelector('.empty-row'); if (empty) empty.hidden = shown > 0;
+      var empty = t.querySelector('.empty-row'); if (empty) {
+        empty.hidden = shown > 0;
+        var cell = empty.cells[0]; if (!cell.dataset.none) cell.dataset.none = cell.textContent;
+        cell.textContent = term || actionOnly || payCat !== 'all' ? 'No matches.' : cell.dataset.none;
+      }
     });
     document.querySelectorAll('[data-n]').forEach(function (s) { s.textContent = catN[s.dataset.n] || 0; });
   }
@@ -1537,7 +1550,8 @@ def build_site(records: list[dict], last_run: str | None, out_dir: Path, today: 
              f'<div class="chips pay-chips" role="group" aria-label="Pay">{pay_chips}</div>'
              + '<p class="hint">Sorted by pay: real money first, biggest first. Tap a column name to sort another way.</p>'
              + _table(inbox, INBOX_COLS, "inbox", "Nothing here.",
-                      lambda r: f' data-section="{r["_section"]}" data-pay="{pay_category(r)}"', sorted_by="pay"))
+                      lambda r: (f' data-section="{r["_section"]}" data-pay="{pay_category(r)}"'
+                                 f' data-open="{_e(deal_id(r))}" tabindex="0"'), sorted_by="pay"))
 
     out_dir.mkdir(parents=True, exist_ok=True)
     v = {"css_v": _asset_version(out_dir, "style.css"), "js_v": "0", "edit_store": edit_store}
