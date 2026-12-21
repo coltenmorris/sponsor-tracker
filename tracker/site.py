@@ -109,11 +109,16 @@ def stale_needs_reply(r: dict, today: str, days: int = QUIET_AFTER_DAYS) -> bool
     return waited is not None and waited >= days
 
 
+def _today() -> str:
+    """Today's date where the creator is (UTC is already tomorrow from 4 or 5 PM Pacific)."""
+    return datetime.now(ZoneInfo("America/Los_Angeles")).date().isoformat()
+
+
 def classify(r: dict, today: str | None = None, quiet_after_days: int = QUIET_AFTER_DAYS,
              reply_after_days: int = QUIET_AFTER_DAYS) -> str:
     """One of: 'accepted', 'past', 'discussion', 'unanswered', 'declined', 'quiet'."""
     status = norm_status(r)
-    today = today or datetime.now(timezone.utc).date().isoformat()
+    today = today or _today()
     if status == "Declined" or r.get("creator_accepted") == "Declined":
         return "declined"
     if is_accepted(r):
@@ -314,7 +319,7 @@ def step_done(it: dict, kind: str) -> bool:
 
 def deadlines(r: dict) -> list[tuple[str, str, str]]:
     """[(YYYY-MM-DD, "Draft" | "Post", deliverable)] still to do for a deal, earliest first.
-    Steps already done (draft sent, content posted) are left out, so they are never shown as late."""
+    Steps already done (draft sent, content posted) are left out."""
     out, had_items = [], False
     for it in r.get("deliverable_items") or []:
         if not isinstance(it, dict):
@@ -336,18 +341,33 @@ def deadlines(r: dict) -> list[tuple[str, str, str]]:
 
 
 def next_deadline(r: dict, today: str) -> tuple[str, str, str] | None:
-    """Next deadline that is not long past. Recently missed ones (last 14 days) still count, so
-    they can be flagged as overdue; completed or declined deals have none."""
-    if norm_status(r) in ("Completed", "Declined"):
-        return None
-    try:
-        cutoff = (datetime.strptime(today, "%Y-%m-%d").toordinal() - 14)
-    except ValueError:
-        cutoff = 0
-    for d, kind, what in deadlines(r):
-        if datetime.strptime(d, "%Y-%m-%d").toordinal() >= cutoff:
-            return d, kind, what
-    return None
+    """The next deadline from today on (passed ones count as done), or None."""
+    nb = next_by_kind(r, today)
+    return nb[0] if nb else None
+
+
+def assume_done(r: dict, today: str) -> None:
+    """A passed due date means the work was done: an accepted deal's draft or post counts as sent
+    or posted the day after it was due, and the deal is Completed once every deliverable is posted.
+    A status set by hand (or in config.yaml) is kept. Changes the row in place."""
+    if not is_accepted(r) or norm_status(r) in ("Completed", "Declined"):
+        return
+    items = [it for it in (r.get("deliverable_items") or []) if isinstance(it, dict)]
+    dated = False
+    for it in items:
+        draft, post = _iso(it.get("draft_due")), _iso(it.get("post_due"))
+        dated = dated or bool(draft or post)
+        if post and post < today:
+            it["post_done"] = it["draft_done"] = True
+        elif draft and draft < today:
+            it["draft_done"] = True
+    if dated:
+        finished = all(step_done(it, "Post") for it in items)
+    else:  # one date for the whole deal; with several deliverables it may be only the first one's
+        post = _iso(r.get("post_due_date"))
+        finished = bool(post) and post < today and max(len(items), len(r.get("deliverables") or [])) <= 1
+    if finished and not r.get("fixed"):
+        r["status"] = "Completed"
 
 
 def _deliverables_tip(r: dict) -> str:
@@ -384,16 +404,12 @@ def deal_id(r: dict) -> str:
 
 def next_by_kind(r: dict, today: str) -> list[tuple[str, str, str]]:
     """The next outstanding Draft and the next outstanding Post (each at most once), earliest first.
-    Late ones (up to 14 days) still count; completed or declined deals have none."""
+    Passed ones count as done; completed or declined deals have none."""
     if norm_status(r) in ("Completed", "Declined"):
         return []
-    try:
-        cutoff = datetime.strptime(today, "%Y-%m-%d").toordinal() - 14
-    except ValueError:
-        cutoff = 0
     seen, out = set(), []
     for d, kind, what in deadlines(r):
-        if kind not in seen and datetime.strptime(d, "%Y-%m-%d").toordinal() >= cutoff:
+        if kind not in seen and d >= today:
             seen.add(kind)
             out.append((d, kind, what))
     return out
@@ -542,7 +558,7 @@ def _cell(r: dict, c: str, child: bool = False, today: str | None = None) -> str
             text = (d[0] + (f" +{len(d) - 1}" if len(d) > 1 else "")) if d else ""
         return _td(text, sort=len(d), title=_deliverables_tip(r), cls="c-deliv")
     if c == "due":
-        nb = next_by_kind(r, today or datetime.now(timezone.utc).date().isoformat())
+        nb = next_by_kind(r, today or _today())
         did = deal_id(r)
         if not nb:
             btn = (f'<button type="button" class="due details" data-deal="{_e(did)}" aria-haspopup="dialog">'
@@ -609,7 +625,7 @@ def _group_head(rows: list[dict], cols: list[str], today: str | None = None) -> 
     """Collapsed row for a brand with more than one deal. It has the same columns as every other
     row (totals and shared values); clicking it shows the deals underneath."""
     r0 = rows[0]
-    today = today or datetime.now(timezone.utc).date().isoformat()
+    today = today or _today()
     name = r0.get("brand_name") or "Unknown brand"
     cells = []
     for c in cols:
@@ -746,15 +762,20 @@ SCRIPT = """
   }
   document.querySelectorAll('.due[data-date]').forEach(function (el) {
     var n = days(el.dataset.date), k = el.dataset.kind, when;
-    if (n < 0) { el.classList.add('over'); when = (-n) + 'd late'; }
-    else if (n === 0) { el.classList.add('soon'); when = 'today'; }
+    if (n < 0) {  // passed since the last sync: counts as done
+      var cell = el.closest('td.c-due');
+      if (cell && el.dataset.deal && cell.querySelectorAll('.due').length === 1) {
+        el.className = 'due details'; el.removeAttribute('data-date'); el.textContent = 'Details';
+      } else el.remove();
+      return;
+    }
+    if (n === 0) { el.classList.add('soon'); when = 'today'; }
     else if (n === 1) { el.classList.add('soon'); when = 'tomorrow'; }
     else if (n <= 7) { el.classList.add('soon'); when = 'in ' + n + ' days'; }
     else { el.classList.add('later'); return; }
     el.innerHTML = '<span class="due-k">' + k + '</span> ' + when;
   });
-  var LATE = 14;  // late items stay listed for two weeks; upcoming ones always show
-  function due(iso) { var n = days(iso); return !isNaN(n) && n >= -LATE; }
+  function due(iso) { return days(iso) >= 0; }  // passed dates count as done; upcoming ones always show
   var naBrands = 0, naItems = 0;
   document.querySelectorAll('#needs tbody.na-brand').forEach(function (b) {
     var n = 0;
@@ -772,7 +793,7 @@ SCRIPT = """
     var events = [];
     try { events = JSON.parse(document.getElementById('cal-json').textContent || '[]'); } catch (e) {}
     var byDay = {};
-    events.forEach(function (ev) { (byDay[ev.date] = byDay[ev.date] || []).push(ev); });
+    events.filter(function (ev) { return due(ev.date); }).forEach(function (ev) { (byDay[ev.date] = byDay[ev.date] || []).push(ev); });
     var MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
     var DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
     function iso(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
@@ -1321,8 +1342,8 @@ def _brand_note(rows: list[dict]) -> str:
 
 def _needs_action(accepted: list[dict], today: str) -> str:
     """Brands with deliverables due: each deliverable with Draft or Post and its date.
-    Built from accepted, unfinished deals: every upcoming deadline, plus late ones (up to 14
-    days). The browser applies the dates, so it stays right between syncs."""
+    Built from accepted, unfinished deals: every upcoming deadline (passed ones count as done).
+    The browser applies the dates, so it stays right between syncs."""
     brands: dict[str, list] = {}
     for r in accepted:
         if norm_status(r) in ("Completed", "Declined"):
@@ -1348,7 +1369,7 @@ def _needs_action(accepted: list[dict], today: str) -> str:
     empty = ('<tbody class="na-empty-body"><tr class="na-empty"><td colspan="3">'
              'Nothing due right now.</td></tr></tbody>')
     return (f'<section class="needs-action"><h2>Needs action <span class="count" id="na-count">0</span></h2>'
-            '<p class="hint">Every upcoming draft and post for accepted deals, plus anything late. Tap a date for details.</p>'
+            '<p class="hint">Every upcoming draft and post for accepted deals. Tap a date for details.</p>'
             '<div class="table-wrap"><table class="deals compact" id="needs">'
             '<colgroup><col class="w-kind"><col class="w-what"><col class="w-when"></colgroup>'
             f'{"".join(bodies)}{empty}</table></div></section>')
@@ -1471,6 +1492,8 @@ def build_site(records: list[dict], last_run: str | None, out_dir: Path, today: 
     records = apply_fixed_deals(records, fixed_deals)
     rows = [d for r in records for d in deal_rows(r)]
     n_edited = apply_edits(rows, edits, deal_id)
+    for r in rows:
+        assume_done(r, today or _today())
     # newest email first; within one thread, deals in order (Deal 1, Deal 2, ...)
     rows.sort(key=lambda r: r.get("_deal_i", 0))
     rows.sort(key=lambda r: r.get("last_message_date") or "", reverse=True)
@@ -1494,10 +1517,10 @@ def build_site(records: list[dict], last_run: str | None, out_dir: Path, today: 
              + _stat("Accepted", str(len(accepted))) + _stat("In discussion", str(n["discussion"]))
              + _stat("Awaiting reply", str(n["unanswered"]), "unanswered.html")
              + "</div>")
-    today = today or datetime.now(timezone.utc).date().isoformat()
+    today = today or _today()
     def next_attr(r):
         nb = next_by_kind(r, today)
-        return f' data-next="{_e(nb[0][0])}"' if nb else ""
+        return f' data-next="{_e(nb[-1][0])}"' if nb else ""
 
     action_chip = ('<div class="chips due-filter" role="group" aria-label="Which deals to show in the tables below">'
                    '<button type="button" class="chip on" data-due="all" aria-pressed="true">All deals</button>'

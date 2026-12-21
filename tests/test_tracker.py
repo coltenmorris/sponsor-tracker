@@ -360,7 +360,7 @@ def test_replied_flag_and_classification():
     store = Store(state={})
     run(CFG, FakeGmail({"T1": t1, "T2": t2}), FakeExtractor(), store, check_dns=False)
     assert store.partnerships["T1"]["i_replied"] is False and classify(store.partnerships["T1"]) == "unanswered"
-    assert store.partnerships["T2"]["i_replied"] is True and classify(store.partnerships["T2"]) == "discussion"
+    assert store.partnerships["T2"]["i_replied"] is True and classify(store.partnerships["T2"], "2026-12-02") == "discussion"
     assert classify({"status": "Declined", "i_replied": True}) == "declined"
     assert classify({"status": "New inquiry"}) == "unanswered"  # older records without the flag
     assert classify({"status": "Negotiating"}) == "discussion"
@@ -631,9 +631,9 @@ def test_deadlines_and_next_due():
     assert deadlines(r)[0] == ("2026-12-05", "Draft", "1 dedicated Instagram Reel")
     assert len(deadlines(r)) == 3
     assert next_deadline(r, "2026-12-02") == ("2026-12-05", "Draft", "1 dedicated Instagram Reel")
-    assert next_deadline(r, "2026-12-10")[0] == "2026-12-05"  # missed draft still shows (overdue)
-    assert next_deadline(r, "2026-12-22")[1] == "Post"  # 14+ days old draft dropped; post still recent
-    assert next_deadline(r, "2026-12-30") is None  # everything long past
+    assert next_deadline(r, "2026-12-10")[:2] == ("2026-12-12", "Post")  # the passed draft counts as done
+    assert next_deadline(r, "2026-12-12")[1] == "Post"  # still due on the day itself
+    assert next_deadline(r, "2026-12-13") is None  # everything passed
     assert next_deadline(_knock(status="Completed"), "2026-12-02") is None
     # deal-level dates used when the deliverables have none
     r2 = {"status": "Agreed", "deliverables": ["1 Reel"], "draft_due_date": "2026-12-08", "post_due_date": None}
@@ -776,8 +776,8 @@ def test_needs_action_at_top_grouped_by_brand(tmp_path):
     # each line says Draft or Post and names the actual deliverable
     assert '<span class="kind draft">Draft</span></td><td class="c-what" title="1 dedicated Instagram Reel">' in needs
     assert '<span class="kind post">Post</span></td><td class="c-what" title="3 Stories">' in needs
-    # filter button, and deal rows carry their next deadline for it
-    assert 'data-due="only"' in p1 and 'data-next="2026-12-05"' in p1
+    # filter button, and deal rows carry their last upcoming date, so the row still counts once the draft date passes
+    assert 'data-due="only"' in p1 and 'data-next="2026-12-12"' in p1
 
 
 # ---------------------------------------------------------------- due bubbles + pop-up
@@ -808,7 +808,7 @@ def test_needs_action_includes_dates_beyond_two_weeks(tmp_path):
     needs = p1[p1.index('id="needs"'):p1.index('class="sec')]
     assert 'data-date="2026-12-17"' in needs and "1 Dedicated Instagram Reel" in needs
     assert 'data-next="2026-12-17"' in p1
-    assert "n >= -LATE" in p1 and "<= WINDOW" not in p1  # browser: no upper limit, so the filter keeps it
+    assert "return days(iso) >= 0" in p1 and "<= WINDOW" not in p1  # browser: no upper limit, so the filter keeps it
 
 
 def test_popup_details_are_complete_and_safe(tmp_path):
@@ -1786,3 +1786,39 @@ def test_unanswered_rows_open_details_and_short_flags(tmp_path):
     assert 'data-open="' in row and "tr.dataset.open" in p2
     assert '<span class="full">Possible scam</span><span class="short">Scam?</span>' in row
     assert "No matches." in p2
+
+
+def test_passed_due_dates_count_as_done(tmp_path):
+    from tracker.site import assume_done, build_site
+
+    def after(today, **kw):
+        r = _knock(**kw)
+        assume_done(r, today)
+        return r["status"], [(it.get("draft_done"), it.get("post_done")) for it in r["deliverable_items"]]
+
+    assert after("2026-12-05") == ("In progress", [(None, None), (None, None)])  # due today: not yet
+    assert after("2026-12-06") == ("In progress", [(True, None), (None, None)])
+    assert after("2026-12-12")[0] == "In progress"
+    assert after("2026-12-13") == ("Completed", [(True, True), (True, True)])
+    # a video still to come, or one without a date, keeps the deal going
+    for last in ({"item": "Reel 2", "post_due": "2027-01-05"}, {"item": "Reel 2"}):
+        st, _ = after("2026-12-21", deliverable_items=[{"item": "Reel 1", "post_due": "2026-12-20"}, last])
+        assert st == "In progress"
+    # a status set by hand is kept, and nothing is assumed for a deal that was never agreed
+    assert after("2026-12-21", fixed=True)[0] == "In progress"
+    assert after("2026-12-21", status="Negotiating", creator_accepted="Not yet") == ("Negotiating", [(None, None)] * 2)
+    # one date for the whole deal
+    one = {"status": "In progress", "creator_accepted": "Accepted", "post_due_date": "2026-12-20"}
+    r = {**one, "deliverables": ["1 Reel"]}
+    assume_done(r, "2026-12-21")
+    assert r["status"] == "Completed"
+    r = {**one, "deliverables": ["Reel 1", "Reel 2"]}
+    assume_done(r, "2026-12-21")
+    assert r["status"] == "In progress"
+
+    paid = {"compensation_amount": 1560, "compensation_currency": "USD", "partnership_type": "Paid sponsorship"}
+    out = build_site([_knock(**paid)], None, tmp_path, today="2026-12-21")
+    p1 = (tmp_path / "index.html").read_text()
+    assert out["past"] == 1 and out["accepted"] == 0 and out["_summary"]["due"] == []
+    assert out["_summary"]["owed"] == 1560  # done, but still owed
+    assert "d late" not in p1 and "anything late" not in p1
