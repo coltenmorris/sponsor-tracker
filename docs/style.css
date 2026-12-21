@@ -433,3 +433,20 @@ tr[data-open]:focus-visible { outline: 2px solid var(--lamp); outline-offset: -2
   table.deals thead th button, .paybtn { min-height: 40px; }
   .cal-today, .cal-nav { min-height: 40px; min-width: 40px; }
 }
+
+/* Finished deals: closed until tapped */
+details.finished > summary { list-style: none; cursor: pointer; }
+details.finished > summary::-webkit-details-marker { display: none; }
+details.finished > summary h2::after { content: "Show"; font-size: .92rem; font-weight: 500; letter-spacing: 0; color: var(--fern); }
+details.finished[open] > summary h2::after { content: "Hide"; }
+
+/* Pop-up: the brand's other deals */
+.pop-others { margin: 18px 0; }
+.po-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 4px 14px; align-items: center; width: 100%; min-height: 44px; padding: 8px 0;
+  background: none; border: 0; border-top: 1px solid var(--rule); color: var(--mist); font: inherit; font-size: .92rem; text-align: left; text-decoration: none; cursor: pointer; }
+.po-row:hover .po-name { color: var(--fern); }
+.po-name { overflow-wrap: anywhere; font-weight: 600; }
+.po-st { color: var(--stone); font-size: .85rem; }
+.po-more { min-height: 40px; padding: 0; background: none; border: 0; color: var(--fern); font: inherit; font-size: .9rem; cursor: pointer; }
+
+.board h2[hidden] { display: none; }

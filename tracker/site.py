@@ -457,6 +457,26 @@ def deal_details(r: dict) -> dict:
     }
 
 
+def link_brand_deals(rows: list[dict], *pages: dict) -> None:
+    """Give each deal's pop-up the brand's other deals, wherever they are listed. `pages` are the
+    pop-up details of the Deals page and the Unanswered page."""
+    order = {k: i for i, k in enumerate(("accepted", "discussion", "past", "unanswered", "quiet", "declined"))}
+    brands: dict[str, list] = {}
+    for r in rows:
+        brands.setdefault(brand_key(r), []).append(r)
+    for mine in brands.values():
+        if len(mine) < 2:
+            continue
+        mine = sorted(mine, key=lambda r: order.get(r.get("_section"), 9))
+        entries = [{"id": deal_id(r), "name": r.get("title") or r.get("subject") or norm_type(r) or "Deal",
+                    "status": STATUS_LABEL.get(norm_status(r), norm_status(r)), "pay": pay_short(r)[0],
+                    "page": next((i for i, p in enumerate(pages) if deal_id(r) in p), 0)} for r in mine]
+        for r in mine:
+            for p in pages:
+                if deal_id(r) in p:
+                    p[deal_id(r)]["others"] = [x for x in entries if x["id"] != deal_id(r)]
+
+
 def _payment_details(r: dict) -> dict:
     acc = is_accepted(r)
     st, src = payment_status(r, acc)
@@ -800,7 +820,14 @@ SCRIPT = """
     function addDays(d, n) { var x = new Date(d); x.setDate(x.getDate() + n); return x; }
     var today = new Date(); today.setHours(0, 0, 0, 0);
     var thisWeek = addDays(today, -today.getDay());
-    var start = thisWeek;
+    var start = thisWeek, calHead = document.getElementById('cal-h');
+    // Nothing coming up: Needs action already says so. Nothing this week: open on the next busy one.
+    var next = Object.keys(byDay).sort()[0];
+    if (!next) { root.hidden = true; if (calHead) calHead.hidden = true; return; }
+    if (next > iso(addDays(thisWeek, 6))) {
+      start = addDays(now, days(next)); start = addDays(start, -start.getDay());
+      if (calHead) calHead.textContent = 'Coming up';
+    }
     var grid = root.querySelector('.cal-grid'), title = root.querySelector('.cal-title');
     function mk(tag, cls, text) { var x = document.createElement(tag); if (cls) x.className = cls; if (text != null) x.textContent = text; return x; }
     function draw() {
@@ -877,10 +904,31 @@ SCRIPT = """
     row(dl, 'From the emails', d.sources);
     if (d.flag) row(dl, d.flag, d.flagwhy);
     body.appendChild(dl);
+    if (d.others && d.others.length) body.appendChild(otherDeals(d));
     if (d.editable) body.appendChild(payBlock(id, d));
     var a = el('a', 'pop-link', 'Open the email thread'); a.href = d.gmail; a.target = '_blank'; a.rel = 'noopener';
     body.appendChild(a);
-    if (pop.showModal) pop.showModal(); else pop.setAttribute('open', '');
+    if (!pop.open) { if (pop.showModal) pop.showModal(); else pop.setAttribute('open', ''); }
+    pop.scrollTop = 0; body.scrollTop = 0;
+  }
+  // The brand's other deals: ones on this page open here, the rest open on their own page
+  function otherDeals(d) {
+    var MAX = 6, box = el('div', 'pop-others'), list = el('div');
+    box.appendChild(el('h4', null, 'Other deals with ' + d.brand + ' (' + d.others.length + ')'));
+    function add(o) {
+      var x = el(data[o.id] ? 'button' : 'a', 'po-row');
+      if (data[o.id]) { x.type = 'button'; x.dataset.deal = o.id; }
+      else x.href = (o.page ? 'unanswered.html' : './') + '#deal=' + encodeURIComponent(o.id);
+      x.appendChild(el('span', 'po-name', o.name)); x.appendChild(el('span', 'po-st', o.status)); x.appendChild(el('span', 'po-pay', o.pay));
+      list.appendChild(x);
+    }
+    d.others.slice(0, MAX).forEach(add); box.appendChild(list);
+    if (d.others.length > MAX) {
+      var m = el('button', 'po-more', 'Show ' + (d.others.length - MAX) + ' more'); m.type = 'button';
+      m.addEventListener('click', function () { d.others.slice(MAX).forEach(add); m.remove(); });
+      box.appendChild(m);
+    }
+    return box;
   }
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('[data-deal]');
@@ -1219,6 +1267,13 @@ SCRIPT = """
         cell.textContent = term || actionOnly || payCat !== 'all' ? 'No matches.' : cell.dataset.none;
       }
     });
+    // Finished deals are tucked away; a search that finds one opens them
+    var fin = document.getElementById('finished-box');
+    if (fin) {
+      var hit = !!term && !!fin.querySelector('tbody.grp:not([hidden])');
+      if (hit && !fin.open) { fin.open = true; fin.dataset.auto = '1'; }
+      else if (!hit && fin.dataset.auto) { fin.open = false; delete fin.dataset.auto; }
+    }
     document.querySelectorAll('[data-n]').forEach(function (s) { s.textContent = catN[s.dataset.n] || 0; });
   }
   q.addEventListener('input', apply);
@@ -1243,6 +1298,8 @@ SCRIPT = """
     });
   });
   apply();
+  var linked = /^#deal=(.+)$/.exec(location.hash);  // from another page's "Other deals"
+  if (linked) { openDeal(decodeURIComponent(linked[1])); history.replaceState(null, '', location.pathname); }
 })();
 </script>"""
 SCRIPT = (SCRIPT.replace("__PAY_JSON__", json.dumps(PAY_STATUSES))
@@ -1522,7 +1579,7 @@ def build_site(records: list[dict], last_run: str | None, out_dir: Path, today: 
         nb = next_by_kind(r, today)
         return f' data-next="{_e(nb[-1][0])}"' if nb else ""
 
-    action_chip = ('<div class="chips due-filter" role="group" aria-label="Which deals to show in the tables below">'
+    action_chip = ('<div class="chips due-filter" role="group" aria-label="Which active deals and deals in discussion to show">'
                    '<button type="button" class="chip on" data-due="all" aria-pressed="true">All deals</button>'
                    '<button type="button" class="chip" data-due="only" aria-pressed="false">Only deals with something due</button>'
                    '</div>')
@@ -1542,12 +1599,17 @@ def build_site(records: list[dict], last_run: str | None, out_dir: Path, today: 
     warn = ('<p class="banner">Your saved changes could not be read with the current password, so they are not '
             'shown. They come back if the password is changed back.</p>' if (edits or {}).get("_unreadable") else "")
     page1 = (warn + _needs_action(groups["accepted"], today)
-             + '<h2 class="sec">This week</h2>'
+             + '<h2 class="sec" id="cal-h">This week</h2>'
              + _calendar(groups["accepted"])
-             + f'<h2>Accepted <span class="count">{len(accepted)}</span></h2>'
-             + f'<p class="hint">You agreed to both the pay and the deliverables.{_brand_note(accepted)} Tap a deal to see your reply and every detail.</p>'
+             + f'<h2>Active <span class="count">{n["accepted"]}</span></h2>'
+             + f'<p class="hint">Accepted deals you are still working on.{_brand_note(groups["accepted"])} Tap a deal to see your reply and every detail.</p>'
              + action_chip
-             + _table(accepted, MAIN_COLS, "deals", "No accepted deals yet.", row_attr=next_attr, today=today)
+             + _table(groups["accepted"], MAIN_COLS, "deals", "No active deals right now.", row_attr=next_attr, today=today)
+             + '<details class="finished" id="finished-box"><summary><h2>Finished '
+             + f'<span class="count">{n["past"]}</span></h2></summary>'
+             + f'<p class="hint">Accepted deals that are done.{_brand_note(groups["past"])} Any still unpaid are also under Money.</p>'
+             + _table(groups["past"], MAIN_COLS, "finished", "No finished deals yet.", row_attr=next_attr, today=today)
+             + '</details>'
              + f'<h2>In discussion <span class="count">{n["discussion"]}</span></h2>'
              + f'<p class="hint">You have replied, but have not agreed to final terms yet.{_brand_note(groups["discussion"])}</p>'
              + _table(groups["discussion"], DISCUSS_COLS, "discussion", "Nothing in discussion.",
@@ -1580,6 +1642,7 @@ def build_site(records: list[dict], last_run: str | None, out_dir: Path, today: 
     v = {"css_v": _asset_version(out_dir, "style.css"), "js_v": "0", "edit_store": edit_store}
     d1 = {deal_id(r): deal_details(r) for k in ("accepted", "past", "discussion") for r in groups[k]}
     d2 = {deal_id(r): deal_details(r) for k in ("unanswered", "declined", "quiet") for r in groups[k]}
+    link_brand_deals(rows, d1, d2)
     stats2 = ('<div class="stats">'
               + _stat("Awaiting reply", str(n["unanswered"])) + _stat("Declined", str(n["declined"]))
               + _stat("Went quiet", str(n["quiet"])) + "</div>")

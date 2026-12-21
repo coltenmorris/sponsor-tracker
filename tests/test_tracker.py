@@ -1,4 +1,5 @@
 import gzip
+import re
 import base64
 import json
 from pathlib import Path
@@ -544,12 +545,14 @@ def test_repeat_deals_grouped_by_brand_on_page(tmp_path):
             "i_replied": True, "compensation_amount": 400, "last_message_date": "2026-11-30", "end_date": "2027-03-01"}
     c = build_site([_hoka_thread(), other_thread, solo], None, tmp_path, today="2026-12-02")
     p1 = (tmp_path / "index.html").read_text()
-    acc = p1[p1.index('id="deals"'):p1.index('id="discussion"')]
-    # Hoka's accepted deals (2 threads, 3 deals) sit together under one header with a total
-    assert acc.count('class="grp multi collapsed"') == 1 and ">3 deals<" in acc and ">$2,400<" in acc
+    acc = p1[p1.index('id="deals"'):p1.index('id="finished"')]
+    done = p1[p1.index('id="finished"'):p1.index('id="discussion"')]
+    # Hoka's two active deals (from 2 threads) sit together under one header; the finished one is apart
+    assert acc.count('class="grp multi collapsed"') == 1 and ">2 deals<" in acc
     hoka = acc[acc.index('class="grp multi collapsed"'):]
     hoka = hoka[:hoka.index("</tbody>")]
-    assert "Summer Reel" in hoka and "Fall Stories" in hoka and "Holiday bundle" not in hoka
+    assert ("Summer Reel" in hoka) != ("Fall Stories" in hoka) and "Holiday bundle" not in acc + done
+    assert ("Summer Reel" in done) != ("Fall Stories" in done) and "HOKA" in done.upper()
     assert "Maurten" not in hoka and "Maurten" in acc
     # the counter-offered Hoka deal is in discussion, not accepted
     assert "Holiday bundle" in p1[p1.index('id="discussion"'):]
@@ -1034,8 +1037,8 @@ def test_brand_groups_start_collapsed_with_summary(tmp_path):
 
     r = {"thread_id": "DA", "brand_name": "Dr. Althea", "i_replied": True, "last_message_date": "2026-12-02",
          "deals": [
-             {"title": "Sept Reel", "status": "Completed", "creator_accepted": "Accepted", "compensation_amount": 1000},
-             {"title": "Nov Reel", "status": "Completed", "creator_accepted": "Accepted", "compensation_amount": 1000},
+             {"title": "Sept Reel", "status": "Agreed", "creator_accepted": "Accepted", "compensation_amount": 1000},
+             {"title": "Nov Reel", "status": "Agreed", "creator_accepted": "Accepted", "compensation_amount": 1000},
              {"title": "Third deal", "status": "In progress", "creator_accepted": "Accepted", "end_date": "2027-01-31"},
          ]}
     build_site([r], None, tmp_path, today="2026-12-03")
@@ -1044,7 +1047,7 @@ def test_brand_groups_start_collapsed_with_summary(tmp_path):
     grp = grp[:grp.index("</tbody>")]
     head = grp[:grp.index("</tr>")]
     assert 'aria-expanded="false"' in head and ">3 deals<" in head and ">$2,000<" in head
-    assert "2 completed" in head and "1 in progress" in head and ">Mixed<" in head  # same columns as a normal row
+    assert "2 agreed" in head and "1 in progress" in head and ">Mixed<" in head  # same columns as a normal row
     assert grp.count('class=child') == 3
     assert "tbody.multi.collapsed:not(.filter-open) tr.child { display: none; }" in open("docs/style.css").read()
 
@@ -1823,3 +1826,25 @@ def test_passed_due_dates_count_as_done(tmp_path):
     assert out["past"] == 1 and out["accepted"] == 0 and out["_summary"]["due"] == []
     assert out["_summary"]["owed"] == 1560  # done, but still owed
     assert "d late" not in p1 and "anything late" not in p1
+
+
+def test_popup_lists_the_brands_other_deals(tmp_path):
+    """Dr. Althea can be active, finished, in discussion and unanswered at once; each pop-up links the rest."""
+    import json
+    from tracker.site import build_site
+
+    main = {"thread_id": "DA", "brand_name": "Dr. Althea", "i_replied": True, "last_message_date": "2026-12-02", "deals": [
+        {"title": "Sept Reel", "status": "Completed", "creator_accepted": "Accepted", "compensation_amount": 1000},
+        {"title": "Package", "status": "In progress", "creator_accepted": "Accepted", "compensation_amount": 3000}]}
+    pitch = {"thread_id": "DB", "brand_name": "Dr. Althea", "i_replied": False, "status": "Awaiting my reply",
+             "creator_accepted": "Not yet", "subject": "New serum", "last_message_date": "2026-12-02"}
+    solo = {"thread_id": "S", "brand_name": "Knock", "i_replied": True, "status": "In progress",
+            "creator_accepted": "Accepted", "last_message_date": "2026-12-01"}
+    c = build_site([main, pitch, solo], None, tmp_path, today="2026-12-03")
+    data = lambda f: json.loads(re.search(r'id="deal-json">(.*?)</script>', (tmp_path / f).read_text(), re.S).group(1))
+    d1, d2 = data("index.html"), data("unanswered.html")
+    assert [(o["id"], o["page"]) for o in d1["DA-1"]["others"]] == [("DA-0", 0), ("DB-0", 1)]
+    assert [(o["id"], o["page"]) for o in d2["DB-0"]["others"]] == [("DA-1", 0), ("DA-0", 0)]
+    assert "others" not in d1["S-0"]
+    p1 = (tmp_path / "index.html").read_text()
+    assert f'Active <span class="count">{c["accepted"]}</span>' in p1 and f'Finished <span class="count">{c["past"]}</span>' in p1
