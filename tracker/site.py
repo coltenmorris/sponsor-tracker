@@ -399,7 +399,7 @@ def _due_span(d: str, kind: str, deal_id: str | None = None) -> str:
 
 
 def deal_id(r: dict) -> str:
-    return f"{r.get('thread_id')}-{r.get('_deal_i', 0)}"
+    return f"{r.get('thread_id')}-{r['deal_id'] if r.get('deal_id') is not None else r.get('_deal_i', 0)}"
 
 
 def next_by_kind(r: dict, today: str) -> list[tuple[str, str, str]]:
@@ -1585,7 +1585,7 @@ def build_site(records: list[dict], last_run: str | None, out_dir: Path, today: 
               + _stat("Went quiet", str(n["quiet"])) + "</div>")
     (out_dir / "index.html").write_text(_page("Deals", "deals", counts, when, page1, details=d1,
                                               words=("The", "Deals"), aside=stats,
-                                              lede="Every brand deal in one inbox, read once a day at 9 AM Pacific.", **v))
+                                              lede="Every brand deal in one inbox, read once a day, around 9 AM Pacific.", **v))
     (out_dir / "unanswered.html").write_text(_page("Unanswered", "inbox", counts, when, page2, details=d2,
                                                    words=("The", "Unanswered"), aside=stats2,
                                                    lede="Brand emails you haven't replied to, deals you declined and threads that went quiet.", **v))

@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import base64
 import getpass
+import gzip
 import hashlib
 import html
 import json
@@ -89,9 +90,9 @@ def page_key(password: str) -> bytes:
 
 
 def lock_page(page: str, title: str, key: bytes) -> str:
-    """The password screen that holds `page` encrypted with `key` (from page_key)."""
+    """The password screen that holds `page` compressed (encrypted data can't be), then encrypted with `key` (from page_key)."""
     iv = os.urandom(12)
-    blob = base64.b64encode(iv + AESGCM(key).encrypt(iv, page.encode("utf-8"), None)).decode()
+    blob = base64.b64encode(iv + AESGCM(key).encrypt(iv, gzip.compress(page.encode("utf-8"), 9), None)).decode()
     return LOCK_TEMPLATE.replace("__TITLE__", html.escape(title)).replace(
         "__SALT__", base64.b64encode(PAGE_SALT).decode()).replace(
         "__ITER__", str(ITERATIONS)).replace("__BLOB__", blob)
@@ -182,12 +183,16 @@ LOCK_TEMPLATE = """<!DOCTYPE html>
   if (!blob || !window.crypto || !crypto.subtle) { document.getElementById("off").hidden = false; return; }
   var b64 = function (s) { return Uint8Array.from(atob(s), function (c) { return c.charCodeAt(0); }); };
   var store = function () { try { return localStorage.getItem(KEY) ? localStorage : sessionStorage; } catch (e) { return null; } };
+  if (!window.DecompressionStream) { var off = document.getElementById("off"); off.textContent = "Update this browser to open the deals. This version is too old."; off.hidden = false; return; }
   function open(raw, keep) {
     var data = b64(blob);
     return crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["decrypt"])
       .then(function (k) { return crypto.subtle.decrypt({ name: "AES-GCM", iv: data.slice(0, 12) }, k, data.slice(12)); })
       .then(function (buf) {
-        var page = new TextDecoder().decode(buf);
+        // the page was compressed before it was encrypted
+        return new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream("gzip"))).text();
+      })
+      .then(function (page) {
         // save the key first: the page reads it to load and save your edits
         if (keep != null) try { (keep ? localStorage : sessionStorage).setItem(KEY, btoa(String.fromCharCode.apply(null, raw))); } catch (e) {}
         // replace the lock screen only once it has finished loading; writing earlier (a remembered

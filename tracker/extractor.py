@@ -22,6 +22,7 @@ Rules:
   * Use "Completed" once every deliverable has been delivered and approved or posted, even if payment is still outstanding. "In progress" means agreed but content still being made, reviewed or scheduled.
   * status must be consistent: only use Agreed, Contract sent, In progress or Completed when creator_accepted is "Accepted".
 - deals: a thread can hold more than one deal with the same brand (e.g. a second campaign months later with a new price or new deliverables). List EVERY separate deal in "deals", oldest first. Renegotiating the same campaign updates that deal; a new campaign after an earlier one was agreed, delivered, declined or abandoned is a NEW deal. Signs of a separate deal: its own contract, its own invoice, a different product, or new content requested after an earlier piece already went live. Long relationships with one brand often hold several deals in one thread; do not merge them into one. Keep every deal from the PREVIOUS RECORD in the same order and update them; never drop a deal just because this part of the thread does not mention it. Always return "deals" with at least one entry. Give each a short title (e.g. "Fall Reel campaign", "Holiday gifting"). The top-level deal fields (status, deliverables, dates, compensation, creator_accepted) must describe the MOST RECENT deal.
+- deal_id and cleared: when a PREVIOUS RECORD is given, copy each deal's deal_id from it, even if you reword the title; use null for a deal that is not in it. Repeat every saved detail (dates, pay, payment history). If an email cancels or withdraws a saved detail with nothing to replace it, leave it empty and name that field in "cleared".
 - status "Awaiting my reply" means the LAST message is from the brand and needs an answer from ME. If the last message is from ME, never use it: use "Waiting on brand" for an unagreed deal, or the right accepted status (e.g. "In progress" when work is delivered and an invoice is outstanding).
 - Deadlines: for each deliverable, record when a DRAFT is due to the brand for review (draft_due) and when the final content must be POSTED or go live (post_due), plus how long it must stay up (keep_live, e.g. "30 days") if stated. draft_due_date / post_due_date on the deal are the earliest outstanding ones. Convert dates like "7/5" or "by 6th July" to YYYY-MM-DD using the email's year (or the next occurrence after the email date). A date counts whether the brand set it or the creator (ME) committed to it, e.g. "I'll send the first draft this weekend" that the brand accepts: that is a draft_due. If only a window or range is given ("go live 7/26 to 8/10", "draft by the weekend of Dec 12-13"), use the LAST day of the window (8/10, Dec 13) and put the window in notes. Never leave a date only in notes or deadlines_text when it can fill draft_due or post_due. Use null only when no date is stated at all; never guess.
 - Done steps: set draft_done=true on a deliverable once the creator (ME) has sent the draft to the brand (a link, file or "here is the draft"), even if feedback is still pending; set post_done=true once the content is posted or live. Keep the due dates as they were. draft_due_date / post_due_date on the deal are the earliest ones not done yet (null if all are done).
@@ -35,7 +36,7 @@ DEAL_FIELDS = [
     "start_date", "end_date", "deadlines_text",
     "compensation_amount", "compensation_currency", "compensation_type", "compensation_text",
     "status", "creator_accepted", "acceptance_evidence", "accepted_date", "source_emails",
-    "payment_status", "invoiced_date", "paid_date", "payment_history",
+    "payment_status", "invoiced_date", "paid_date", "payment_history", "deal_id", "cleared",
 ]
 
 # Extra care for long threads (more than a few emails), where several deals, renegotiations
@@ -148,6 +149,9 @@ _props["source_emails"] = {
     "description": "Which emails this deal is based on, by email number, and what each shows "
                    "(e.g. '#3 offer $1,000 for 1 Reel; #5 ME agreed; #11 draft sent; #14 posted').",
 }
+_props["deal_id"] = {"type": ["integer", "null"], "description": "Copied from the PREVIOUS RECORD for the same deal; null if new."}
+_props["cleared"] = {"type": "array", "items": {"type": "string"},
+                     "description": "Fields an email cancelled without a replacement, e.g. 'post_due_date'. Usually empty."}
 TOOL["input_schema"]["properties"]["deals"] = {
     "type": "array",
     "minItems": 1,
@@ -160,7 +164,7 @@ TOOL["input_schema"]["properties"]["deals"] = {
         "required": ["title", "status", "creator_accepted", "deliverables"],
     },
 }
-del _props["title"], _props["source_emails"]  # these only live on individual deals
+del _props["title"], _props["source_emails"], _props["deal_id"], _props["cleared"]  # these only live on individual deals
 
 
 # USD per million tokens: (input, output). Haiku 5.5 costs 5x more on prompts over 100K tokens.
@@ -209,6 +213,14 @@ class Extractor:
             from .batching import Batcher
 
             self.batcher = Batcher(client)  # calls go out as Message Batches, at half price
+
+    def estimate(self, chars: int, answer_tokens: int) -> float:
+        """Rough dollar cost of a call before it is made, leaning high: 3 characters per token,
+        plus the instructions and answer format."""
+        from types import SimpleNamespace
+
+        usage = SimpleNamespace(input_tokens=chars // 3 + 6000, output_tokens=answer_tokens)
+        return call_cost(self.model, usage, self.prices, batch=self.batcher is not None)
 
     def _call(self, **kw):
         # The instructions and the answer format are the same on every call of a kind, so they

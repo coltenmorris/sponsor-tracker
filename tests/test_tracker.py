@@ -1,3 +1,4 @@
+import gzip
 import base64
 import json
 from pathlib import Path
@@ -1401,7 +1402,7 @@ def test_vault_lock_pages_hides_deals(tmp_path, monkeypatch):
     locked = (tmp_path / "index.html").read_text()
     assert "Gymshark" not in locked and 'id="deal-json"' not in locked and "ITER = 1000" in locked
     blob = base64.b64decode(re.search(r'id="vault"[^>]*>([^<]+)<', locked).group(1))
-    assert AESGCM(vault.page_key("pw")).decrypt(blob[:12], blob[12:], None).decode() == page
+    assert gzip.decompress(AESGCM(vault.page_key("pw")).decrypt(blob[:12], blob[12:], None)).decode() == page
     vault.placeholder_pages(tmp_path)
     assert "Gymshark" not in (tmp_path / "unanswered.html").read_text()
 
@@ -1444,7 +1445,7 @@ def test_shared_edit_store_only_in_locked_pages(tmp_path, monkeypatch):
         locked = (tmp_path / "docs" / name).read_text()
         assert "github_pat_" not in locked
         blob = base64.b64decode(re.search(r'id="vault"[^>]*>([^<]+)<', locked).group(1))
-        page = AESGCM(vault.page_key("pw")).decrypt(blob[:12], blob[12:], None).decode()
+        page = gzip.decompress(AESGCM(vault.page_key("pw")).decrypt(blob[:12], blob[12:], None)).decode()
         assert 'id="edit-store"' in page and "github_pat_TEST123" in page
     assert (tmp_path / "vault" / "edits_seen.txt").read_text().strip()
     # no password: placeholder pages, no token anywhere

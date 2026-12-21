@@ -6,11 +6,16 @@ import json
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+from .deals import number_deals
+
 TRACKED_FIELDS = [
     "brand_name", "company_type", "location", "partnership_type", "deliverables",
     "start_date", "end_date", "deadlines_text", "compensation_amount", "compensation_currency",
     "compensation_type", "compensation_text", "status", "creator_accepted", "accepted_date", "draft_due_date", "post_due_date",
 ]
+
+# Payment records are never erased by an answer that leaves them out.
+KEEP_IF_EMPTY = {"payment_status", "invoiced_date", "paid_date", "payment_history", "deliverable_items"}
 
 CSV_COLUMNS = [
     ("Brand", lambda r: r.get("brand_name")),
@@ -71,6 +76,7 @@ class Store:
             self.state.update(json.loads(self.path.read_text()))
         for r in self.state.get("partnerships", {}).values():  # industry is no longer tracked
             r.pop("industry", None)
+            number_deals(r)
 
     def to_json(self) -> str:
         return json.dumps(self.state, sort_keys=True, default=str, separators=(",", ":"))
@@ -101,7 +107,10 @@ class Store:
         for f in ("official_domain", "official_domain_source", "via_agency_or_platform", "agency_name",
                   "agency_domain", "location_source", "next_step", "summary", "red_flags", "acceptance_evidence",
                   "deliverable_items", "payment_status", "invoiced_date", "paid_date", "payment_history"):
-            rec[f] = extracted.get(f, rec.get(f))
+            new = extracted.get(f, rec.get(f))
+            if f in KEEP_IF_EMPTY and new in (None, "", []) and rec.get(f):
+                continue
+            rec[f] = new
         new_deals = extracted.get("deals")
         if new_deals:
             old_n = len(rec.get("deals") or [])

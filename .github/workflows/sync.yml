@@ -7,19 +7,11 @@ name: Sync partnerships
 # is committed. Run logs show only counts either way.
 
 on:
-  # Once a day at noon New York time. GitHub schedules are in UTC and ignore daylight
-  # saving, so both the winter (EST) and summer (EDT) times are listed; the gate step
-  # lets only the one that is really noon in New York go ahead.
-  # GitHub sometimes drops scheduled runs when it is busy, so each time also has two
-  # backups (about 40 and 85 minutes later). A backup only syncs if no sync has
-  # happened in the last 5 hours, so a normal day still gets just one sync.
+  # Once a day, at noon New York time (9 AM Pacific). GitHub often starts scheduled runs hours late,
+  # so there is a start time every half hour from early morning. The first run to arrive at or after
+  # noon does the day's sync; every other one stops after a few seconds (tracker/gate.py decides).
   schedule:
-    - cron: "2 17 * * *"    # 12:02 PM EST (winter)
-    - cron: "2 16 * * *"    # 12:02 PM EDT (summer)
-    - cron: "41 17 * * *"   # backups, winter
-    - cron: "27 18 * * *"
-    - cron: "41 16 * * *"   # backups, summer
-    - cron: "27 17 * * *"
+    - cron: "7,37 11-20 * * *"
   workflow_dispatch:         # "Run workflow" button for a manual sync
     inputs:
       backfill_since:
@@ -35,44 +27,40 @@ permissions:
   contents: write  # commit the updated tracker files
   actions: write   # keep-alive step below
 
-concurrency:
-  group: partnership-sync
-  cancel-in-progress: false
-
 jobs:
-  sync:
+  gate:   # not in the partnership-sync group, so a skipped run never bumps a waiting sync or rebuild
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 5
+    outputs:
+      run: ${{ steps.gate.outputs.run }}
     steps:
       - uses: actions/checkout@v4
-
-      - name: Only run at noon New York time
+        with:
+          ref: ${{ github.ref_name }}
+      - name: Check whether today's sync is due
         id: gate
-        env:
-          SCHEDULE: ${{ github.event.schedule }}
         run: |
           if [ "${{ github.event_name }}" != "schedule" ]; then echo "run=yes" >> "$GITHUB_OUTPUT"; exit 0; fi
-          offset=$(TZ=America/New_York date +%z)   # -0500 in winter, -0400 in summer
-          backup=no
-          case "$SCHEDULE" in
-            "2 17 * * *") want="-0500" ;;
-            "2 16 * * *") want="-0400" ;;
-            "41 17 * * *"|"27 18 * * *") want="-0500"; backup=yes ;;
-            "41 16 * * *"|"27 17 * * *") want="-0400"; backup=yes ;;
-            *) want="$offset" ;;
-          esac
-          if [ "$offset" != "$want" ]; then
-            echo "run=no" >> "$GITHUB_OUTPUT"; echo "Not noon in New York for this schedule; skipping."; exit 0
-          fi
-          if [ "$backup" = "yes" ]; then
-            # vault/last_run.txt holds only the time of the last sync (the deals themselves are encrypted)
-            age=$(python3 -c "import json,os,datetime as d;r=open('vault/last_run.txt').read().strip() if os.path.exists('vault/last_run.txt') else json.load(open('data/state.json')).get('last_run');print(int((d.datetime.now(d.timezone.utc)-d.datetime.fromisoformat(r)).total_seconds()//60) if r else 99999)" 2>/dev/null || echo 99999)
-            if [ "$age" -lt 300 ]; then
-              echo "run=no" >> "$GITHUB_OUTPUT"; echo "Backup schedule: last sync was $age minutes ago; skipping."; exit 0
-            fi
-            echo "Backup schedule: the regular sync did not run, syncing now."
-          fi
-          echo "run=yes" >> "$GITHUB_OUTPUT"
+          python3 -m tracker.gate >> "$GITHUB_OUTPUT"
+
+  sync:
+    needs: gate
+    if: needs.gate.outputs.run == 'yes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    concurrency:
+      group: partnership-sync
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}   # the newest commit, not the one from when this run was queued
+
+      - name: Check again, in case another run synced while this one waited
+        id: gate
+        run: |
+          if [ "${{ github.event_name }}" != "schedule" ]; then echo "run=yes" >> "$GITHUB_OUTPUT"; exit 0; fi
+          python3 -m tracker.gate >> "$GITHUB_OUTPUT"
 
       - uses: actions/setup-python@v5
         if: steps.gate.outputs.run == 'yes'

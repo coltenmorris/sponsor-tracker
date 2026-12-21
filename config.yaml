@@ -161,6 +161,12 @@ edits_repo: coltenmorris/sponsor-tracker-edits
 # finish (usually minutes, at most batch_time_limit_minutes in total; the rest waits for the
 # next run). Threads are read side by side in waves of batch_wave_size, and the daily budget
 # is checked between waves, so a run can go over the budget by up to one wave.
+# Once a week each accepted deal that is still running is read again in full, to catch anything the
+# quick daily reads missed. At most one per sync, after new email, within the daily budget. 0 = off.
+recheck_live_deals_days: 7
+recheck_per_run: 1
+recheck_active_within_days: 60   # skip threads with no email in this long
+
 use_batch_api: true
 batch_wave_size: 15
 batch_time_limit_minutes: 80

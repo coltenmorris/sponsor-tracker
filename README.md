@@ -43,6 +43,12 @@ Click any column heading to sort. Every row is one line; hover a cell to see the
 
 **Done steps.** Each deliverable records whether its draft was already sent and whether it was posted. Done steps drop out of Needs action, the calendar and the Due column, and the pop-up shows "✓ Draft sent" instead. If the flags are missing, notes like "draft sent Dec 13" or "posted Dec 17" count too. **A passed due date also counts as done:** the day after it (Pacific time), an accepted deal's draft or post is treated as sent or posted, and the deal becomes Completed once every video is. Nothing is shown as late. If a video slipped, set the deal's status to In progress in its pop-up.
 
+Before reading a conversation it estimates the cost, and only starts if that fits in what is left of the day's budget.
+
+**Weekly re-check.** Each accepted deal that is still running is read again in full once a week (`recheck_live_deals_days`), one per sync, after all new email and only if the budget has room. Everyday reads see only the new emails.
+
+**Steady deals.** Every deal keeps a permanent number, so your edits and payments stay on it when deals are added or renamed. A detail Claude leaves out of an answer is kept unless an email cancels it (`tracker/deals.py`).
+
 **Order of work.** Each sync reads the most important conversations first: deals that are agreed and still running, then conversations with new emails, then new conversations, and only then older backlog and one-time re-reads. So a live deal is never stuck behind the daily budget or the per-run call limit.
 
 **Promised draft dates.** If the notes for a deal say when a draft is coming (for example "creator promised first draft by Dec 12-13") but the draft due field is empty, the tracker fills it in from the notes, using the last day of a range. Drafts already sent or approved, and finished deals, are left alone.
@@ -192,7 +198,7 @@ Optional repo **variable** (Variables tab) `CLAUDE_MODEL` overrides the model in
 
 ### 6. Run it
 
-**Actions > Sync partnerships > Run workflow.** If GitHub asks you to enable workflows first, click the button to allow them. The first run looks back 60 days (`initial_lookback_days`), then it runs once a day on its own, at about noon Eastern (GitHub can start scheduled runs late, and on busy days it sometimes skips one). The workflow lists both the winter and summer UTC times and skips whichever is not noon in New York, so daylight saving is handled. Each time also has two backup schedules, about 40 and 85 minutes later, that sync only if the regular run did not happen in the last 5 hours. To change the times, edit the `cron` lines and the matching check in `.github/workflows/sync.yml`. You can also trigger a sync anytime with **Run workflow**. See results on the website (or run `python -m tracker.vault unlock` and open `PARTNERSHIPS.md`).
+**Actions > Sync partnerships > Run workflow.** If GitHub asks you to enable workflows first, click the button to allow them. The first run looks back 60 days (`initial_lookback_days`), then it runs once a day on its own, at about noon Eastern. GitHub often starts scheduled runs hours late, so the workflow has a start time every half hour from early morning; the first run to arrive at or after noon New York time syncs and the rest stop within seconds (`tracker/gate.py`). To change the time, edit the `cron` line in `.github/workflows/sync.yml` and the hour in `tracker/gate.py`. You can also trigger a sync anytime with **Run workflow**. See results on the website (or run `python -m tracker.vault unlock` and open `PARTNERSHIPS.md`).
 
 ---
 

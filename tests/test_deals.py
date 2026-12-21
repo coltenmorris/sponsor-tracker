@@ -1,0 +1,177 @@
+"""Deal identity, kept details, weekly re-checks, the daily budget, the sync gate and page size."""
+import copy
+from datetime import datetime, timedelta, timezone
+
+import pytest
+
+from tests.test_tracker import CFG, ME, FakeExtractor, FakeGmail, raw_msg
+from tracker.deals import assign_ids, reconcile
+from tracker.gate import should_run
+from tracker.main import run
+from tracker.payments import apply_edits
+from tracker.site import deal_id, deal_rows
+from tracker.store import Store
+
+A = {"title": "Sept Reel", "compensation_amount": 1000, "status": "Completed", "creator_accepted": "Accepted",
+     "deliverables": ["Reel"]}
+B = {"title": "Dec Reel", "compensation_amount": 1500, "status": "In progress", "creator_accepted": "Accepted",
+     "deliverables": ["Reel"], "post_due_date": "2027-01-10", "accepted_date": "2026-11-20",
+     "payment_history": [{"date": "2026-12-01", "event": "Invoice sent"}]}
+
+
+def saved(*deals):
+    return Store(state={"partnerships": {"T": {"thread_id": "T", "deals": copy.deepcopy(list(deals))}}}).partnerships["T"]
+
+
+def merged(prev, deals, mode="update"):
+    data = {"deals": copy.deepcopy(deals)}
+    reconcile(data, prev, mode)
+    data["next_deal_id"] = assign_ids(data, prev)
+    return data
+
+
+def test_edits_stay_on_their_deal():
+    prev = saved(A, B)
+    assert [deal_id(r) for r in deal_rows(prev)] == ["T-0", "T-1"]  # same ids edits already use
+    nov = {"title": "Nov Story", "compensation_amount": 300, "status": "Completed", "creator_accepted": "Accepted",
+           "deliverables": ["Story"]}
+    data = merged(prev, [A, nov, B])
+    rows = deal_rows({"thread_id": "T", **data})
+    apply_edits(rows, {"deals": {"T-1": {"payment_status": "Paid"}}}, deal_id)
+    assert [r["title"] for r in rows if r.get("_edit")] == ["Dec Reel"]
+    assert [d["deal_id"] for d in data["deals"]] == [0, 2, 1] and data["next_deal_id"] == 3
+
+
+def test_numbers_are_never_reused():
+    data = merged({**saved(A, B), "next_deal_id": 9}, [A, B, {"title": "New", "status": "Negotiating"}])
+    assert [d["deal_id"] for d in data["deals"]] == [0, 1, 9]
+
+
+@pytest.mark.parametrize("given", [None, 1])
+def test_renamed_deal_is_not_counted_twice(given):
+    data = merged(saved(A, B), [A, {**B, "title": "December Reel", "deal_id": given}])
+    assert [(d["title"], d["deal_id"]) for d in data["deals"]] == [("Sept Reel", 0), ("December Reel", 1)]
+
+
+def test_similar_but_separate_deals_are_both_kept():
+    v = [{**B, "title": f"Winter package, video {i} of 3"} for i in (1, 2, 3)]
+    data = merged(saved(*v), [v[0], v[2]])  # the answer forgot video 2
+    assert [d["title"][-6:] for d in data["deals"]] == ["1 of 3", "2 of 3", "3 of 3"]
+    # a new offer at the same price is not the finished deal, even if Claude reuses its number
+    new = {"title": "Serum Reel", "compensation_amount": 1000, "status": "Negotiating", "creator_accepted": "Not yet",
+           "deal_id": 0}
+    assert [d["deal_id"] for d in merged(saved(A), [new])["deals"]] == [0, 1]
+
+
+def test_left_out_details_are_kept_but_cancelled_ones_go():
+    bare = {"title": "Dec Reel", "status": "In progress", "creator_accepted": "Accepted", "deliverables": []}
+    d = merged(saved(B), [bare])["deals"][0]
+    assert d["post_due_date"] == "2027-01-10" and d["compensation_amount"] == 1500
+    assert d["payment_history"] == B["payment_history"] and d["deliverables"] == ["Reel"]
+    d = merged(saved(B), [{**bare, "cleared": ["post_due_date"]}])["deals"][0]
+    assert not d.get("post_due_date") and "cleared" not in d
+    assert merged(saved(B), [{**bare, "post_due_date": "2027-02-01"}])["deals"][0]["post_due_date"] == "2027-02-01"
+    done = {**bare, "deliverable_items": [{"item": "Reel", "post_done": True}]}
+    assert not merged(saved(B), [done])["deals"][0].get("post_due_date")  # posted, so nothing is due
+
+
+def test_full_recheck_corrects_dates_and_keeps_payments():
+    dup = {**B, "title": "December Barrier Reel"}
+    data = merged(saved(B, dup), [{**B, "title": "Dec Barrier Reel", "post_due_date": "2026-12-20", "payment_history": []}],
+                  "recheck")
+    assert len(data["deals"]) == 1  # an old duplicate goes away
+    assert data["deals"][0]["post_due_date"] == "2026-12-20"
+    assert data["deals"][0]["payment_history"] == B["payment_history"]
+    assert len(merged(saved(A, B), [A], "recheck")["deals"]) == 2  # an accepted deal is never lost
+
+
+def live_thread(tid, n=1):
+    return [raw_msg(f"{tid}a", tid, "jen@nike.com", "Nike sponsored Reel $800"),
+            raw_msg(f"{tid}b", tid, ME, "Yes, agreed", ts=int(datetime.now().timestamp() * 1000))]
+
+
+class Costly(FakeExtractor):
+    def __init__(self, each, est):
+        super().__init__()
+        self.spent, self.each, self.est, self.seen = 0.0, each, est, []
+
+    def estimate(self, chars, out):
+        return self.est
+
+    def extract(self, text, *a, **k):
+        self.spent += self.each
+        self.seen.append((text, k.get("careful", False)))
+        return super().extract(text, *a, **k)
+
+
+def test_weekly_recheck_one_per_run_and_not_again_for_a_week():
+    gm, store, ex = FakeGmail({t: live_thread(t) for t in ("T1", "T2")}), Store(state={}), Costly(0, 0)
+    cfg = {**CFG, "recheck_live_deals_days": 7, "recheck_per_run": 1}
+    run(cfg, gm, ex, store, check_dns=False)
+    assert len(ex.seen) == 2
+    run(cfg, gm, ex, store, check_dns=False)
+    assert len(ex.seen) == 2  # just read in full
+    old = (datetime.now(timezone.utc) - timedelta(days=8)).isoformat()
+    for r in store.partnerships.values():
+        r["full_read_at"] = old
+    for expect in (3, 4, 4):
+        run(cfg, gm, ex, store, check_dns=False)
+        assert len(ex.seen) == expect
+    assert all(careful for _, careful in ex.seen[2:])
+
+
+def test_recheck_without_room_reads_only_the_new_email():
+    thread = live_thread("T1")
+    gm, store, ex = FakeGmail({"T1": thread}), Store(state={}), Costly(0, 0)
+    cfg = {**CFG, "recheck_live_deals_days": 7, "daily_budget_usd": 0.05}
+    run(cfg, gm, ex, store, check_dns=False)
+    store.partnerships["T1"]["full_read_at"] = ""
+    store.state["spend"]["usd"] = 0.03
+    ex.est = 0.01  # three calls would not fit, one does
+    run(cfg, gm, ex, store, check_dns=False)
+    assert len(ex.seen) == 1 and store.state["pending"] == []  # nothing new: wait, still due
+    thread.append(raw_msg("T1c", "T1", "jen@nike.com", "Nike: the brief is attached $800", ts=1_990_000_000_000))
+    run(cfg, gm, ex, store, check_dns=False)
+    assert len(ex.seen) == 2 and not ex.seen[-1][1]
+
+
+def test_threads_read_together_stay_within_the_budget():
+    from tracker.batching import Batcher
+
+    threads = {f"T{i}": live_thread(f"T{i}") for i in range(40)}
+    ex, store = Costly(0.0085, 0.009), Store(state={})
+    ex.batcher = Batcher(None)
+    cfg = {**CFG, "daily_budget_usd": 0.05, "batch_wave_size": 15}
+    s = run(cfg, FakeGmail(threads), ex, store, check_dns=False)
+    assert 0 < s["spent_today_usd"] <= 0.05 and s["errors"] == 0
+    assert len(store.state["pending"]) == 40 - s["new"]  # the rest wait, none are lost
+
+
+def test_end_of_a_long_new_email_is_read():
+    thread = live_thread("T1")
+    gm, store, ex = FakeGmail({"T1": thread}), Store(state={}), Costly(0, 0)
+    run(CFG, gm, ex, store, check_dns=False)
+    thread.append(raw_msg("T1c", "T1", "jen@nike.com", "Nike terms. " + "word " * 2500 + "POST BY FRIDAY", ts=1_990_000_000_000))
+    run(CFG, gm, ex, store, check_dns=False)
+    assert "POST BY FRIDAY" in ex.seen[-1][0]
+
+
+@pytest.mark.parametrize("now,last,go", [
+    ("2026-12-22T16:07", "2026-12-21T17:05", False),  # 11:07 AM in New York
+    ("2026-12-22T17:07", "2026-12-21T23:32", True),   # just after noon
+    ("2026-12-22T19:37", "2026-12-22T17:09", False),  # already done today
+    ("2026-12-22T17:07", "2026-12-22T14:00", True),   # a manual sync in the morning doesn't count
+    ("2026-07-01T16:07", "2026-06-30T16:09", True),   # summer time
+    ("2026-07-01T15:37", "2026-06-30T16:09", False),
+    ("2026-12-23T06:00", "2026-12-21T17:05", True),   # a whole day was missed
+])
+def test_one_sync_a_day_after_noon(now, last, go):
+    t = lambda s: datetime.fromisoformat(s).replace(tzinfo=timezone.utc)
+    assert should_run(t(now), t(last))[0] is go
+
+
+def test_locked_page_is_compressed():
+    from tracker import vault
+
+    page = "<p>deal row</p>" * 20000
+    assert len(vault.lock_page(page, "Deals", b"k" * 32)) < len(page) / 10
