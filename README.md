@@ -222,3 +222,7 @@ All in `config.yaml`:
 - GitHub pauses schedules on public repos after 60 days without activity. Weeks with no new deals mean no commits, so the workflow re-enables itself on every run to prevent this; if it ever does pause, GitHub emails you and one click under **Actions** turns it back on.
 - Company type, industry and HQ location come from the email or Claude's general knowledge (`location_source` records which). Small or brand-new companies may show as unknown.
 - The score checks *who sent it*, not whether the brand is reputable. Always confirm payment terms in a contract before delivering content.
+
+## Ad reels and deals
+
+The Deals page suggests which Instagram reels are ads (from the public analytics data) and which deal each belongs to. Nothing changes until you confirm one there. Choices are saved encrypted with the other edits. Only reel ids and brand names of confirmed ads are published, in `docs/ads.json`, so the analytics site can tag them.

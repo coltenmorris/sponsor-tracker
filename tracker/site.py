@@ -20,6 +20,7 @@ from pathlib import Path
 import copy
 
 from .dates import fill_promised_drafts
+from . import reels as ig
 from .payments import (PAY_CATS, PAY_LABEL, PAY_RANK, PAY_SHORT, PAY_STATUSES, PAY_TONE, apply_edits,
                        clean_payments, money_summary, pay_category, payment_status, scam_flag)
 
@@ -457,6 +458,8 @@ def deal_details(r: dict) -> dict:
     for it in r.get("deliverable_items") or []:
         if isinstance(it, dict):
             row = {k: it.get(k) for k in ("item", "platform", "draft_due", "post_due", "keep_live", "notes")}
+            if _iso(it.get("posted")):  # from a linked Instagram reel
+                row["posted"] = _short_date(it["posted"])
             row["draft_done"], row["post_done"] = step_done(it, "Draft"), step_done(it, "Post")
             items.append(row)
     if not items:
@@ -920,8 +923,8 @@ SCRIPT = """
         var meta = el('div', 'pi-meta');
         if (it.draft_due) meta.appendChild(el('span', 'kind draft', (it.draft_done ? '✓ Draft sent · due ' : 'Draft ') + it.draft_due));
         else if (it.draft_done) meta.appendChild(el('span', 'kind draft', '✓ Draft sent'));
-        if (it.post_due) meta.appendChild(el('span', 'kind post', (it.post_done ? '✓ Posted · due ' : 'Post ') + it.post_due));
-        else if (it.post_done) meta.appendChild(el('span', 'kind post', '✓ Posted'));
+        if (it.post_due) meta.appendChild(el('span', 'kind post', (it.posted ? '✓ Posted ' + it.posted + ' · due ' : it.post_done ? '✓ Posted · due ' : 'Post ') + it.post_due));
+        else if (it.post_done) meta.appendChild(el('span', 'kind post', '✓ Posted' + (it.posted ? ' ' + it.posted : '')));
         if (it.platform) meta.appendChild(el('span', 'pi-tag', it.platform));
         if (it.keep_live) meta.appendChild(el('span', 'pi-tag', 'Keep live ' + it.keep_live));
         if (meta.childNodes.length) li.appendChild(meta);
@@ -937,6 +940,7 @@ SCRIPT = """
     if (d.flag) row(dl, d.flag, d.flagwhy);
     body.appendChild(dl);
     if (d.others && d.others.length) body.appendChild(otherDeals(d));
+    if (RD && RD.brands[id] !== undefined) body.appendChild(reelBlock(id));
     if (d.editable) body.appendChild(payBlock(id, d));
     var a = el('a', 'pop-link', 'Open the email thread'); a.href = d.gmail; a.target = '_blank'; a.rel = 'noopener';
     body.appendChild(a);
@@ -1243,9 +1247,105 @@ SCRIPT = """
   if (payAdd) payAdd.addEventListener('click', openPayForm);
   renderPayments();
 
+  // ---------- Instagram reels: confirm which are ads, and which deal each belongs to ----------
+  var RD = null; try { RD = JSON.parse(document.getElementById('reel-data').textContent); } catch (e) {}
+  var reelBox = document.getElementById('reels-box'), LATER = SHARED ? 'within the hour' : 'in about two minutes';
+  function reelInfo(rid) {
+    var a = (RD.reels || {})[rid] || {}, b = RD.links[rid] || {};
+    return { id: rid, date: a.date || b.date || '', title: a.title || b.title || 'Reel', link: a.link || b.link || '', views: a.views, brand: a.brand || b.brand || '' };
+  }
+  function reelFacts(x) {
+    return [x.date ? 'Posted ' + niceDate(x.date) : '', typeof x.views === 'number' ? x.views.toLocaleString('en-US') + ' views' : ''].filter(Boolean).join(' · ');
+  }
+  function reelTitle(x) {
+    var a = el(x.link ? 'a' : 'span', 'rl-t', x.title); if (x.link) { a.href = x.link; a.target = '_blank'; a.rel = 'noopener'; } return a;
+  }
+  // change: { ad, deal } to save a choice, or null to forget it
+  function saveReel(rid, change) {
+    var t = token();
+    if (!t) return Promise.reject(new Error('To save from this device, first open any deal and save a change there with your GitHub token.'));
+    var x = reelInfo(rid), rec = change && { ad: change.ad, deal: change.deal || '', brand: x.brand || RD.brands[change.deal] || '',
+      date: x.date, title: x.title, link: x.link, at: new Date().toISOString() };
+    return saveWith(t, function (e) {
+      if (!e.reels || typeof e.reels !== 'object' || Array.isArray(e.reels)) e.reels = {};
+      if (rec) e.reels[rid] = rec; else delete e.reels[rid];
+    }).then(function () { RD.links = LIVE_ALL.reels || {}; renderReels(); });
+  }
+  function reelMsg(text, undo) {
+    var m = document.getElementById('reels-msg'); m.textContent = text; reelBox.hidden = false;
+    if (undo) { var b = el('button', 'pe-clear rl-undo', 'Undo'); b.type = 'button';
+      b.addEventListener('click', function () { b.disabled = true; saveReel(undo, null).then(function () { reelMsg('Undone.'); }, function (e) { reelMsg(e.message); }); });
+      m.appendChild(b); }
+  }
+  function renderReels() {
+    if (!RD || !reelBox) return;
+    var list = document.getElementById('reels-list'), todo = RD.suggest.filter(function (s) { return !RD.links[s.id]; });
+    list.textContent = ''; document.getElementById('reels-n').textContent = todo.length;
+    reelBox.hidden = !todo.length && !document.getElementById('reels-msg').textContent;
+    todo.forEach(function (s) {
+      var x = reelInfo(s.id), f = el('form', 'rl-row'), info = el('div', 'rl-i');
+      info.appendChild(reelTitle(x)); info.appendChild(el('span', 'rl-m', reelFacts(x))); info.appendChild(el('span', 'rl-m', s.why));
+      var pick = el('select'), first = el('option', null, 'Choose a deal'); first.value = ''; pick.appendChild(first);
+      ((PD && PD.groups) || []).forEach(function (g) {
+        if (!g[1].length) return;
+        var og = el('optgroup'); og.label = g[0];
+        g[1].forEach(function (o) { var op = el('option', null, o.label); op.value = o.id; og.appendChild(op); });
+        pick.appendChild(og);
+      });
+      var none = el('option', null, 'An ad, but not for a deal here'); none.value = '-'; pick.appendChild(none);
+      pick.value = s.deal; if (pick.selectedIndex < 0) pick.value = ''; pick.required = true;
+      pick.setAttribute('aria-label', 'Deal for ' + x.title);
+      var yes = el('button', 'pe-save', 'Confirm'), no = el('button', 'pe-clear', 'Not an ad'); yes.type = 'submit'; no.type = 'button';
+      var btns = el('div', 'rl-b'); btns.appendChild(yes); btns.appendChild(no);
+      f.appendChild(info); f.appendChild(pick); f.appendChild(btns);
+      function go(change, done) {
+        yes.disabled = no.disabled = true; reelMsg('Saving…');
+        saveReel(s.id, change).then(function () { reelMsg(done, s.id); }, function (e) { yes.disabled = no.disabled = false; reelMsg(e.message); });
+      }
+      f.addEventListener('submit', function (e) {
+        e.preventDefault(); if (!pick.value) return;
+        go({ ad: true, deal: pick.value === '-' ? '' : pick.value }, 'Saved. The deal catches up ' + LATER + ', Analytics about an hour after that.');
+      });
+      no.addEventListener('click', function () { go({ ad: false }, 'Marked as not an ad.'); });
+      list.appendChild(f);
+    });
+  }
+  // In a deal's pop-up: the reels linked to it, and a way to link another one
+  function reelBlock(id) {
+    var box = el('section', 'pop-reels'); box.appendChild(el('h4', null, 'Posted reels'));
+    var mine = Object.keys(RD.links).filter(function (k) { return RD.links[k] && RD.links[k].ad && RD.links[k].deal === id; }).map(reelInfo)
+      .sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+    var msg = el('p', 'pe-msg'); msg.setAttribute('role', 'status');
+    function act(btn, rid, change) {
+      btn.disabled = true; msg.textContent = 'Saving…';
+      saveReel(rid, change).then(function () { var n = reelBlock(id); box.replaceWith(n); n.querySelector('.pe-msg').textContent = 'Saved. The deal catches up ' + LATER + '.'; },
+        function (e) { btn.disabled = false; msg.textContent = e.message; });
+    }
+    mine.forEach(function (x) {
+      var r = el('div', 'rl-row linked'), info = el('div', 'rl-i'); info.appendChild(reelTitle(x)); info.appendChild(el('span', 'rl-m', reelFacts(x)));
+      var rm = el('button', 'pe-clear pl-rm', 'Unlink'); rm.type = 'button'; rm.setAttribute('aria-label', 'Unlink ' + x.title);
+      rm.addEventListener('click', function () { act(rm, x.id, null); });
+      r.appendChild(info); r.appendChild(rm); box.appendChild(r);
+    });
+    var free = Object.keys(RD.reels || {}).filter(function (k) { var l = RD.links[k]; return !(l && l.deal && RD.brands[l.deal] !== undefined); }).map(reelInfo)
+      .sort(function (a, b) { return a.date < b.date ? 1 : -1; });
+    if (!mine.length) box.appendChild(el('p', 'rl-m', 'No reel linked yet.'));
+    if (free.length) {
+      var f = el('form', 'rl-add'), s = select([['', mine.length ? 'Link another reel' : 'Link a reel']].concat(free.map(function (x) { return [x.id, niceDate(x.date) + ': ' + x.title]; })), '');
+      s.setAttribute('aria-label', 'Reel to link'); s.required = true;
+      var b = el('button', 'pe-clear', 'Link'); b.type = 'submit'; f.appendChild(s); f.appendChild(b);
+      f.addEventListener('submit', function (e) { e.preventDefault(); if (s.value) act(b, s.value, { ad: true, deal: id }); });
+      box.appendChild(f);
+    }
+    box.appendChild(msg);
+    return box;
+  }
+  renderReels();
+
   // Show changes saved since this page was built (by anyone), so nobody edits an old copy
   if (SHARED) loadEdits(token()).then(function (st) {
     LIVE = st.edits.deals || {}; LIVE_ALL = st.edits;
+    if (RD && st.edits.reels) { RD.links = st.edits.reels; renderReels(); }
     if (PD && Array.isArray(st.edits.payments)) { PD.payments = st.edits.payments.slice(); renderPayments(); }
     Object.keys(LIVE).forEach(function (id) { if (LIVE[id] && LIVE[id].payment_status) paintCells(id, LIVE[id].payment_status); });
   }, function () {});
@@ -1570,10 +1670,19 @@ def _money_section(m: dict, today: str, pay_data: dict | None = None) -> str:
             + "".join(f'<p class="hint">{_e(n)}</p>' for n in notes) + added + "</section>")
 
 
+def _reels_section(data: dict) -> str:
+    """Reels waiting for a yes or no. Filled in and shown by the browser, hidden when there are none."""
+    return ('<section class="reels-box" id="reels-box" hidden><h2>Ad reels to confirm <span class="count" id="reels-n"></span></h2>'
+            '<p class="hint">These look like paid posts. Confirming one links it to its deal and leaves it out of your '
+            'averages on Analytics.</p><p class="pe-msg" id="reels-msg" role="status"></p><div id="reels-list"></div></section>'
+            f'<script type="application/json" id="reel-data">{_safe_json(data)}</script>')
+
+
 def build_site(records: list[dict], last_run: str | None, out_dir: Path, today: str | None = None,
                move_to_unanswered: list[str] | None = None, quiet_after_days: int = QUIET_AFTER_DAYS,
                reply_after_days: int = QUIET_AFTER_DAYS, fixed_deals: dict | None = None,
-               edits: dict | None = None, edit_store: dict | None = None) -> dict:
+               edits: dict | None = None, edit_store: dict | None = None,
+               reels: list[dict] | None = None) -> dict:
     """Write index.html and unanswered.html; return the counts (and "_summary" for the homepage)."""
     groups = {k: [] for k in ("accepted", "past", "discussion", "unanswered", "declined", "quiet")}
     # draft dates promised in the notes count too, even if the draft due field was left empty
@@ -1581,6 +1690,8 @@ def build_site(records: list[dict], last_run: str | None, out_dir: Path, today: 
     records = apply_fixed_deals(records, fixed_deals)
     rows = [d for r in records for d in deal_rows(r)]
     n_edited = apply_edits(rows, edits, deal_id)
+    links = ig.clean_links(edits)
+    ig.apply_links([r for r in rows if is_accepted(r)], links, deal_id)
     for r in rows:
         assume_done(r, today or _today())
     # newest email first; within one thread, deals in order (Deal 1, Deal 2, ...)
@@ -1631,7 +1742,15 @@ def build_site(records: list[dict], last_run: str | None, out_dir: Path, today: 
                 "payments": payments}
     warn = ('<p class="banner">Your saved changes could not be read with the current password, so they are not '
             'shown. They come back if the password is changed back.</p>' if (edits or {}).get("_unreadable") else "")
-    page1 = (warn + _needs_action(groups["accepted"], today)
+    ids = {deal_id(r) for r in accepted}
+    reel_data = {
+        "suggest": ig.suggest(reels, links, accepted, deal_id, today or _today()),
+        "links": links,
+        "brands": {deal_id(r): ig.brand_spelling(r.get("brand_name"), reels) for r in accepted},
+        "reels": {x["id"]: {k: x[k] for k in ("date", "title", "link", "views", "brand")} for x in reels or []}}
+    # a link to a deal that is gone (merged threads, for example) can be chosen again from the deal
+    reel_data["links"] = {k: v for k, v in links.items() if not v["deal"] or v["deal"] in ids}
+    page1 = (warn + _reels_section(reel_data) + _needs_action(groups["accepted"], today)
              + '<h2 class="sec" id="cal-h">This week</h2>'
              + _calendar(groups["accepted"])
              + f'<h2>Active <span class="count">{n["accepted"]}</span></h2>'

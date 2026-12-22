@@ -594,7 +594,9 @@ def rebuild_site(cfg: dict, store: Store, password: str, edits_text: str | None 
                  shared: dict | None = None) -> dict:
     """Build docs/ from the saved deals plus your edits, then lock it."""
     import hashlib
+    import json
 
+    from . import reels as ig
     from .site import build_site
     from .vault import lock_pages, open_json, page_key, placeholder_pages, seal_json
 
@@ -607,11 +609,12 @@ def rebuild_site(cfg: dict, store: Store, password: str, edits_text: str | None 
             edits = {"_unreadable": True}
         if not isinstance(edits, dict):
             edits = {}
+    reels = ig.fetch_reels()
     counts = build_site(store.sorted_records(), store.state.get("last_run"), docs,
                         move_to_unanswered=cfg.get("move_to_unanswered"),
                         quiet_after_days=int(cfg.get("counteroffer_quiet_after_days", 21)),
                         reply_after_days=int(cfg.get("needs_reply_unanswered_after_days", 21)),
-                        fixed_deals=cfg.get("fixed_deals"), edits=edits,
+                        fixed_deals=cfg.get("fixed_deals"), edits=edits, reels=reels,
                         edit_store=shared if password else None)  # the token only ever goes in locked pages
     summary = counts.pop("_summary", None)
     if password:
@@ -621,9 +624,12 @@ def rebuild_site(cfg: dict, store: Store, password: str, edits_text: str | None 
     else:
         placeholder_pages(docs)  # never leave readable deal pages in docs/
         (docs / "summary.enc").unlink(missing_ok=True)
+    ads = ig.ads_file(edits)
+    if password and ads is not None:  # reel ids and brand names only, for the analytics site
+        (docs / "ads.json").write_text(json.dumps(ads, indent=1, ensure_ascii=False) + "\n")
     seen = ROOT / "vault" / "edits_seen.txt"
     seen.parent.mkdir(exist_ok=True)
-    seen.write_text(hashlib.sha256((edits_text or "").encode()).hexdigest() + "\n")
+    seen.write_text(hashlib.sha256((edits_text or "").encode()).hexdigest() + "\n" + ig.digest(reels) + "\n")
     if edits.get("_unreadable"):
         log.warning("Your saved changes could not be read with SITE_PASSWORD; they are not shown")
     log.info("Website rebuilt: %s", counts)
@@ -633,13 +639,18 @@ def rebuild_site(cfg: dict, store: Store, password: str, edits_text: str | None 
 def rebuild_from_edits(cfg: dict, store: Store, password: str, only_if_changed: bool = False) -> int:
     import hashlib
 
+    from .reels import digest as reels_digest, fetch_reels
+
     shared = edit_store(cfg)
     edits_text = load_edits_text(shared)
     seen = ROOT / "vault" / "edits_seen.txt"
     digest = hashlib.sha256((edits_text or "").encode()).hexdigest()
-    if only_if_changed and seen.exists() and seen.read_text().strip() == digest:
-        log.info("No new changes saved from the site; nothing to rebuild.")
-        return 0
+    if only_if_changed and seen.exists():
+        was = (seen.read_text().split() + ["", ""])[:2]
+        now = reels_digest(fetch_reels())  # empty if they can't be read; try again next hour
+        if was[0] == digest and now in ("", was[1]):
+            log.info("No new changes saved from the site and no new reels; nothing to rebuild.")
+            return 0
     rebuild_site(cfg, store, password, edits_text, shared)
     return 0
 

@@ -455,3 +455,24 @@ details.finished[open] > summary h2::after { content: "Hide"; }
 .po-more { min-height: 40px; padding: 0; background: none; border: 0; color: var(--fern); font: inherit; font-size: .9rem; cursor: pointer; }
 
 .board h2[hidden] { display: none; }
+
+/* Instagram reels: ads to confirm, and the ones linked to a deal */
+.reels-box h2 { margin-top: 3rem; }
+.reels-box .pe-msg:empty { display: none; }
+.reels-box .pe-msg { margin-bottom: 10px; }
+.rl-undo { margin-left: 12px; padding: 5px 12px; font-size: .82rem; }
+.rl-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 300px) auto; gap: 10px 18px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--rule); }
+.rl-row.linked { grid-template-columns: minmax(0, 1fr) auto; padding: 8px 0; }
+.rl-i { display: grid; gap: 3px; min-width: 0; }
+.rl-t { color: var(--mist); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rl-m { color: var(--stone); font-size: .85rem; margin: 0; }
+.rl-row select, .rl-add select { font: 400 .95rem var(--sans); color: var(--mist); background: var(--abyss); border: 1px solid var(--rule-strong);
+  padding: 9px 10px; border-radius: 0; width: 100%; min-width: 0; color-scheme: dark; }
+.rl-row select:focus, .rl-add select:focus { outline: 2px solid var(--lamp); outline-offset: 1px; }
+.rl-b { display: flex; gap: 10px; }
+.pop-reels { margin: 18px 0; }
+.rl-add { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; margin-top: 10px; }
+@media (max-width: 760px) {
+  .reels-box .rl-row { grid-template-columns: minmax(0, 1fr); }
+  .rl-row select, .rl-add select { font-size: 16px; }
+}

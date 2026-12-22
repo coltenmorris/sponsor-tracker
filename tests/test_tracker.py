@@ -1441,6 +1441,7 @@ def test_shared_edit_store_only_in_locked_pages(tmp_path, monkeypatch):
     monkeypatch.setenv("EDITS_TOKEN", "github_pat_TEST123")
     shared = m.edit_store({})
     assert shared == {"repo": m.EDITS_REPO, "token": "github_pat_TEST123"}
+    monkeypatch.setattr("tracker.reels.fetch_reels", lambda: [])
     store = Store(state={"partnerships": {}})
     edits_text = vault.seal_json({"deals": {}}, vault.page_key("pw"))
     m.rebuild_site({}, store, "pw", edits_text, shared)
@@ -1899,3 +1900,90 @@ def test_unanswered_starts_with_the_newest_email(tmp_path):
     table = p2[p2.index('id="inbox"'):]
     assert table.index("Newcomer") < table.index("Middle") < table.index("Oldrich")
     assert re.search(r'class="c-last num"[^>]*aria-sort=descending', table) and "Newest email first" in p2
+
+
+# ---------------------------------------------------------------- Instagram reels and deals
+def _reel(i, day, caption, **k):
+    return {"id": str(10000 + i), "date": day, "title": caption[:20], "caption": caption, "views": 100,
+            "link": "https://www.instagram.com/reel/x/", "ad": False, "brand": "", **k}
+
+
+def _deal(tid, brand, items=(), **k):
+    return {"thread_id": tid, "brand_name": brand, "status": "In progress", "creator_accepted": "Accepted",
+            "deliverable_items": [dict(it) for it in items], **k}
+
+
+def test_reel_suggestions():
+    from tracker import reels as ig
+    from tracker.site import deal_id
+    deals = [_deal("AX", "AXIS-Y", [{"item": "Content outline for the Reel"}, {"item": "1 integrated Instagram Reel"}], accepted_date="2026-12-09"),
+             _deal("K", "KNOCK (Some Agency)", [{"item": "1 Reel"}], accepted_date="2026-12-01"),
+             _deal("A1", "Dr. Althea", [{"item": "1 Reel", "post_due": "2026-09-30"}], accepted_date="2026-09-09"),
+             _deal("A2", "Dr. Althea", [{"item": "1 Reel", "post_due": "2026-11-09"}], accepted_date="2026-10-29")]
+    reels = [_reel(1, "2026-12-20", "sugar cookie makeup #axisy Glow Serum @axisy_official"),
+             _reel(2, "2026-12-16", "Ad get the glow @knock.global @knock_comma"),
+             _reel(3, "2026-12-01", "loving @axisy_official"),            # before that deal was agreed
+             _reel(4, "2026-12-02", "my plug @lorealparis @sephora"),     # no deal with them
+             _reel(5, "2026-11-10", "Ad | the @dr.altheaglobal lash serum"),
+             _reel(6, "2026-09-30", "Ad pov @dr.altheaglobal"),
+             _reel(7, "2026-12-18", "Ad for someone new"),
+             _reel(8, "2026-12-19", "adorable makeup, add to cart"),
+             _reel(9, "2026-01-02", "Ad ancient")]
+    got = {x["id"]: x["deal"] for x in ig.suggest(reels, {}, deals, deal_id, "2026-12-22")}
+    assert got == {"10001": "AX-0", "10002": "K-0", "10005": "A2-0", "10006": "A1-0", "10007": ""}
+    # decided reels are not asked about again, and a deal with its reel linked asks for no more
+    links = ig.clean_links({"reels": {"10007": {"ad": False}, "10003": {"ad": True, "deal": "AX-0"}}})
+    left = {x["id"] for x in ig.suggest(reels, links, deals, deal_id, "2026-12-22")}
+    assert "10007" not in left and "10001" not in left and "10002" in left
+    assert ig.suggest(None, {}, deals, deal_id, "2026-12-22") == []
+
+
+def test_linked_reel_marks_deal_posted(tmp_path):
+    from tracker.site import build_site
+    recs = [_deal("AX", "AXIS-Y", [{"item": "Content outline"}, {"item": "1 Instagram Reel", "post_due": "2026-12-30"}, {"item": "60 days usage rights"}]),
+            _deal("TWO", "Twobrand", [{"item": "2 Reels", "post_due": "2026-12-30"}, {"item": "1 story", "post_due": "2027-01-02"}]),
+            _deal("SET", "Setbrand", [{"item": "1 Reel", "post_due": "2026-12-30"}])]
+    link = lambda d: {"ad": True, "deal": d, "date": "2026-12-20", "title": "t"}
+    edits = {"deals": {"SET-0": {"status": "In progress"}},
+             "reels": {"10001": link("AX-0"), "10002": link("TWO-0"), "10003": link("SET-0")}}
+    build_site(recs, None, tmp_path, today="2026-12-22", edits=edits, reels=[])
+    page = (tmp_path / "index.html").read_text()
+    d = json.loads(re.search(r'id="deal-json">(.*?)</script>', page, re.S).group(1))
+    ax = {i["item"]: i for i in d["AX-0"]["items"]}
+    assert d["AX-0"]["status"] == "Completed" and ax["1 Instagram Reel"]["posted"] == "Dec 20"
+    assert not d["TWO-0"]["items"][0]["post_done"]  # one of two reels is up
+    assert d["TWO-0"]["status"] != "Completed"
+    assert d["SET-0"]["status"] == "In progress" and d["SET-0"]["items"][0]["post_done"]  # your status stays
+    edits["reels"]["10004"] = link("TWO-0")
+    build_site(recs, None, tmp_path, today="2026-12-22", edits=edits, reels=None)  # reels unreadable: links still count
+    d = json.loads(re.search(r'id="deal-json">(.*?)</script>', (tmp_path / "index.html").read_text(), re.S).group(1))
+    assert d["TWO-0"]["items"][0]["post_done"] and d["TWO-0"]["status"] != "Completed"  # the story is still due
+
+
+def test_ads_file_holds_only_ids_and_brands(tmp_path, monkeypatch):
+    from tracker import main as m, reels as ig, vault
+    assert ig.ads_file({"_unreadable": True}) is None and ig.ads_file({"deals": {}}) is None
+    monkeypatch.setattr(vault, "ITERATIONS", 1000)
+    monkeypatch.setattr(m, "ROOT", tmp_path)
+    monkeypatch.setattr(ig, "fetch_reels", lambda: [_reel(1, "2026-12-20", "x")])
+    (tmp_path / "docs").mkdir(); (tmp_path / "docs" / "style.css").write_text("")
+    text = vault.seal_json({"deals": {}, "reels": {"10001": {"ad": True, "deal": "SECRET-0", "brand": "AXIS-Y", "title": "t"},
+                                                   "10002": {"ad": False}, "bad id": {"ad": True}}}, vault.page_key("pw"))
+    m.rebuild_site({}, Store(state={"partnerships": {}}), "pw", text)
+    ads = json.loads((tmp_path / "docs" / "ads.json").read_text())
+    assert ads == {"ads": {"10001": "AXIS-Y"}, "not_ads": ["10002"]}
+    # edits that can't be read never wipe it
+    m.rebuild_site({}, Store(state={"partnerships": {}}), "other", text)
+    assert json.loads((tmp_path / "docs" / "ads.json").read_text()) == ads
+    # hourly: a new reel triggers a rebuild, unreadable reels don't
+    m.rebuild_site({}, Store(state={"partnerships": {}}), "pw", text)
+    called = []
+    monkeypatch.setattr(m, "load_edits_text", lambda s: text)
+    monkeypatch.setattr(m, "rebuild_site", lambda *a, **k: called.append(1))
+    m.rebuild_from_edits({}, None, "pw", only_if_changed=True)
+    monkeypatch.setattr(ig, "fetch_reels", lambda: None)
+    m.rebuild_from_edits({}, None, "pw", only_if_changed=True)
+    assert not called
+    monkeypatch.setattr(ig, "fetch_reels", lambda: [_reel(1, "2026-12-20", "x"), _reel(2, "2026-12-21", "y")])
+    m.rebuild_from_edits({}, None, "pw", only_if_changed=True)
+    assert called
