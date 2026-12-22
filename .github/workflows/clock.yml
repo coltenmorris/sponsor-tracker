@@ -1,0 +1,55 @@
+name: Clock
+
+# GitHub's own schedule skips most runs, so this keeps time itself. Each round waits 15 minutes in the "timer" environment
+# (waiting there uses no computer time), starts whatever is due (tracker/clock.py decides: the daily sync, or a check for changes
+# saved on the deal pages), then starts the next round.
+#
+# One-time setup: Settings > Environments > New environment, name it timer, tick Wait timer, enter 15, Save protection rules.
+# Then Actions > Clock > Run workflow. Until that is done it stops right away. To stop it later: Actions > Clock > ... > Disable workflow.
+# The schedule below only restarts a clock that stopped.
+
+on:
+  workflow_dispatch:
+    inputs:
+      previous:
+        description: "The clock fills this in itself. Leave it blank."
+        required: false
+        default: ""
+  schedule:
+    - cron: "27 * * * *"
+
+permissions:
+  contents: read
+  actions: write   # starting the other workflows and the next round
+
+jobs:
+  ready:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      go: ${{ steps.ready.outputs.go }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Is the timer set up, and is no other clock running?
+        id: ready
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREVIOUS: ${{ inputs.previous }}
+        run: python3 -m tracker.clock ready >> "$GITHUB_OUTPUT"
+
+  round:
+    needs: ready
+    if: needs.ready.outputs.go == 'yes'
+    environment:
+      name: timer         # the 15 minutes pass here, before the job starts
+      deployment: false   # it is only a timer; nothing is deployed
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}   # as it is now, not as it was before the wait
+      - name: Start what is due, then the next round
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -m tracker.clock round
