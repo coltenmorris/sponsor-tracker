@@ -54,8 +54,8 @@ a { color: var(--fern); text-underline-offset: 3px; }
 .thermal i:nth-child(3) { inset: 0; opacity: .09; mix-blend-mode: overlay;
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
 .thermal::after { content: ""; position: absolute; inset: 0; background: radial-gradient(120% 90% at 50% 40%, transparent 45%, rgba(10,15,12,.65) 100%); }
-@keyframes thermA { 0% { transform: translate3d(0,0,0) rotate(0) scale(1); } 50% { transform: translate3d(8%,-6%,0) rotate(14deg) scale(1.12); } 100% { transform: translate3d(-7%,7%,0) rotate(-11deg) scale(1.04); } }
-@keyframes thermB { 0% { transform: translate3d(0,0,0) rotate(0) scale(1.05); } 50% { transform: translate3d(-9%,5%,0) rotate(-18deg) scale(1); } 100% { transform: translate3d(7%,-8%,0) rotate(10deg) scale(1.14); } }
+@keyframes thermA { 0% { transform: translate3d(0,0,0) rotate(0) scale(1); } 50% { transform: translate3d(9.2%,-6.9%,0) rotate(16.1deg) scale(1.14); } 100% { transform: translate3d(-8.05%,8.05%,0) rotate(-12.65deg) scale(1.05); } }
+@keyframes thermB { 0% { transform: translate3d(0,0,0) rotate(0) scale(1.06); } 50% { transform: translate3d(-10.35%,5.75%,0) rotate(-20.7deg) scale(1); } 100% { transform: translate3d(8.05%,-9.2%,0) rotate(11.5deg) scale(1.16); } }
 
 /* Top bar: handle on the left, page links on the right, one hairline under it */
 header.site { position: relative; z-index: 5; }
