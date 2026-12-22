@@ -25,6 +25,7 @@ from . import reels as ig
 from .payments import (PAY_CATS, PAY_LABEL, PAY_RANK, PAY_SHORT, PAY_STATUSES, PAY_TONE, apply_edits,
                        clean_payments, money_summary, pay_category, payment_status, scam_flag)
 from .verify import _levenshtein as spelled_apart
+from .wording import to_you
 
 UNANSWERED_STATUSES = {"New inquiry", "Awaiting my reply"}
 ACCEPTED_STATUSES = {"Agreed", "Contract sent", "In progress", "Completed"}
@@ -367,7 +368,7 @@ def deadlines(r: dict) -> list[tuple[str, str, str]]:
     for it in r.get("deliverable_items") or []:
         if not isinstance(it, dict):
             continue
-        name = it.get("item") or "Deliverable"
+        name = to_you(it.get("item")) or "Deliverable"
         for kind, key in (("Draft", "draft_due"), ("Post", "post_due")):
             d = _iso(it.get(key))
             if d:
@@ -375,7 +376,7 @@ def deadlines(r: dict) -> list[tuple[str, str, str]]:
                 if not step_done(it, kind):
                     out.append((d, kind, name))
     if not out and not had_items:  # deal-level dates when the deliverables have none
-        what = (r.get("deliverables") or ["Deliverables"])[0]
+        what = to_you((r.get("deliverables") or ["Deliverables"])[0])
         for kind, key in (("Draft", "draft_due_date"), ("Post", "post_due_date")):
             d = _iso(r.get(key))
             if d:
@@ -416,7 +417,7 @@ def assume_done(r: dict, today: str) -> None:
 def _deliverables_tip(r: dict) -> str:
     items = [it for it in (r.get("deliverable_items") or []) if isinstance(it, dict)]
     if not items:
-        return "\n".join(r.get("deliverables") or [])
+        return "\n".join(map(to_you, r.get("deliverables") or []))
     lines = []
     for it in items:
         bits = []
@@ -427,8 +428,8 @@ def _deliverables_tip(r: dict) -> str:
         if it.get("keep_live"):
             bits.append("keep live " + str(it["keep_live"]))
         if it.get("notes"):
-            bits.append(str(it["notes"]))
-        lines.append(f"• {it.get('item') or 'Deliverable'}" + (": " + ", ".join(bits) if bits else ""))
+            bits.append(to_you(str(it["notes"])))
+        lines.append(f"• {to_you(it.get('item')) or 'Deliverable'}" + (": " + ", ".join(bits) if bits else ""))
     return "\n".join(lines)
 
 
@@ -502,7 +503,8 @@ def _email_notes(r: dict) -> list[dict]:
 
 
 def deal_details(r: dict) -> dict:
-    """Everything the pop-up shows for one deal (plain data; the browser inserts it as text)."""
+    """Everything the pop-up shows for one deal (plain data; the browser inserts it as text).
+    What Claude wrote goes through `to_you`; an email's own words do not."""
     items = []
     for it in r.get("deliverable_items") or []:
         if isinstance(it, dict):
@@ -517,15 +519,18 @@ def deal_details(r: dict) -> dict:
         for k in ("draft_due", "post_due"):
             if it.get(k):
                 it[k] = _date(it[k]) if _iso(it[k]) else it[k]
+        for k in ("item", "keep_live", "notes"):
+            if it.get(k):
+                it[k] = to_you(it[k])
     label, _ = pay_short(r)
     st = norm_status(r)
     notes = _email_notes(r)
     emails = [{"date": _date(m["date"]) if _iso(m.get("date")) else "", "from": "You" if m.get("from") == "ME" else m.get("from") or "",
-               "text": m.get("note") or m.get("begins") or "", "more": m.get("more") or [], "files": m.get("files") or []} for m in notes]
+               "text": to_you(m.get("note")) or m.get("begins") or "", "more": m.get("more") or [], "files": m.get("files") or []} for m in notes]
     return {
-        "terms": [[name, str(r[k])] for k, name in TERM_LABELS if r.get(k)],
+        "terms": [[name, to_you(str(r[k]))] for k, name in TERM_LABELS if r.get(k)],
         "questions": [] if st in ("Completed", "Declined") else
-        [re.sub(r"^(ME|Creator)\b", "You", str(q)) for q in r.get("open_questions") or [] if q],
+        [to_you(str(q)) for q in r.get("open_questions") or [] if q],
         "emails": [m for m in emails if m["text"] or m["more"] or m["files"]],
         "docs": [] if scam_flag(r) and not is_accepted(r) else [[x["label"], x["url"], _date(m["date"])] for m in notes for x in m.get("docs") or []
                                          if str(x.get("url")).startswith("https://")],
@@ -533,22 +538,22 @@ def deal_details(r: dict) -> dict:
         "brand": r.get("brand_name") or "Unknown brand",
         "deal": r.get("title") or "",
         "status": STATUS_LABEL.get(st, st),
-        "pay": r.get("compensation_text") or label,
+        "pay": to_you(r.get("compensation_text")) or label,
         "type": norm_type(r),
         "items": items,
-        "deadlines": r.get("deadlines_text") or "",
-        "accepted": (f'{_date(r.get("accepted_date"))}: {r["acceptance_evidence"]}' if r.get("acceptance_evidence")
-                     and r.get("accepted_date") else r.get("acceptance_evidence") or ""),
+        "deadlines": to_you(r.get("deadlines_text")) or "",
+        "accepted": (f'{_date(r.get("accepted_date"))}: {to_you(r["acceptance_evidence"])}' if r.get("acceptance_evidence")
+                     and r.get("accepted_date") else to_you(r.get("acceptance_evidence")) or ""),
         "next": (f"Went quiet: the brand has not replied to "
                  f"{'your counteroffer' if r.get('creator_accepted') == 'Counter-offered' else 'your last email'} "
                  f"since {_date(r.get('last_message_date'))}."
                  if r.get("_section") == "quiet" and r.get("last_from_me")
                  else (f"Waiting on your reply since {_date(r.get('last_message_date'))}. "
-                       + (r.get("next_step") or "")).strip()
+                       + (to_you(r.get("next_step")) or "")).strip()
                  if r.get("_section") == "unanswered" and r.get("i_replied") and r.get("last_from_me") is False
-                 else r.get("next_step") or ""),
-        "summary": r.get("summary") or "",
-        "sources": "" if emails else r.get("source_emails") or "",
+                 else to_you(r.get("next_step")) or ""),
+        "summary": to_you(r.get("summary")) or "",
+        "sources": "" if emails else to_you(r.get("source_emails"), numbered=True) or "",
         "agency": r.get("agency_name") or "",
         "gmail": f"https://mail.google.com/mail/#all/{r.get('thread_id')}",
         **_payment_details(r),
@@ -579,7 +584,7 @@ def _payment_details(r: dict) -> dict:
     acc = is_accepted(r)
     flag = scam_flag(r)
     edit = r.get("_edit") or {}
-    hist = [{"date": _date(h.get("date")) if _iso(h.get("date")) else (h.get("date") or ""), "event": h.get("event") or ""}
+    hist = [{"date": _date(h.get("date")) if _iso(h.get("date")) else (h.get("date") or ""), "event": to_you(h.get("event")) or ""}
             for h in (r.get("payment_history") or []) if isinstance(h, dict) and h.get("event")]
     hist += [{"date": _date(x["date"]), "event": f'{_money(x["amount"], "USD")} received (added by you)'
               + (f': {x["note"]}' if x["note"] else "")} for x in r.get("_payments") or []]
@@ -623,7 +628,7 @@ def _score_cell(r: dict) -> str:
 
 def _brand_cell(r: dict, child: str = "") -> str:
     name = r.get("brand_name") or "Unknown brand"
-    tip = " | ".join(x for x in (name, r.get("summary"), r.get("next_step") and f"Next: {r['next_step']}") if x)
+    tip = " | ".join(x for x in (name, to_you(r.get("summary")), r.get("next_step") and f"Next: {to_you(r['next_step'])}") if x)
     if child:  # a repeat deal under its brand's group header
         label = deal_label(r) if _plain_name(name) == _plain_name(child) else f"{name}: {deal_label(r)}"
         return (f'<th scope="row" class="c-brand child" data-sort="{_e(name.lower())}" title="{_e(name + ": " + label)}">'
@@ -649,7 +654,7 @@ def _cell(r: dict, c: str, child: str = "", today: str | None = None) -> str:
             what = "your counteroffer" if r.get("creator_accepted") == "Counter-offered" else "your last email"
             tip = f"Went quiet: no reply to {what} since {_date(r.get('last_message_date'))}."
         elif r.get("acceptance_evidence"):
-            tip = f'{st}. You agreed{" on " + _date(r.get("accepted_date")) if r.get("accepted_date") else ""}: "{r["acceptance_evidence"]}"'
+            tip = f'{st}. You agreed{" on " + _date(r.get("accepted_date")) if r.get("accepted_date") else ""}: {to_you(r["acceptance_evidence"])}'
         elif r.get("creator_accepted") == "Counter-offered":
             tip = f"{st}. You counter-offered; the brand has not accepted your terms yet."
         full = STATUS_LABEL.get(st, st)
@@ -665,10 +670,10 @@ def _cell(r: dict, c: str, child: str = "", today: str | None = None) -> str:
             body = f'<span class="full">{_e(label)}</span><span class="short">{_e(label.split()[0])}</span>'
         if key is None or key <= 0:  # no amount: real-money offers still sort above product-only ones
             key = {"paid": -1, "affiliate": -2, "gifting": -3, "none": -4}[pay_category(r)]
-        return _td(body, sort=key, title=r.get("compensation_text") or label, raw=True, cls="c-pay num")
+        return _td(body, sort=key, title=to_you(r.get("compensation_text")) or label, raw=True, cls="c-pay num")
     if c == "deliverables":
         d = r.get("deliverables") or [it.get("item") for it in (r.get("deliverable_items") or []) if isinstance(it, dict)]
-        d = [x for x in d if x]
+        d = [to_you(x) for x in d if x]
         joined = " + ".join(d)
         if len(joined) <= 48:  # short lists read better spelled out: "UGC video + Instagram Reel"
             text = joined
@@ -680,7 +685,7 @@ def _cell(r: dict, c: str, child: str = "", today: str | None = None) -> str:
     if c == "dates":
         full, key = _dates_short(r)
         start = _date(key) if key else ""
-        tip = " | ".join(x for x in (full, r.get("deadlines_text")) if x)
+        tip = " | ".join(x for x in (full, to_you(r.get("deadlines_text"))) if x)
         return _td(start, sort=key, title=tip, cls="c-dates")
     if c == "score":
         return _score_cell(r)

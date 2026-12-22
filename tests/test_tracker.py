@@ -1185,7 +1185,7 @@ def test_long_threads_get_a_careful_full_read_and_audit():
 
     from tracker.site import deal_details, deal_rows
     rows = deal_rows(store.partnerships["LT"])
-    assert deal_details(rows[0])["sources"] == "#1 offer; #2 ME agreed" and rows[0].get("source_emails") != rows[1].get("source_emails")
+    assert deal_details(rows[0])["sources"] == "#1 offer; #2 you agreed" and rows[0].get("source_emails") != rows[1].get("source_emails")
 
 
 def test_single_deal_without_status_falls_back_to_the_thread():
