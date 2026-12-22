@@ -1122,7 +1122,7 @@ SCRIPT = """
         if (tokI) try { localStorage.setItem('gh-token', t); } catch (e) {}
         d.edit = change || {}; if (LIVE) { if (change) LIVE[id] = change; else delete LIVE[id]; }
         if (change && change.payment_status) { paintCells(id, change.payment_status); d.paystatus = change.payment_status; d.paylabel = PAYLABEL[change.payment_status]; d.paysource = 'you'; }
-        msg.textContent = SHARED ? 'Saved for everyone. Totals and tables catch up within the hour.'
+        msg.textContent = SHARED ? 'Saved for everyone. Totals and tables usually catch up in an hour or two.'
                                  : 'Saved. Totals and tables catch up in about two minutes.';
       }, function (err) { msg.textContent = err.message; }).then(function () { save.disabled = false; });
     }
@@ -1177,7 +1177,7 @@ SCRIPT = """
         var t0 = token(); if (!t0) { openPayForm(); return; }
         rm.disabled = true; rm.textContent = 'Removing…';
         saveWith(t0, function (e) { e.payments = (e.payments || []).filter(function (y) { return y.id !== x.id; }); })
-          .then(function () { PD.payments = LIVE_ALL.payments || []; renderPayments(); flash('Removed. Totals catch up ' + (SHARED ? 'within the hour.' : 'in about two minutes.')); },
+          .then(function () { PD.payments = LIVE_ALL.payments || []; renderPayments(); flash('Removed. Totals usually catch up ' + (SHARED ? 'in an hour or two.' : 'in about two minutes.')); },
                 function (err) { rm.disabled = false; rm.textContent = 'Remove'; flash(err.message); });
       });
       td.appendChild(rm); tr.appendChild(td); tb.appendChild(tr);
@@ -1241,7 +1241,7 @@ SCRIPT = """
         if (tokI) try { localStorage.setItem('gh-token', t); } catch (x) {}
         PD.payments = LIVE_ALL.payments || []; renderPayments();
         payForm.hidden = true; payAdd.setAttribute('aria-expanded', 'false');
-        flash('Saved ' + usd(pay.amount) + '. Totals and the deal status catch up ' + (SHARED ? 'within the hour.' : 'in about two minutes.'));
+        flash('Saved ' + usd(pay.amount) + '. Totals and the deal status usually catch up ' + (SHARED ? 'in an hour or two.' : 'in about two minutes.'));
       }, function (err) { msg.textContent = err.message; }).then(function () { save.disabled = false; });
     });
     payForm.appendChild(f); dealS.focus();
@@ -1251,7 +1251,7 @@ SCRIPT = """
 
   // ---------- Instagram reels: confirm which are ads, and which deal each belongs to ----------
   var RD = null; try { RD = JSON.parse(document.getElementById('reel-data').textContent); } catch (e) {}
-  var reelBox = document.getElementById('reels-box'), LATER = SHARED ? 'within the hour' : 'in about two minutes';
+  var reelBox = document.getElementById('reels-box'), LATER = SHARED ? 'in an hour or two' : 'in about two minutes';
   function reelInfo(rid) {
     var a = (RD.reels || {})[rid] || {}, b = RD.links[rid] || {};
     return { id: rid, date: a.date || b.date || '', title: a.title || b.title || 'Reel', link: a.link || b.link || '', views: a.views, brand: a.brand || b.brand || '' };
@@ -1306,7 +1306,7 @@ SCRIPT = """
       }
       f.addEventListener('submit', function (e) {
         e.preventDefault(); if (!pick.value) return;
-        go({ ad: true, deal: pick.value === '-' ? '' : pick.value }, 'Saved. The deal catches up ' + LATER + ', Analytics about an hour after that.');
+        go({ ad: true, deal: pick.value === '-' ? '' : pick.value }, 'Saved. The deal usually catches up ' + LATER + ', then Analytics.');
       });
       no.addEventListener('click', function () { go({ ad: false }, 'Marked as not an ad.'); });
       list.appendChild(f);
@@ -1320,7 +1320,7 @@ SCRIPT = """
     var msg = el('p', 'pe-msg'); msg.setAttribute('role', 'status');
     function act(btn, rid, change) {
       btn.disabled = true; msg.textContent = 'Saving…';
-      saveReel(rid, change).then(function () { var n = reelBlock(id); box.replaceWith(n); n.querySelector('.pe-msg').textContent = 'Saved. The deal catches up ' + LATER + '.'; },
+      saveReel(rid, change).then(function () { var n = reelBlock(id); box.replaceWith(n); n.querySelector('.pe-msg').textContent = 'Saved. The deal usually catches up ' + LATER + '.'; },
         function (e) { btn.disabled = false; msg.textContent = e.message; });
     }
     mine.forEach(function (x) {
@@ -1800,7 +1800,7 @@ def build_site(records: list[dict], last_run: str | None, out_dir: Path, today: 
               + _stat("Went quiet", str(n["quiet"])) + "</div>")
     (out_dir / "index.html").write_text(_page("Deals", "deals", counts, when, page1, details=d1,
                                               words=("The", "Deals"), aside=stats,
-                                              lede="Every brand deal in one inbox, read once a day, around 9 AM Pacific.", **v))
+                                              lede="Every brand deal in one inbox, read once a day, after 9 AM Pacific.", **v))
     (out_dir / "unanswered.html").write_text(_page("Unanswered", "inbox", counts, when, page2, details=d2,
                                                    words=("The", "Unanswered"), aside=stats2,
                                                    lede="Brand emails you haven't replied to, deals you declined and threads that went quiet.", **v))

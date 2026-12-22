@@ -1993,3 +1993,23 @@ def test_ads_file_holds_only_ids_and_brands(tmp_path, monkeypatch):
     monkeypatch.setattr(ig, "fetch_reels", lambda: [_reel(1, "2026-12-20", "x"), _reel(2, "2026-12-21", "y")])
     m.rebuild_from_edits({}, None, "pw", only_if_changed=True)
     assert called
+
+
+def test_failed_sync_waits_before_trying_again():
+    from datetime import datetime, timedelta, timezone
+    from tracker.gate import should_run
+    now = datetime(2026, 12, 22, 18, 0, tzinfo=timezone.utc)  # 1 PM in New York
+    last = now - timedelta(hours=24)
+    assert should_run(now, last)[0]
+    assert not should_run(now, last, now - timedelta(hours=1))[0]      # just failed
+    assert should_run(now, last, now - timedelta(hours=4))[0]          # try again
+    assert should_run(now, last, last - timedelta(hours=1))[0]         # an old failure, fixed since
+
+
+def test_edits_changed_prints_for_the_workflow(monkeypatch, capsys):
+    from tracker import main as m
+    monkeypatch.setattr(m, "load_edits_text", lambda s: "x")
+    for new in (True, False):
+        monkeypatch.setattr(m, "anything_new", lambda t: new)
+        assert m.main(["--edits-changed"]) == 0
+        assert capsys.readouterr().out.strip() == ("run=yes" if new else "run=no")

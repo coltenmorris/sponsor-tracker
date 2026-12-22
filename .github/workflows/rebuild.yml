@@ -2,29 +2,78 @@ name: Rebuild site
 
 # Rebuilds the site from the saved deals plus the changes people saved from the deal pages,
 # so the tables, totals and homepage summary catch up. No Gmail, no AI calls, nothing is spent.
-# Hourly it checks the edits repo (EDITS_TOKEN secret) and only rebuilds if something was saved.
+# Several times an hour it checks the edits repo (EDITS_TOKEN secret) and only rebuilds if something
+# was saved or a new reel was posted. GitHub skips most scheduled runs, hence the extra start times.
 
 on:
   schedule:
-    - cron: "17 * * * *"
+    - cron: "4,19,34,49 * * * *"
   push:                       # changes saved the older way (a personal token per device)
     branches: [main]
     paths: [docs/edits.enc]
   workflow_dispatch:
+    inputs:
+      only_if_changed:
+        description: "Only rebuild if something was saved since the last rebuild."
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: write
+  actions: write   # starting the daily sync when it is due
 
-concurrency:
-  group: partnership-sync   # never at the same time as a sync
-  cancel-in-progress: false
+env:
+  ONLY_IF_CHANGED: ${{ github.event_name == 'schedule' || inputs.only_if_changed == true }}
 
 jobs:
+  check:   # not in the partnership-sync group, so a check never bumps a waiting sync or rebuild
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      run: ${{ steps.check.outputs.run }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - name: Start the daily sync if it is due and GitHub skipped it
+        id: sync
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          LAST_FAILED=$(gh api "repos/${{ github.repository }}/actions/workflows/sync.yml/runs?status=failure&per_page=1" --jq '.workflow_runs[0].run_started_at // ""' || true)
+          export LAST_FAILED
+          if python3 -m tracker.gate | grep -q '^run=yes'; then
+            gh api -X POST "repos/${{ github.repository }}/actions/workflows/sync.yml/dispatches" -f ref=${{ github.ref_name }} -f "inputs[only_if_due]=true"
+            echo "started=yes" >> "$GITHUB_OUTPUT"   # the sync rebuilds the pages too
+          fi
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -q -r requirements.txt
+      - name: Check whether anything was saved
+        id: check
+        env:
+          EDITS_TOKEN: ${{ secrets.EDITS_TOKEN }}
+        run: |
+          if [ "${{ steps.sync.outputs.started }}" = "yes" ]; then echo "run=no" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if [ "$ONLY_IF_CHANGED" != "true" ]; then echo "run=yes" >> "$GITHUB_OUTPUT"; exit 0; fi
+          python -m tracker.main --edits-changed >> "$GITHUB_OUTPUT"
+
   rebuild:
+    needs: check
+    if: needs.check.outputs.run == 'yes'
+    concurrency:
+      group: partnership-sync   # never at the same time as a sync
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -34,7 +83,6 @@ jobs:
         env:
           SITE_PASSWORD: ${{ secrets.SITE_PASSWORD }}
           EDITS_TOKEN: ${{ secrets.EDITS_TOKEN }}
-          ONLY_IF_CHANGED: ${{ github.event_name == 'schedule' }}
         run: |
           [ -n "$SITE_PASSWORD" ] || { echo "::error::Add the SITE_PASSWORD secret."; exit 1; }
           git pull -q --ff-only origin main   # pick up a sync that finished while this waited

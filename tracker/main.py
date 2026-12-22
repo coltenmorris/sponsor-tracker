@@ -636,21 +636,27 @@ def rebuild_site(cfg: dict, store: Store, password: str, edits_text: str | None 
     return counts
 
 
-def rebuild_from_edits(cfg: dict, store: Store, password: str, only_if_changed: bool = False) -> int:
+def anything_new(edits_text: str | None) -> bool:
+    """Whether a change was saved, or a reel posted, since the pages were last built."""
     import hashlib
 
     from .reels import digest as reels_digest, fetch_reels
 
-    shared = edit_store(cfg)
-    edits_text = load_edits_text(shared)
     seen = ROOT / "vault" / "edits_seen.txt"
     digest = hashlib.sha256((edits_text or "").encode()).hexdigest()
-    if only_if_changed and seen.exists():
-        was = (seen.read_text().split() + ["", ""])[:2]
-        now = reels_digest(fetch_reels())  # empty if they can't be read; try again next hour
-        if was[0] == digest and now in ("", was[1]):
-            log.info("No new changes saved from the site and no new reels; nothing to rebuild.")
-            return 0
+    if not seen.exists():
+        return True
+    was = (seen.read_text().split() + ["", ""])[:2]
+    now = reels_digest(fetch_reels())  # empty if they can't be read; the next check tries again
+    return was[0] != digest or now not in ("", was[1])
+
+
+def rebuild_from_edits(cfg: dict, store: Store, password: str, only_if_changed: bool = False) -> int:
+    shared = edit_store(cfg)
+    edits_text = load_edits_text(shared)
+    if only_if_changed and not anything_new(edits_text):
+        log.info("No new changes saved from the site and no new reels; nothing to rebuild.")
+        return 0
     rebuild_site(cfg, store, password, edits_text, shared)
     return 0
 
@@ -663,12 +669,17 @@ def main(argv=None) -> int:
     ap.add_argument("--max-calls", type=int, help="override max_llm_calls_per_run for this run")
     ap.add_argument("--rebuild-site", action="store_true",
                     help="only rebuild the website from the saved deals and your edits (no Gmail, no AI calls)")
+    ap.add_argument("--edits-changed", action="store_true",
+                    help="print run=yes if the website needs a rebuild, else run=no")
     ap.add_argument("--if-edits-changed", action="store_true",
                     help="with --rebuild-site: skip unless someone saved a change since the last build")
     args = ap.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
 
     cfg = load_config(args.config)
+    if args.edits_changed:
+        print("run=" + ("yes" if anything_new(load_edits_text(edit_store(cfg))) else "no"))
+        return 0
     if args.rebuild_site:
         password = os.environ.get("SITE_PASSWORD", "")
         if os.environ.get("GITHUB_ACTIONS") == "true" and not password:
