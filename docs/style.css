@@ -154,7 +154,8 @@ td.c-payst, td.c-flag { overflow: visible; }
 
 /* Brand groups: arrow sits in the left margin so brand names line up */
 table.deals tr.group-head { cursor: pointer; }
-table.deals tr.group-head:focus-visible { outline: 2px solid var(--lamp); outline-offset: -2px; }
+.grp-btn { all: unset; display: block; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.grp-btn:focus-visible { outline: 2px solid var(--lamp); outline-offset: 2px; }
 .chev { display: inline-block; font-size: .7rem; color: var(--stone); transition: transform .15s ease; }
 table.deals tr.group-head .chev { position: absolute; left: 5px; top: 50%; width: 10px; margin-top: -.7em; line-height: 1.4; text-align: center; }
 tbody.multi:not(.collapsed) .chev, tbody.multi.filter-open .chev { transform: rotate(90deg); }

@@ -9,10 +9,26 @@ from __future__ import annotations
 
 import calendar
 import re
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 
 from .changes import _next_dates, said
 from .facts import facts
+
+PACIFIC = ZoneInfo("America/Los_Angeles")
+
+
+def pacific(when: str | None) -> str | None:
+    """When an email was sent, in the creator's time. Its own date is in the sender's time zone, which would put an
+    email from Korea a day ahead and the newest emails out of order."""
+    if not isinstance(when, str) or len(when) <= 10:
+        return when
+    try:
+        d = datetime.fromisoformat(when)
+    except ValueError:
+        return when
+    return (d if d.tzinfo else d.replace(tzinfo=timezone.utc)).astimezone(PACIFIC).isoformat()
+
 
 MONTHS = {m: i for i, m in enumerate(
     ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"], start=1)}

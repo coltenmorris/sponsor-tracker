@@ -13,6 +13,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import unicodedata
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 from html import escape
@@ -23,6 +24,7 @@ from .dates import fill_promised_drafts
 from . import reels as ig
 from .payments import (PAY_CATS, PAY_LABEL, PAY_RANK, PAY_SHORT, PAY_STATUSES, PAY_TONE, apply_edits,
                        clean_payments, money_summary, pay_category, payment_status, scam_flag)
+from .verify import _levenshtein as spelled_apart
 
 UNANSWERED_STATUSES = {"New inquiry", "Awaiting my reply"}
 ACCEPTED_STATUSES = {"Agreed", "Contract sent", "In progress", "Completed"}
@@ -224,14 +226,47 @@ def apply_fixed_deals(records: list[dict], fixed: dict | None) -> list[dict]:
     return out
 
 
-def brand_key(r: dict) -> str:
-    """Groups repeat deals from the same brand, even across separate email threads."""
-    dom = (r.get("official_domain") or "").lower().strip()
-    if dom:
-        return "d:" + dom
-    words = re.findall(r"[a-z0-9]+", (r.get("brand_name") or "").lower())
-    words = [w for w in words if w not in {"inc", "llc", "ltd", "co", "the", "official", "team", "brand"}]
-    return "n:" + ("".join(words) or (r.get("thread_id") or "?"))
+_NO_NAME = re.compile(r"\bun(named|known|specified|disclosed|identified)\b", re.I)
+
+
+def _plain_name(name: str | None) -> str:
+    """'Nike Inc.' and 'NIKE' are 'nike'. Empty when the emails do not name the brand."""
+    if _NO_NAME.search(name or ""):
+        return ""
+    text = "".join(c for c in unicodedata.normalize("NFKD", (name or "").lower()) if not unicodedata.combining(c))
+    return "".join(w for w in re.findall(r"\w+", text.replace("'", "").replace("’", ""))
+                   if w not in {"inc", "llc", "ltd", "co", "the", "official", "team", "brand"})
+
+
+def _alike(a: str, b: str) -> bool:
+    """Two ways to write one brand: 'BrightVane' and 'Brightvane Beauty', 'JELLYEE' and 'JELLYCEE'."""
+    short = [_plain_name(re.sub(r"\(.*?\)", " ", x)) for x in (a, b)]
+    return min(map(len, short)) >= 3 and (short[0] in _plain_name(b) or short[1] in _plain_name(a)
+                                          or len(short[0]) >= 5 and spelled_apart(*short) <= 1)
+
+
+def group_brands(rows: list[dict]) -> None:
+    """Which deals are the same brand's (`_brand`), even in separate threads: those with its name, and on one site also
+    other spellings of it. The site alone does not tell, as an agency's stands for many brands."""
+    same: dict[str, str] = {}
+
+    def group(name: str) -> str:
+        while same[name] != name:
+            name = same[name]
+        return name
+    sites: dict[str, dict[str, str]] = {}
+    for r in rows:
+        name, site = _plain_name(r.get("brand_name")), (r.get("official_domain") or "").lower().strip()
+        r["_brand"] = name or f"?{r.get('thread_id')}"
+        if name:
+            same.setdefault(name, name)
+            for other, written in sites.setdefault(site, {}).items():
+                if site and _alike(r["brand_name"], written):
+                    same[group(name)] = group(other)
+            sites[site][name] = r["brand_name"]
+    for r in rows:
+        if r["_brand"] in same:
+            r["_brand"] = group(r["_brand"])
 
 
 def deal_label(r: dict) -> str:
@@ -526,7 +561,7 @@ def link_brand_deals(rows: list[dict], *pages: dict) -> None:
     order = {k: i for i, k in enumerate(("accepted", "discussion", "past", "unanswered", "quiet", "declined"))}
     brands: dict[str, list] = {}
     for r in rows:
-        brands.setdefault(brand_key(r), []).append(r)
+        brands.setdefault(r["_brand"], []).append(r)
     for mine in brands.values():
         if len(mine) < 2:
             continue
@@ -542,7 +577,6 @@ def link_brand_deals(rows: list[dict], *pages: dict) -> None:
 
 def _payment_details(r: dict) -> dict:
     acc = is_accepted(r)
-    st, src = payment_status(r, acc)
     flag = scam_flag(r)
     edit = r.get("_edit") or {}
     hist = [{"date": _date(h.get("date")) if _iso(h.get("date")) else (h.get("date") or ""), "event": h.get("event") or ""}
@@ -551,7 +585,7 @@ def _payment_details(r: dict) -> dict:
               + (f': {x["note"]}' if x["note"] else "")} for x in r.get("_payments") or []]
     return {
         "editable": acc or bool(edit) or norm_status(r) in ACCEPTED_STATUSES,
-        "paystatus": st or "", "paylabel": PAY_LABEL.get(st, "") if st else "", "paysource": src,
+        "payauto": [x or "" for x in payment_status({**r, "_edit": {}}, acc)],  # without what you set by hand
         "invoiced": _date(r.get("invoiced_date")) if _iso(r.get("invoiced_date")) else "",
         "paid": _date(r.get("paid_date")) if _iso(r.get("paid_date")) else "",
         "payhist": hist,
@@ -587,11 +621,11 @@ def _score_cell(r: dict) -> str:
     return _td(_pill(str(s), SCORE_TONE.get(label, "warn"), tip), sort=s, raw=True, cls="c-score num")
 
 
-def _brand_cell(r: dict, child: bool = False) -> str:
+def _brand_cell(r: dict, child: str = "") -> str:
     name = r.get("brand_name") or "Unknown brand"
     tip = " | ".join(x for x in (name, r.get("summary"), r.get("next_step") and f"Next: {r['next_step']}") if x)
     if child:  # a repeat deal under its brand's group header
-        label = deal_label(r)
+        label = deal_label(r) if _plain_name(name) == _plain_name(child) else f"{name}: {deal_label(r)}"
         return (f'<th scope="row" class="c-brand child" data-sort="{_e(name.lower())}" title="{_e(name + ": " + label)}">'
                 f'<a href="{_gmail(r)}" target="_blank" rel="noopener">{_e(label)}</a></th>')
     tag = ""
@@ -601,7 +635,8 @@ def _brand_cell(r: dict, child: bool = False) -> str:
             f'<a href="{_gmail(r)}" target="_blank" rel="noopener">{_e(name)}</a>{tag}</th>')
 
 
-def _cell(r: dict, c: str, child: bool = False, today: str | None = None) -> str:
+def _cell(r: dict, c: str, child: str = "", today: str | None = None) -> str:
+    """child: the name of the brand group the deal is listed under."""
     if c == "brand":
         return _brand_cell(r, child)
     if c == "type":
@@ -697,18 +732,23 @@ CLS = {"brand": "c-brand", "type": "c-type", "status": "c-status", "pay": "c-pay
        "payment": "c-payst", "flag": "c-flag"}
 
 
+def _group_name(rows: list[dict]) -> str:
+    """The brand as most of its deals write it."""
+    names = [r.get("brand_name") or "Unknown brand" for r in rows]
+    return max(names, key=names.count)
+
+
 def _group_head(rows: list[dict], cols: list[str], today: str | None = None) -> str:
     """Collapsed row for a brand with more than one deal. It has the same columns as every other
     row (totals and shared values); clicking it shows the deals underneath."""
-    r0 = rows[0]
     today = today or _today()
-    name = r0.get("brand_name") or "Unknown brand"
+    name = _group_name(rows)
     cells = []
     for c in cols:
         if c == "brand":
             cells.append(f'<th scope="rowgroup" class="c-brand" data-sort="{_e(name.lower())}" title="{_e(name)}: '
-                         f'{len(rows)} deals">'
-                         f'<span class="chev" aria-hidden="true">▸</span>{_e(name)}</th>')
+                         f'{len(rows)} deals"><button type="button" class="grp-btn" aria-expanded="false">'
+                         f'<span class="chev" aria-hidden="true">▸</span>{_e(name)}</button></th>')
         elif c == "type":
             types = {TYPE_SHORT.get(norm_type(x), norm_type(x)) for x in rows}
             cells.append(_td(types.pop() if len(types) == 1 else "Mixed", cls="c-type"))
@@ -756,28 +796,28 @@ def _group_head(rows: list[dict], cols: list[str], today: str | None = None) -> 
             else:
                 cells.append(_td(_pill("Mixed", "info", "Open the group to see each deal") if sts else "",
                                  sort="5", raw=True, cls="c-payst"))
-        elif c == "flag":
-            cells.append(_cell(rows[0], "flag"))
+        elif c == "flag":  # the worst one: nobody should have to open the group to see it
+            cells.append(_cell(max(rows, key=lambda x: ("info", "bad").index(f[1]) + 1 if (f := scam_flag(x)) else 0), "flag"))
         else:
             cells.append(_td(""))
-    return (f'<tr class="group-head" tabindex="0" aria-expanded="false" '
-            f'title="Click to show the {len(rows)} deals with {_e(name)}">' + "".join(cells) + "</tr>")
+    return (f'<tr class="group-head" title="Click to show the {len(rows)} deals with {_e(name)}">' + "".join(cells) + "</tr>")
 
 
 def _table(rows: list[dict], cols: list[str], table_id: str, empty: str, row_attr=None,
            today: str | None = None, sorted_by: str = "last") -> str:
-    """Rows are grouped by brand: one <tbody> per brand, so sorting keeps a brand's deals together."""
+    """Rows are grouped by brand: one <tbody> per brand, so sorting keeps a brand's deals together. A brand with
+    deals under two filter tabs has a group in each."""
     head = "".join(
         f'<th scope="col" class="{CLS[c]}" data-type="{"num" if c in NUMERIC else "text"}"'
         f'{" aria-sort=descending" if c == sorted_by else ""}><button type="button">{HEAD[c]}</button></th>'
         for c in cols
     )
-    groups: dict[str, list[dict]] = {}
+    groups: dict[tuple[str, str], list[dict]] = {}
     for r in rows:  # rows arrive newest first, so groups (and deals inside them) stay newest first
-        groups.setdefault(brand_key(r), []).append(r)
+        groups.setdefault((r["_section"], r["_brand"]), []).append(r)
     bodies = []
     for g in groups.values():
-        multi = len(g) > 1
+        multi = _group_name(g) if len(g) > 1 else ""
         trs = [_group_head(g, cols, today)] if multi else []
         for r in g:
             trs.append(f"<tr{row_attr(r) if row_attr else ''}{' class=child' if multi else ''}>"
@@ -834,9 +874,10 @@ SCRIPT = """
   });
   // Deadlines: label and colour by days from today (in the viewer's time zone)
   var now = new Date(); now.setHours(0, 0, 0, 0);
-  function days(iso) {
-    if (!iso) return NaN;
-    var p = String(iso).split('-'); return Math.round((new Date(+p[0], p[1] - 1, +p[2]) - now) / 864e5);
+  function iso(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }  // the viewer's date
+  function days(day) {
+    if (!day) return NaN;
+    var p = String(day).split('-'); return Math.round((new Date(+p[0], p[1] - 1, +p[2]) - now) / 864e5);
   }
   document.querySelectorAll('.due[data-date]').forEach(function (el) {
     var n = days(el.dataset.date), k = el.dataset.kind, when;
@@ -854,7 +895,7 @@ SCRIPT = """
     else { el.classList.add('later'); return; }
     el.innerHTML = '<span class="due-k">' + k + '</span> ' + when;
   });
-  function due(iso) { return days(iso) >= 0; }  // passed dates count as done; upcoming ones always show
+  function due(day) { return days(day) >= 0; }  // passed dates count as done; upcoming ones always show
   var naBrands = 0, naItems = 0;
   document.querySelectorAll('#needs tbody.na-brand').forEach(function (b) {
     var n = 0;
@@ -875,7 +916,6 @@ SCRIPT = """
     events.filter(function (ev) { return due(ev.date); }).forEach(function (ev) { (byDay[ev.date] = byDay[ev.date] || []).push(ev); });
     var MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
     var DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
-    function iso(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
     function addDays(d, n) { var x = new Date(d); x.setDate(x.getDate() + n); return x; }
     var today = new Date(); today.setHours(0, 0, 0, 0);
     var thisWeek = addDays(today, -today.getDay());
@@ -934,10 +974,11 @@ SCRIPT = """
   var pop = document.getElementById('pop');
   function el(tag, cls, text) { var x = document.createElement(tag); if (cls) x.className = cls; if (text != null) x.textContent = text; return x; }
   function row(dl, k, v) { if (!v) return; dl.appendChild(el('dt', null, k)); dl.appendChild(el('dd', null, v)); }
+  function subtitle(id) { var d = data[id]; pop.querySelector('.pop-sub').textContent = [d.deal, mine(id).status || d.status, d.type].filter(Boolean).join(' · '); }
   function openDeal(id) {
     var d = data[id]; if (!d || !pop) return;
     pop.querySelector('#pop-title').textContent = d.brand;
-    pop.querySelector('.pop-sub').textContent = [d.deal, d.status, d.type].filter(Boolean).join(' · ');
+    subtitle(id);
     var body = pop.querySelector('.pop-body'); body.textContent = '';
     if (d.items && d.items.length) {
       body.appendChild(el('h4', null, 'Requested deliverables'));
@@ -1043,8 +1084,12 @@ SCRIPT = """
   var SHARED = !!(STORE.token && STORE.repo);
   var API = SHARED ? 'https://api.github.com/repos/' + STORE.repo + '/contents/edits.enc'
                    : 'https://api.github.com/repos/coltenmorris/sponsor-tracker/contents/docs/edits.enc';
+  var LATER = SHARED ? '__CATCH_UP__' : 'in about two minutes';
   var LIVE = null;  // the latest saved changes per deal, read when the page opens
   var LIVE_ALL = null;
+  var SOURCE = { you: 'Set by you', emails: 'From the emails', guess: 'Guessed from the pay notes' };
+  function mine(id) { return LIVE ? LIVE[id] || {} : data[id].edit; }  // what you changed on a deal
+  function payNow(id) { var st = mine(id).payment_status; return st ? [st, 'you'] : data[id].payauto; }
   function fromB64(s) { return Uint8Array.from(atob(s), function (c) { return c.charCodeAt(0); }); }
   function toB64(u) { var s = ''; for (var i = 0; i < u.length; i++) s += String.fromCharCode(u[i]); return btoa(s); }
   function pageKey() {
@@ -1065,7 +1110,8 @@ SCRIPT = """
   }
   function gh(token, opts) {
     opts = opts || {}; opts.headers = { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json' }; opts.cache = 'no-store';
-    return fetch(API + (opts.method ? '' : (SHARED ? '?t=' : '?ref=main&t=') + Date.now()), opts);
+    return fetch(API + (opts.method ? '' : (SHARED ? '?t=' : '?ref=main&t=') + Date.now()), opts)
+      .catch(function () { throw new Error('Could not reach GitHub. Check your connection and try again.'); });
   }
   function loadEdits(token) {
     return gh(token).then(function (r) {
@@ -1074,7 +1120,7 @@ SCRIPT = """
       if (r.status === 401 || r.status === 403) throw new Error(SHARED ? 'Saving is not set up right (the shared token was refused). Ask the site owner to check EDITS_TOKEN.'
                                                                     : 'GitHub did not accept the token. Check it can read and write this repo\\'s contents.');
       if (!r.ok) throw new Error('GitHub answered ' + r.status + '. Try again in a minute.');
-      return r.json().then(function (j) {
+      return r.json().catch(function () { throw new Error('GitHub\\'s answer could not be read. Try again in a minute.'); }).then(function (j) {
         return unseal(new TextDecoder().decode(fromB64(j.content.replace(/\\s/g, '')))).then(function (e) {
           if (!e.deals) e.deals = {}; return { sha: j.sha, edits: e };
         });
@@ -1114,23 +1160,25 @@ SCRIPT = """
   function select(opts, val) {
     var s = el('select'); opts.forEach(function (o) { var x = el('option', null, o[1]); x.value = o[0]; if (o[0] === (val || '')) x.selected = true; s.appendChild(x); }); return s;
   }
-  function paintCells(id, st) {
-    document.querySelectorAll('.paybtn[data-deal="' + id + '"]').forEach(function (b) {
-      var pill = b.querySelector('.pill'); if (!pill || !st) return;
-      pill.className = 'pill ' + (TONE[st] || 'info'); pill.textContent = PAYLABEL[st] || st;
-      if (!b.querySelector('.by-you')) { var m = el('span', 'by-you', ' ●'); m.setAttribute('aria-label', 'set by you'); b.appendChild(m); }
+  function paintCells(id) {
+    var pay = data[id] ? payNow(id) : ['', ''];
+    if (pay[0]) document.querySelectorAll('.paybtn[data-deal="' + id + '"]').forEach(function (b) {
+      var pill = b.querySelector('.pill'), dot = b.querySelector('.by-you');
+      pill.className = 'pill ' + (TONE[pay[0]] || 'info'); pill.textContent = PAYLABEL[pay[0]] || pay[0];
+      b.title = SOURCE[pay[1]] + '. Tap to change.';
+      if (pay[1] !== 'you') { if (dot) dot.remove(); }
+      else if (!dot) { dot = el('span', 'by-you', ' ●'); dot.setAttribute('aria-label', 'set by you'); b.appendChild(dot); }
     });
   }
   function payBlock(id, d) {
-    var box = el('section', 'pay-edit');
-    var ed = LIVE && Object.prototype.hasOwnProperty.call(LIVE, id) ? LIVE[id] : (LIVE ? {} : d.edit || {});
+    var box = el('section', 'pay-edit'), ed = mine(id), pay = payNow(id);
     box.appendChild(el('h4', null, 'Payment'));
     var now = el('p', 'pe-now');
-    now.appendChild(el('span', 'pill ' + (TONE[d.paystatus] || 'mute'), d.paylabel || 'Not tracked'));
-    now.appendChild(el('span', 'pe-src', { you: 'Set by you', emails: 'From the emails', guess: 'Guessed from the pay notes' }[d.paysource] || ''));
+    now.appendChild(el('span', 'pill ' + (TONE[pay[0]] || 'mute'), PAYLABEL[pay[0]] || 'Not tracked'));
+    now.appendChild(el('span', 'pe-src', SOURCE[pay[1]] || ''));
     box.appendChild(now);
     var facts = el('dl', 'pop-dl');
-    row(facts, 'Invoiced', d.invoiced); row(facts, 'Paid', d.paid);
+    row(facts, 'Invoiced', d.invoiced); row(facts, 'Paid', ed.paid_date ? niceDate(ed.paid_date) : d.edit.paid_date ? '' : d.paid);
     if (ed.note) row(facts, 'Your note', ed.note);
     if (facts.childNodes.length) box.appendChild(facts);
     if (d.payhist && d.payhist.length) {
@@ -1139,7 +1187,7 @@ SCRIPT = """
       box.appendChild(el('h5', null, 'Invoice and payment history')); box.appendChild(ol);
     }
     var form = el('form', 'pe-form');
-    var auto = 'Automatic' + (d.paysource && d.paysource !== 'you' && d.paylabel ? ' (' + d.paylabel.toLowerCase() + ')' : '');
+    var auto = 'Automatic' + (d.payauto[0] ? ' (' + PAYLABEL[d.payauto[0]].toLowerCase() + ')' : '');
     var payS = select([['', auto]].concat(PAY.map(function (k) { return [k, PAYLABEL[k]]; })), ed.payment_status);
     var stS = select([['', 'Automatic (from the emails)'], ['In progress', 'In progress'], ['Completed', 'Completed'], ['Declined', 'Declined']], ed.status);
     var paidI = el('input'); paidI.type = 'date'; paidI.value = ed.paid_date || '';
@@ -1147,7 +1195,7 @@ SCRIPT = """
     var noteI = el('input'); noteI.type = 'text'; noteI.maxLength = 200; noteI.value = ed.note || ''; noteI.placeholder = 'e.g. paid by PayPal';
     var paidF = field('Paid on', paidI), amtF = field('Amount received', amtI);
     function sync() { var v = payS.value; paidF.hidden = !(v === 'Paid' || v === 'Partly paid'); amtF.hidden = v !== 'Partly paid';
-      if (v === 'Paid' && !paidI.value) paidI.value = new Date().toISOString().slice(0, 10); }
+      if (v === 'Paid' && !paidI.value) paidI.value = iso(new Date()); }
     payS.addEventListener('change', sync);
     form.appendChild(field('Payment', payS)); form.appendChild(paidF); form.appendChild(amtF);
     form.appendChild(field('Deal status', stS)); form.appendChild(field('Note', noteI));
@@ -1169,11 +1217,10 @@ SCRIPT = """
       msg.textContent = 'Saving…'; save.disabled = true;
       saveEdit(t, id, change).then(function () {
         if (tokI) try { localStorage.setItem('gh-token', t); } catch (e) {}
-        d.edit = change || {}; if (LIVE) { if (change) LIVE[id] = change; else delete LIVE[id]; }
-        if (change && change.payment_status) { paintCells(id, change.payment_status); d.paystatus = change.payment_status; d.paylabel = PAYLABEL[change.payment_status]; d.paysource = 'you'; }
-        msg.textContent = SHARED ? 'Saved for everyone. Totals and tables usually catch up in an hour or two.'
-                                 : 'Saved. Totals and tables catch up in about two minutes.';
-      }, function (err) { msg.textContent = err.message; }).then(function () { save.disabled = false; });
+        LIVE = LIVE_ALL.deals; paintCells(id); subtitle(id);
+        var fresh = payBlock(id, d); box.replaceWith(fresh); fresh.querySelector('.pe-save').focus();
+        fresh.querySelector('.pe-msg').textContent = (SHARED ? 'Saved for everyone' : 'Saved') + '. Totals and tables catch up ' + LATER + '.';
+      }, function (err) { msg.textContent = err.message; save.disabled = false; });
     }
     form.addEventListener('submit', function (e) {
       e.preventDefault();
@@ -1226,7 +1273,7 @@ SCRIPT = """
         var t0 = token(); if (!t0) { openPayForm(); return; }
         rm.disabled = true; rm.textContent = 'Removing…';
         saveWith(t0, function (e) { e.payments = (e.payments || []).filter(function (y) { return y.id !== x.id; }); })
-          .then(function () { PD.payments = LIVE_ALL.payments || []; renderPayments(); flash('Removed. Totals usually catch up ' + (SHARED ? 'in an hour or two.' : 'in about two minutes.')); },
+          .then(function () { PD.payments = LIVE_ALL.payments || []; renderPayments(); flash('Removed. Totals catch up ' + LATER + '.'); },
                 function (err) { rm.disabled = false; rm.textContent = 'Remove'; flash(err.message); });
       });
       td.appendChild(rm); tr.appendChild(td); tb.appendChild(tr);
@@ -1249,7 +1296,7 @@ SCRIPT = """
     var none = el('option', null, 'Not linked to a deal'); none.value = '-'; dealS.appendChild(none);
     var fromI = el('input'); fromI.type = 'text'; fromI.maxLength = 80; fromI.placeholder = 'e.g. a brand, or TikTok Creator Fund';
     var amtI = el('input'); amtI.type = 'number'; amtI.min = '0.01'; amtI.step = '0.01'; amtI.required = true; amtI.inputMode = 'decimal';
-    var dateI = el('input'); dateI.type = 'date'; dateI.required = true; dateI.value = new Date().toISOString().slice(0, 10);
+    var dateI = el('input'); dateI.type = 'date'; dateI.required = true; dateI.value = iso(new Date());
     var noteI = el('input'); noteI.type = 'text'; noteI.maxLength = 200; noteI.placeholder = 'e.g. PayPal, first half';
     var dealF = field('Deal', dealS), fromF = field('From', fromI); fromF.hidden = true;
     dealS.required = true;
@@ -1258,7 +1305,7 @@ SCRIPT = """
       var o = null; (PD.groups || []).forEach(function (g) { g[1].forEach(function (x) { if (x.id === dealS.value) o = x; }); });
       if (o && o.amount && !amtI.value) {
         var got = (PD.payments || []).filter(function (p) { return p.deal === o.id; }).reduce(function (a, p) { return a + p.amount; }, 0);
-        if (o.amount - got > 0) amtI.value = o.amount - got;
+        if (got < o.amount * 0.95 - 0.5) amtI.value = o.amount - got;  // closer than that is the payment service's fee
       }
     });
     dealF.classList.add('pe-wide');
@@ -1290,7 +1337,7 @@ SCRIPT = """
         if (tokI) try { localStorage.setItem('gh-token', t); } catch (x) {}
         PD.payments = LIVE_ALL.payments || []; renderPayments();
         payForm.hidden = true; payAdd.setAttribute('aria-expanded', 'false');
-        flash('Saved ' + usd(pay.amount) + '. Totals and the deal status usually catch up ' + (SHARED ? 'in an hour or two.' : 'in about two minutes.'));
+        flash('Saved ' + usd(pay.amount) + '. Totals and the deal status catch up ' + LATER + '.');
       }, function (err) { msg.textContent = err.message; }).then(function () { save.disabled = false; });
     });
     payForm.appendChild(f); dealS.focus();
@@ -1300,7 +1347,7 @@ SCRIPT = """
 
   // ---------- Instagram reels: confirm which are ads, and which deal each belongs to ----------
   var RD = null; try { RD = JSON.parse(document.getElementById('reel-data').textContent); } catch (e) {}
-  var reelBox = document.getElementById('reels-box'), LATER = SHARED ? 'in an hour or two' : 'in about two minutes';
+  var reelBox = document.getElementById('reels-box');
   function reelInfo(rid) {
     var a = (RD.reels || {})[rid] || {}, b = RD.links[rid] || {};
     return { id: rid, date: a.date || b.date || '', title: a.title || b.title || 'Reel', link: a.link || b.link || '', views: a.views, brand: a.brand || b.brand || '' };
@@ -1355,7 +1402,7 @@ SCRIPT = """
       }
       f.addEventListener('submit', function (e) {
         e.preventDefault(); if (!pick.value) return;
-        go({ ad: true, deal: pick.value === '-' ? '' : pick.value }, 'Saved. The deal usually catches up ' + LATER + ', then Analytics.');
+        go({ ad: true, deal: pick.value === '-' ? '' : pick.value }, 'Saved. The deal catches up ' + LATER + ', then Analytics.');
       });
       no.addEventListener('click', function () { go({ ad: false }, 'Marked as not an ad.'); });
       list.appendChild(f);
@@ -1369,7 +1416,7 @@ SCRIPT = """
     var msg = el('p', 'pe-msg'); msg.setAttribute('role', 'status');
     function act(btn, rid, change) {
       btn.disabled = true; msg.textContent = 'Saving…';
-      saveReel(rid, change).then(function () { var n = reelBlock(id); box.replaceWith(n); n.querySelector('.pe-msg').textContent = 'Saved. The deal usually catches up ' + LATER + '.'; },
+      saveReel(rid, change).then(function () { var n = reelBlock(id); box.replaceWith(n); n.querySelector('.pe-msg').textContent = 'Saved. The deal catches up ' + LATER + '.'; },
         function (e) { btn.disabled = false; msg.textContent = e.message; });
     }
     mine.forEach(function (x) {
@@ -1398,7 +1445,7 @@ SCRIPT = """
     LIVE = st.edits.deals || {}; LIVE_ALL = st.edits;
     if (RD && st.edits.reels) { RD.links = st.edits.reels; renderReels(); }
     if (PD && Array.isArray(st.edits.payments)) { PD.payments = st.edits.payments.slice(); renderPayments(); }
-    Object.keys(LIVE).forEach(function (id) { if (LIVE[id] && LIVE[id].payment_status) paintCells(id, LIVE[id].payment_status); });
+    Object.keys(data).forEach(function (id) { if (LIVE[id] || data[id].edit.payment_status) paintCells(id); });
   }, function () {});
   if (pop) {
     pop.querySelector('.pop-x').addEventListener('click', function () { pop.close ? pop.close() : pop.removeAttribute('open'); });
@@ -1406,14 +1453,15 @@ SCRIPT = """
   }
 
   // Brands with several deals: click the header row to show or hide the deals
-  function toggleGroup(head) {
-    var body = head.parentElement, open = body.classList.toggle('collapsed') === false;
-    head.setAttribute('aria-expanded', String(open));
+  function sayOpen(body) {
+    var btn = body.querySelector('.grp-btn');
+    if (btn) btn.setAttribute('aria-expanded', String(body.classList.contains('filter-open') || !body.classList.contains('collapsed')));
   }
   document.querySelectorAll('tr.group-head').forEach(function (head) {
-    head.addEventListener('click', function (e) { if (!e.target.closest('a, button')) toggleGroup(head); });
-    head.addEventListener('keydown', function (e) {
-      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleGroup(head); }
+    head.addEventListener('click', function (e) {
+      var b = e.target.closest('a, button');
+      if (b && !b.classList.contains('grp-btn')) return;
+      head.parentElement.classList.toggle('collapsed'); sayOpen(head.parentElement);
     });
   });
 
@@ -1430,7 +1478,7 @@ SCRIPT = """
       Array.prototype.forEach.call(t.tBodies, function (b) {
         if (b.classList.contains('empty-body')) return;
         var head = b.querySelector('.group-head');
-        var brand = head ? head.textContent.toLowerCase() : '';
+        var brand = head ? head.cells[0].textContent.toLowerCase() : '';
         var inGroup = 0;
         Array.prototype.forEach.call(b.rows, function (r) {
           if (r.classList.contains('group-head')) return;
@@ -1440,9 +1488,14 @@ SCRIPT = """
           var ok = base && (!actionOnly || due(r.dataset.next)) && (payCat === 'all' || r.dataset.pay === payCat);
           r.hidden = !ok; if (ok) { inGroup++; shown++; }
         });
-        if (head) head.hidden = inGroup === 0;
+        if (head) {
+          var all = b.rows.length - 1, count = head.querySelector('.c-deliv');
+          head.hidden = inGroup === 0;
+          if (count) count.textContent = (inGroup < all ? inGroup + ' of ' : '') + all + ' deals';
+        }
         b.hidden = inGroup === 0;
         b.classList.toggle('filter-open', !!(term || actionOnly));  // show matches inside collapsed groups
+        sayOpen(b);
       });
       var empty = t.querySelector('.empty-row'); if (empty) {
         empty.hidden = shown > 0;
@@ -1485,7 +1538,8 @@ SCRIPT = """
   if (linked) { openDeal(decodeURIComponent(linked[1])); history.replaceState(null, '', location.pathname); }
 })();
 </script>"""
-SCRIPT = (SCRIPT.replace("__PAY_JSON__", json.dumps(PAY_STATUSES))
+CATCH_UP = "within a few hours"  # how long a change saved on the page takes to reach the totals (rebuild.yml)
+SCRIPT = (SCRIPT.replace("__CATCH_UP__", CATCH_UP).replace("__PAY_JSON__", json.dumps(PAY_STATUSES))
           .replace("__PAYLABEL_JSON__", json.dumps(PAY_LABEL)).replace("__TONE_JSON__", json.dumps(PAY_TONE)))
 
 
@@ -1574,7 +1628,7 @@ def _page(title: str, active: str, counts: dict, last_sync: str, content: str,
 
 def _brand_note(rows: list[dict]) -> str:
     """When some brands have more than one deal, the table has fewer rows than the count says it has deals."""
-    brands = len({brand_key(r) for r in rows})
+    brands = len({r["_brand"] for r in rows})
     if brands == len(rows):
         return ""
     return f" {len(rows)} deals from {brands} brands (tap ▸ to see each)."
@@ -1589,7 +1643,7 @@ def _needs_action(accepted: list[dict], today: str) -> str:
         if norm_status(r) in ("Completed", "Declined"):
             continue
         for d, kind, what in deadlines(r):
-            brands.setdefault(brand_key(r), []).append((d, kind, what, r))
+            brands.setdefault(r["_brand"], []).append((d, kind, what, r))
     bodies = []
     for items in sorted(brands.values(), key=lambda v: min(x[0] for x in v)):
         items.sort(key=lambda x: (x[0], x[1] != "Draft"))
@@ -1701,8 +1755,9 @@ def _money_section(m: dict, today: str, pay_data: dict | None = None) -> str:
             + (f'<td class="mo-inv">{_e("Invoiced " + inv if inv else "")}</td>' if any_inv else "") + '</tr>')
     notes = []
     if m["undated_paid"]:
-        notes.append(f'{m["undated_paid"]} paid deal{"s have" if m["undated_paid"] != 1 else " has"} no paid date, '
-                     "so the last email date is used. Set it from the deal to make the month right.")
+        one = m["undated_paid"] == 1
+        notes.append(f'{m["undated_paid"]} paid deal{" has" if one else "s have"} no payment date, so {"its" if one else "their"} invoice date '
+                     f'or last email counts instead. Set the date in the deal if that puts it in the wrong year.')
     if m["unpriced"]:
         notes.append(f'{m["unpriced"]} accepted deal{"s have" if m["unpriced"] != 1 else " has"} no amount in the emails '
                      "and {} not counted.".format("are" if m["unpriced"] != 1 else "is"))
@@ -1743,6 +1798,7 @@ def build_site(records: list[dict], last_run: str | None, out_dir: Path, today: 
     n_edited = apply_edits(rows, edits, deal_id)
     links = ig.clean_links(edits)
     ig.apply_links([r for r in rows if is_accepted(r)], links, deal_id)
+    group_brands(rows)
     for r in rows:
         assume_done(r, today or _today())
     # newest email first; within one thread, deals in order (Deal 1, Deal 2, ...)

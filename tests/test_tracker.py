@@ -55,14 +55,14 @@ def test_freemail_impersonation_is_low():
     assert v.score < 20 and v.label == "Likely scam"
 
 
-def test_lookalike_and_typosquat():
+def test_lookalike_and_misspelled_address():
     assert "Lookalike" in " ".join(score("x@nike-creators.com", "nike.com").reasons)
-    assert "Typosquat" in " ".join(score("x@nlke.com", "nike.com").reasons)
+    assert "Misspelled" in " ".join(score("x@nlke.com", "nike.com").reasons)
 
 
 def test_reply_to_mismatch_and_red_flags_penalised():
     v = score("a@nike.com", "nike.com", reply_to="pay@scam.io", flags=["asks for $50 shipping fee"])
-    assert v.score == 55
+    assert v.score == 25 and v.label == "Suspicious"
 
 
 def test_platform_and_agency():
@@ -778,7 +778,7 @@ def test_needs_action_includes_dates_beyond_two_weeks(tmp_path):
     needs = p1[p1.index('id="needs"'):p1.index('class="sec')]
     assert 'data-date="2026-12-17"' in needs and "1 Dedicated Instagram Reel" in needs
     assert 'data-next="2026-12-17"' in p1
-    assert "return days(iso) >= 0" in p1 and "<= WINDOW" not in p1  # browser: no upper limit, so the filter keeps it
+    assert "return days(day) >= 0" in p1 and "<= WINDOW" not in p1  # browser: no upper limit, so the filter keeps it
 
 
 def test_popup_details_are_complete_and_safe(tmp_path):

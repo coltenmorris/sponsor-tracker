@@ -84,13 +84,18 @@ def received(r: dict) -> float:
     return sum(x["amount"] for x in r.get("_payments") or [])
 
 
+def paid_up(got: float, price: float) -> bool:
+    """Payment services keep a part: PayPal up to about 5% and 49 cents. So $955 pays a $1,000 deal in full."""
+    return got >= price * 0.95 - 0.5
+
+
 def payment_status(r: dict, accepted: bool) -> tuple[str | None, str]:
     """(status, source) where source is "you" (your edit or payments you added), "emails" or "guess"."""
     if r.get("_edit", {}).get("payment_status"):
         return r["_edit"]["payment_status"], "you"
     if r.get("_payments"):
         amt = _amount(r)
-        return ("Paid" if amt is None or received(r) >= amt - 0.005 else "Partly paid"), "you"
+        return ("Paid" if amt is None or paid_up(received(r), amt) else "Partly paid"), "you"
     if not accepted:
         return None, ""
     st = r.get("payment_status")
@@ -185,7 +190,7 @@ def money_summary(rows: list[dict], today: str, accepted, unlinked: list[dict] |
                 earn(got, when, r)
         rest = max(amt - got, 0.0)
         if st == "Paid":
-            if rest > 0.005:  # marked paid: whatever was not logged as a payment came in on the paid date
+            if rest > 0.005 and not paid_up(got, amt):  # marked paid: whatever was not logged as a payment came in on the paid date
                 when = _day(r.get("paid_date")) or _day(edit.get("paid_date"))
                 if not when:
                     out["undated_paid"] += 1
@@ -223,13 +228,5 @@ def pay_category(r: dict) -> str:
 def scam_flag(r: dict) -> tuple[str, str, str] | None:
     """(label, tone, reason) when the sender check says to be careful."""
     v = r.get("verification") or {}
-    label = v.get("label") or ""
-    flags = [f for f in (r.get("red_flags") or []) if f]
-    why = "; ".join(flags[:4]) or " ".join(v.get("reasons") or [])
-    score = v.get("score")
-    sc = f" (sender score {score})" if isinstance(score, (int, float)) else ""
-    if label == "Likely scam":
-        return "Possible scam", "bad", f"Likely scam{sc}. {why}".strip()
-    if label == "Suspicious":
-        return "Check sender", "info", f"Suspicious{sc}. {why}".strip()
-    return None
+    named = {"Likely scam": ("Possible scam", "bad"), "Suspicious": ("Check sender", "info")}.get(v.get("label"))
+    return (*named, v.get("against") or " ".join((v.get("reasons") or [])[:3])) if named else None

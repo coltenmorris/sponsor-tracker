@@ -19,7 +19,7 @@ import yaml
 from . import notes as email_notes
 from .changes import COPIED, bare, slim
 from .deals import assign_ids, reconcile
-from .dates import fill_promised_drafts, tidy_dates
+from .dates import fill_promised_drafts, pacific, tidy_dates
 from .attachments import read_attachments
 from .emailparse import parse_thread, render_thread_for_llm, thread_chunks, tokens
 from .extractor import Extractor
@@ -47,7 +47,7 @@ CAREFUL_VERSION = 3
 # Bump to re-read every accepted deal (finished ones too) once, for payment tracking.
 ATTACH_VERSION = 1   # 1: relevant attachments (invoices, contracts, briefs) are read too
 PAYMENT_VERSION = 1  # 1: payment_status, invoiced_date, paid_date, payment_history
-from .verify import verify_sender
+from .verify import recheck_all, verify_sender
 
 ROOT = Path(__file__).resolve().parent.parent
 log = logging.getLogger("tracker")
@@ -109,7 +109,7 @@ def run(cfg: dict, gmail, extractor, store: Store, dry_run: bool = False, check_
         since = datetime.fromisoformat(store.state["last_run"]) - timedelta(minutes=cfg["lookback_overlap_minutes"])
     else:
         since = now - timedelta(days=cfg["initial_lookback_days"])
-    query = f"after:{int(since.timestamp())} -in:chats"
+    query = f"after:{int(since.timestamp())} -in:chats -in:drafts"
     if not cfg.get("include_spam"):
         query += " -in:spam"
     limit = 2000
@@ -367,11 +367,12 @@ def run(cfg: dict, gmail, extractor, store: Store, dry_run: bool = False, check_
                 red_flags=data.get("red_flags", []),
                 platform_domains=platforms,
                 check_dns=check_dns,
+                agency_name=data.get("agency_name"),
             ).as_dict()
             meta = {
                 "subject": msgs[0].subject,
                 "last_message_id": last.id,
-                "last_message_date": last.date_iso,
+                "last_message_date": pacific(last.date_iso),
                 "message_count": len(msgs),
                 "last_from_me": last.from_email == me,
                 "i_replied": any(m.from_email == me for m in msgs),
@@ -579,7 +580,7 @@ def rebuild_site(cfg: dict, store: Store, password: str, edits_text: str | None 
         if not isinstance(edits, dict):
             edits = {}
     reels = ig.fetch_reels()
-    counts = build_site(store.sorted_records(), store.state.get("last_run"), docs,
+    counts = build_site(recheck_all(store.sorted_records(), set(cfg.get("platform_domains", []))), store.state.get("last_run"), docs,
                         move_to_unanswered=cfg.get("move_to_unanswered"),
                         quiet_after_days=int(cfg.get("counteroffer_quiet_after_days", 21)),
                         reply_after_days=int(cfg.get("needs_reply_unanswered_after_days", 14)),

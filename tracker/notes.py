@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 
+from .dates import pacific
 from .emailparse import Message
 from .facts import facts, missed
 from .newtext import ONLY_QUOTES
@@ -73,10 +74,10 @@ def build(msgs: list[Message], me: str, saved: list[dict] | None, answered: list
     ids = {d.get("deal_id") for d in deals}
     known, out, found, added = _known(data), [], 0, 0
     for i, m in enumerate(msgs):
-        old, own = by_id.get(m.id), _own_words(m)
+        old, own, day = by_id.get(m.id), _own_words(m), pacific(m.date_iso)[:10]
         mine = about.get(i + 1) or [x for x in (old or {}).get("deals") or [] if x in ids]
         if old and i < start:
-            out.append({**{k: v for k, v in old.items() if k != "deals"}, **({"deals": mine} if mine else {})})
+            out.append({**{k: v for k, v in old.items() if k != "deals"}, "date": day, **({"deals": mine} if mine else {})})
             continue
         old = old or {}
         short = len(own) <= SHORT and not m.attachment_text
@@ -85,7 +86,7 @@ def build(msgs: list[Message], me: str, saved: list[dict] | None, answered: list
         if i >= start:
             has = facts(m.body)
             found, added = found + len(has), added + len({f for s in more for f in facts(s)} & has - facts(note) - known)
-        entry = {"id": m.id, "date": m.date_iso[:10], "from": "ME" if m.from_email == me else m.from_name or m.from_email,
+        entry = {"id": m.id, "date": day, "from": "ME" if m.from_email == me else m.from_name or m.from_email,
                  "note": note, "begins": "" if note or pitch or not own else own[:SHORT].rsplit(" ", 1)[0] + "...",
                  "more": more, "deals": mine, "docs": m.docs,
                  "files": [f["filename"] for f in m.attachments if not f.get("inline")][:10]}

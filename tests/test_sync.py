@@ -73,6 +73,24 @@ def test_every_email_gets_a_note_with_its_sender_and_date():
     assert store.partnerships["A"]["contact"] == "Jen Park <jen@nike.com>"
 
 
+def in_seoul(raw):
+    """The same email as it would come from Korea, sent at 9 in the morning of December 1."""
+    head = [h if h["name"] != "Date" else {"name": "Date", "value": "Tue, 01 Dec 2026 09:00:00 +0900"} for h in raw["payload"]["headers"]]
+    return {**raw, "payload": {**raw["payload"], "headers": head}}
+
+
+def test_dates_are_the_creators_but_claude_sees_the_senders():
+    store, t = Store(state={}), {"A": [in_seoul(m) for m in conversation()]}
+    c = sync(t, store, json.loads(json.dumps(FIRST)), SAME)
+    r = store.partnerships["A"]
+    assert r["last_message_date"] == "2026-11-30T16:00:00-08:00" and {n["date"] for n in r["email_notes"]} == {"2026-11-30"}
+    assert "Tue 2026-12-01" in sent(c, 0)  # "by tomorrow" means the day after the sender's today
+    r["email_notes"][0]["date"] = "2026-12-01"  # saved by an earlier version
+    t["A"].append(raw_msg("a3", "A", JEN, "Great, thanks!", ts=at(2)))
+    sync(t, store, SAME)
+    assert store.partnerships["A"]["email_notes"][0]["date"] == "2026-11-30"
+
+
 def test_claude_only_writes_notes_for_longer_emails():
     _, _, c = started()
     assert "note for email #1," in sent(c, 0)

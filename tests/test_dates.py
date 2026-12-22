@@ -3,7 +3,7 @@ from datetime import date
 
 import pytest
 
-from tracker.dates import as_date, promised_draft, tidy_dates
+from tracker.dates import as_date, pacific, promised_draft, tidy_dates
 from tracker.payments import guess_payment
 
 DEC = date(2026, 12, 20)
@@ -88,3 +88,26 @@ def test_nothing_said_is_no_date_and_no_words():
     ("Payment received Dec 3", "Paid"), ("You were paid in full", "Paid")])
 def test_timing_that_waits_for_the_payment_is_not_a_payment(words, status):
     assert guess_payment({"compensation_type": "Flat fee", "deadlines_text": words}) == status
+
+
+# ------------------------------------------------------- when an email came in
+@pytest.mark.parametrize("sent, here", [
+    ("2026-12-15T09:12:33+09:00", "2026-12-14T16:12:33-08:00"), ("2026-07-01T02:00:00+00:00", "2026-06-30T19:00:00-07:00"),
+    ("2026-12-14T20:00:00-05:00", "2026-12-14T17:00:00-08:00"), ("2026-12-15T03:00:00", "2026-12-14T19:00:00-08:00"),  # no zone: UTC
+    ("2026-12-15", "2026-12-15"), ("yesterday afternoon", "yesterday afternoon"), ("", ""), (None, None)])
+def test_an_emails_time_is_the_creators(sent, here):
+    assert pacific(sent) == here and pacific(here) == here
+
+
+def test_newest_first_whatever_the_senders_time_zone(tmp_path):
+    from tracker.site import build_site
+    from tracker.store import Store
+
+    base = {"status": "New inquiry", "creator_accepted": "Not yet", "i_replied": False}
+    seoul = {**base, "thread_id": "S", "brand_name": "Seoulful", "last_message_date": "2026-12-15T09:00:00+09:00"}  # Dec 14, 4 PM in Los Angeles
+    york = {**base, "thread_id": "Y", "brand_name": "Yorkies", "last_message_date": "2026-12-14T20:00:00-05:00"}  # Dec 14, 5 PM
+    records = Store(state={"partnerships": {"S": seoul, "Y": york}}).sorted_records()
+    assert [r["thread_id"] for r in records] == ["Y", "S"]
+    build_site(records, None, tmp_path, today="2026-12-16")
+    page = (tmp_path / "unanswered.html").read_text()
+    assert page.index(">Yorkies<") < page.index(">Seoulful<") and page.count(">Dec 14") >= 2 and "Dec 15" not in page

@@ -7,6 +7,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from .changes import COPIED
+from .dates import pacific
 from .deals import number_deals
 
 TRACKED_FIELDS = [
@@ -77,6 +78,8 @@ class Store:
             self.state.update(json.loads(self.path.read_text()))
         for r in self.state.get("partnerships", {}).values():  # industry is no longer tracked
             r.pop("industry", None)
+            if r.get("last_message_date"):
+                r["last_message_date"] = pacific(r["last_message_date"])
             number_deals(r)
 
     def to_json(self) -> str:

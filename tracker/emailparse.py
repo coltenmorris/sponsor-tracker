@@ -156,7 +156,9 @@ def domain_of_url(url: str) -> str:
 
 def parse_message(raw: dict) -> Message:
     payload = raw.get("payload", {})
-    headers = {h["name"].lower(): h["value"] for h in payload.get("headers", [])}
+    headers: dict[str, str] = {}
+    for h in payload.get("headers", []):
+        headers.setdefault(h["name"].lower(), h["value"])  # the topmost one: Gmail adds its own above what came with the email
     name, addr = parseaddr(headers.get("from", ""))
     _, reply_to = parseaddr(headers.get("reply-to", ""))
     to = [a for _, a in getaddresses([headers.get("to", ""), headers.get("cc", "")]) if a]
@@ -189,9 +191,7 @@ def parse_message(raw: dict) -> Message:
         to=[t.lower() for t in to],
         reply_to=reply_to.lower(),
         subject=headers.get("subject", ""),
-        auth_results=headers.get("authentication-results", "")
-        + " "
-        + headers.get("arc-authentication-results", ""),
+        auth_results=checked if (checked := headers.get("authentication-results", "")).strip().lower().startswith("mx.google.com") else "",
         body=tidy(plain),
         link_domains=link_domains,
         docs=documents(links),
@@ -202,8 +202,8 @@ def parse_message(raw: dict) -> Message:
 
 
 def parse_thread(raw_thread: dict) -> list[Message]:
-    """The thread's emails, oldest first, each with only the words and links it adds."""
-    msgs = sorted((parse_message(m) for m in raw_thread.get("messages", [])), key=lambda m: m.epoch_ms)
+    """The thread's emails, oldest first, each with only the words and links it adds. A draft was never sent."""
+    msgs = sorted((parse_message(m) for m in raw_thread.get("messages", []) if "DRAFT" not in (m.get("labelIds") or [])), key=lambda m: m.epoch_ms)
     seen, docs = Seen(), set()
     for m in msgs:
         whole = m.body
