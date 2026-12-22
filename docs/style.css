@@ -311,8 +311,8 @@ body > footer p { max-width: 640px; }
   table.deals .c-ind, table.deals .c-deliv, table.deals .c-dates, table.deals .c-type, table.deals .c-paid { display: none; }
   table.deals thead th { font-size: .74rem; }
   .c-brand { width: 30%; }
-  #deals .c-status, #discussion .c-status { width: 23%; } #deals .c-pay, #discussion .c-pay { width: 21%; }
-  #deals .c-due, #discussion .c-due { width: 26%; } #deals .c-last, #discussion .c-last { display: none; }
+  #deals .c-status, #discussion .c-status, #finished .c-status { width: 23%; } #deals .c-pay, #discussion .c-pay, #finished .c-pay { width: 21%; }
+  #deals .c-due, #discussion .c-due, #finished .c-due { width: 26%; } #deals .c-last, #discussion .c-last, #finished .c-last { display: none; }
   #inbox .c-brand { width: 42%; } #inbox .c-pay { width: 30%; } #inbox .c-last { display: none; } #inbox .c-flag { width: 28%; }
   table.deals .c-payst { display: none; }
   .pe-form { grid-template-columns: 1fr; }

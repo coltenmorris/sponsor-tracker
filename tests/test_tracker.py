@@ -1848,3 +1848,19 @@ def test_popup_lists_the_brands_other_deals(tmp_path):
     assert "others" not in d1["S-0"]
     p1 = (tmp_path / "index.html").read_text()
     assert f'Active <span class="count">{c["accepted"]}</span>' in p1 and f'Finished <span class="count">{c["past"]}</span>' in p1
+
+
+def test_deal_with_something_still_due_is_not_finished():
+    from tracker.site import classify
+
+    r = {"creator_accepted": "Accepted", "status": "In progress", "i_replied": True, "end_date": "2026-12-20",
+         "deliverable_items": [{"item": "Video", "draft_due": "2026-12-21"}]}
+    assert classify(r, "2026-12-21") == "accepted"  # due today
+    assert classify(r, "2026-12-22") == "past"
+    assert classify({**r, "status": "Completed"}, "2026-12-21") == "past"
+
+
+def test_finished_table_has_the_same_phone_columns():
+    css = open("docs/style.css").read()
+    for c in ("status", "pay", "due", "last"):
+        assert f"#deals .c-{c}, #discussion .c-{c}, #finished .c-{c} {{" in css

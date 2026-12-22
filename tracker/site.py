@@ -123,7 +123,8 @@ def classify(r: dict, today: str | None = None, quiet_after_days: int = QUIET_AF
         return "declined"
     if is_accepted(r):
         end = (r.get("end_date") or "")[:10]
-        ended = status == "Completed" or (len(end) == 10 and end < today)
+        # an end date can pass while a draft or post is still due: that deal is not finished
+        ended = status == "Completed" or (len(end) == 10 and end < today and not next_deadline(r, today))
         return "past" if ended else "accepted"
     replied = r.get("i_replied")
     if replied is None:  # records saved before i_replied existed
