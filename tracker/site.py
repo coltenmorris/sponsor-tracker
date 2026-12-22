@@ -1888,8 +1888,8 @@ def build_site(records: list[dict], last_run: str | None, out_dir: Path, today: 
     pay_chips = ('<button type="button" class="chip on" data-pay="all" aria-pressed="true">Any pay</button>'
                  + "".join(f'<button type="button" class="chip" data-pay="{k}" aria-pressed="false">{label} '
                            f'<span data-n="{k}">{cat_n[k]}</span></button>' for k, label in PAY_CATS))
-    page2 = (f'<div class="chips" role="group" aria-label="Show">{chips}</div>'
-             f'<div class="chips pay-chips" role="group" aria-label="Pay">{pay_chips}</div>'
+    page2 = (f'<div class="filters"><div class="chips" role="group" aria-label="Show">{chips}</div>'
+             f'<div class="chips" role="group" aria-label="Pay">{pay_chips}</div></div>'
              + '<p class="hint">Newest email first. Tap Pay to see the biggest offers first, or any column name to sort by it.</p>'
              + _table(inbox, INBOX_COLS, "inbox", "Nothing here.",
                       lambda r: (f' data-section="{r["_section"]}" data-pay="{pay_category(r)}"'
