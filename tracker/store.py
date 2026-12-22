@@ -6,6 +6,7 @@ import json
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+from .changes import COPIED
 from .deals import number_deals
 
 TRACKED_FIELDS = [
@@ -105,7 +106,7 @@ class Store:
                 continue
             rec[f] = new
         for f in ("official_domain", "official_domain_source", "via_agency_or_platform", "agency_name",
-                  "agency_domain", "location_source", "next_step", "summary", "red_flags", "acceptance_evidence",
+                  "agency_domain", "location_source", "next_step", "summary", "red_flags", "open_questions", "acceptance_evidence",
                   "deliverable_items", "payment_status", "invoiced_date", "paid_date", "payment_history"):
             new = extracted.get(f, rec.get(f))
             if f in KEEP_IF_EMPTY and new in (None, "", []) and rec.get(f):
@@ -117,6 +118,8 @@ class Store:
             if old is not None and old_n and len(new_deals) != old_n:
                 changes.append({"field": "deal_count", "from": old_n, "to": len(new_deals)})
             rec["deals"] = new_deals
+            if len(new_deals) == 1:  # the thread's own fields are a copy of its only deal: a cancelled date goes here too
+                rec |= {k: v for k, v in new_deals[0].items() if k in COPIED and (v or k not in KEEP_IF_EMPTY)}
         old_score = (old or {}).get("verification", {}).get("score")
         if old is not None and old_score != verification.get("score"):
             changes.append({"field": "sender_score", "from": old_score, "to": verification.get("score")})

@@ -25,19 +25,23 @@ model_prices:
 # Hard cap on Claude calls per run (cost guard). Extra threads queue for next run.
 max_llm_calls_per_run: 150
 
-# Careful review (in-depth read). Any thread with at least this many emails (so any
-# real back-and-forth) is read in full, from scratch, every time it changes, in three
-# Claude passes: (1) an email-by-email timeline, (2) the deal extraction guided by that
-# timeline, with strict rules that keep separate deals and deliverables apart, and
-# (3) an audit of the result against the emails. Each deal records which emails it came
-# from (shown as "From the emails" in the pop-up). With Haiku this costs about a cent
-# or less per thread update. Single outreach emails get the normal, cheaper read.
+# Conversations (threads with at least this many emails) get one full read when they start,
+# plus a second look that compares the result with the emails. After that only new emails are
+# read, and Claude answers with just what they add or change. Single pitches get a short read.
 careful_review_min_messages: 2
-# Model for the careful review (stronger and slower than the everyday model).
+# Model for full reads and checks (stronger and slower than the everyday model).
 # Override with the CLAUDE_CAREFUL_MODEL repo variable.
 careful_review_model: null   # null = same as model (Haiku). Opus/Sonnet cost 20 to 40x more.
-# Threads longer than this many characters are read in parts (no audit pass).
-careful_review_max_chars: 200000   # keeps each Haiku call under 100K tokens (the cheaper price tier), attachments included
+# Longer threads are read in parts of this size. Haiku costs 5x more per word when one call is
+# over 100K tokens, so keep this well below that.
+max_tokens_per_read: 75000
+
+# Conversations read before every email had its own note get one check against their emails,
+# which adds the notes. Happens once per conversation, newest first, at most notes_per_run in
+# one sync and within the daily budget (all of them together cost 2 to 3 cents).
+# false = only running deals get them, at their weekly check.
+notes_for_saved_deals: true
+notes_per_run: 14
 
 # Claude model used for extraction. Override with the CLAUDE_MODEL repo variable.
 model: claude-haiku-5-5
@@ -161,8 +165,10 @@ edits_repo: coltenmorris/sponsor-tracker-edits
 # finish (usually minutes, at most batch_time_limit_minutes in total; the rest waits for the
 # next run). Threads are read side by side in waves of batch_wave_size, and the daily budget
 # is checked between waves, so a run can go over the budget by up to one wave.
-# Once a week each accepted deal that is still running is read again in full, to catch anything the
-# quick daily reads missed. At most one per sync, after new email, within the daily budget. 0 = off.
+
+# Once a week each accepted deal that is still running is checked against its whole thread, to
+# catch anything the quick daily reads missed. Skipped (and free) if no email came in since the
+# last check. At most one per sync, after new email, within the daily budget. 0 = off.
 recheck_live_deals_days: 7
 recheck_per_run: 1
 recheck_active_within_days: 60   # skip threads with no email in this long

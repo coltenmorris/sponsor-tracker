@@ -22,7 +22,7 @@ EDIT_STATUS = {"In progress": ("In progress", "Accepted"), "Completed": ("Comple
 
 _PAID = re.compile(r"payment (was |has been )?(received|arrived|confirmed|sent|completed|went through)"
                    r"|\b(been|was|got|were) paid\b|paid in full|\bpaid on\b|funds (received|arrived)", re.I)
-_NOT_PAID = re.compile(r"\b(not|never|no|yet to|awaiting|pending|until)\b[^.;]{0,35}"
+_NOT_PAID = re.compile(r"\b(not|never|no|yet to|awaiting|pending|until|once|after|when|upon|before)\b[^.;]{0,35}"
                        r"\b(paid|payment|confirm\w*|received|arrived)\b", re.I)
 _INVOICED = re.compile(r"\binvoic(e|ed|ing)\b|\bw-?9\b|routing number|bank details|paypal (request|invoice)"
                        r"|processing (the )?payment|payment (is )?(processing|being processed)", re.I)

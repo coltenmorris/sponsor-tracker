@@ -5,6 +5,7 @@ Every deal in a thread has a permanent number (deal_id). Your edits and payments
 """
 from __future__ import annotations
 
+import copy
 import re
 
 _MONTHS = {m: m[:3] for m in ("january february march april may june july august september october "
@@ -163,7 +164,8 @@ def fill_details(old: dict, new: dict) -> None:
     for k, done in (("draft_due_date", "draft_done"), ("post_due_date", "post_done")):
         if new.get(k) or not old.get(k) or k in cleared or new.get("status") in ("Completed", "Declined"):
             continue
-        if items and all(x.get(done) or (done == "draft_done" and x.get("post_done")) for x in items):
+        due = [x for x in items if x.get(k.removesuffix("_date"))] or items
+        if due and all(x.get(done) or (done == "draft_done" and x.get("post_done")) for x in due):
             continue  # empty because that step is finished
         new[k] = old[k]
 
@@ -177,8 +179,8 @@ def reconcile(data: dict, prev: dict | None, mode: str) -> None:
     "fresh": start over; only the permanent numbers carry on.
     """
     new = [d for d in data.get("deals") or [] if isinstance(d, dict)]
-    old = [d for d in (prev or {}).get("deals") or [] if isinstance(d, dict)]
-    m = match_deals(old, new, use_ids=mode == "update")
+    old = [copy.deepcopy(d) for d in (prev or {}).get("deals") or [] if isinstance(d, dict)]
+    m = match_deals(old, new, use_ids=mode != "fresh")
     for i, n in enumerate(new):
         n.pop("deal_id", None)
         if i in m:

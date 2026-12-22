@@ -37,7 +37,9 @@ Click any column heading to sort. Every row is one line; hover a cell to see the
 
 **Unanswered brand emails.** If a brand's email has been waiting on your reply for 14 days, the deal moves to **Awaiting reply** on the Unanswered tab, even in a conversation you already replied in. Replying moves it back. Change the wait with `needs_reply_unanswered_after_days`. The label always follows whoever sent the newest email: yours means **Waiting on brand**, theirs means **Needs reply**.
 
-**In-depth reading.** Any conversation with 2 or more emails (`careful_review_min_messages`) is read in depth every time it changes, in three Claude passes. First Claude lists every email in order (numbered #1, #2, ...) with what it changes: offers, counteroffers, agreements, drafts, posting, invoices, payments. Then it extracts the deals using that timeline, with strict rules that keep separate deals apart: a different price, product, campaign month, brief, contract or invoice, or new content after earlier content went live means a separate deal, and each deal keeps its own deliverables, dates and pay. Every offer for new content is its own deal even before it is agreed, and a package priced per piece (for example 3 videos at $1,000 each) is split into one deal per video. Finally it audits the result against the emails. Each deal records which emails it came from, shown as "From the emails" in the deal pop-up. This uses Haiku like everything else (set `careful_review_model` to use another model) and costs about a cent or less per update. Single outreach emails get the normal, cheaper read.
+**In-depth reading.** A conversation (2 or more emails, `careful_review_min_messages`) gets one full read when it starts and a second look that compares the result with every email. After that only new emails are read, and Claude answers with just what they add or change, so nothing already known is reworded or lost. For every email Claude writes a short note with each amount, date, percentage, condition and question in it; short emails are kept word for word. The tracker then looks for amounts, dates, percentages and lengths of time that the answer left out and adds those sentences exactly as written. Each deal also has its own fields for the product, usage rights, exclusivity, payment terms, what the content must include and revisions. All of it is in the deal pop-up, with questions that are still open, links to briefs and contracts, and **Email by email**.
+
+Strict rules keep separate deals apart: a different price, product, campaign month, brief, contract or invoice, or new content after earlier content went live, means a separate deal. Every offer for new content is its own deal even before it is agreed, and a package priced per piece (for example 3 videos at $1,000 each) is split into one deal per video.
 
 **Daily spending cap.** The tracker uses Claude Haiku by default and stops calling Claude once it has spent `daily_budget_usd` (5 cents) in a day, New York time. It counts the real token usage of every call. Emails it has not got to yet wait for the next run, so nothing is lost, only delayed. To allow more, raise the number in `config.yaml`.
 
@@ -45,13 +47,15 @@ Click any column heading to sort. Every row is one line; hover a cell to see the
 
 Before reading a conversation it estimates the cost, and only starts if that fits in what is left of the day's budget.
 
-**Weekly re-check.** Each accepted deal that is still running is read again in full once a week (`recheck_live_deals_days`), one per sync, after all new email and only if the budget has room. Everyday reads see only the new emails.
+**Weekly check.** Each accepted deal that is still running is checked against its whole thread once a week (`recheck_live_deals_days`), one per sync, after all new email and only if the budget has room. If no email came in since the last check there is nothing to catch, so it is skipped.
 
 **Steady deals.** Every deal keeps a permanent number, so your edits and payments stay on it when deals are added or renamed. A detail Claude leaves out of an answer is kept unless an email cancels it (`tracker/deals.py`).
 
 **Order of work.** Each sync reads the most important conversations first: deals that are agreed and still running, then conversations with new emails, then new conversations, and only then older backlog and one-time re-reads. So a live deal is never stuck behind the daily budget or the per-run call limit.
 
 **Promised draft dates.** If the notes for a deal say when a draft is coming (for example "creator promised first draft by Dec 12-13") but the draft due field is empty, the tracker fills it in from the notes, using the last day of a range. Drafts already sent or approved, and finished deals, are left alone.
+
+**Dates in words.** The site can only show and sort exact days, so "January 2027" becomes January 31 and "Jan 5-7" becomes January 7. What the email really said ("January 2027", "7 days after approval") stays next to **Deadlines** in the deal's pop-up.
 
 **Brand notes.** If the tracker gets a brand wrong, add a note under `brand_notes` in `config.yaml` in your own words (for example how many deals there really are). Claude treats the note as true when reading that brand's emails, while still taking dates, pay and deliverables from the emails. Adding, changing or removing a note re-reads that brand's threads once on the next sync.
 
@@ -63,13 +67,15 @@ Before reading a conversation it estimates the cost, and only starts if that fit
 
 ### Keeping the cost down
 
-- **Light read for pitches.** A brand email you have not replied to gets a short prompt and a small answer (brand, what they want, pay, scam signs). Once you reply, the thread gets one full read, and after that each new reply is read on its own with the saved record.
+- **Nothing is read twice.** Replies carry the emails before them. The tracker compares every line with the emails already in the thread and sends Claude only what is new, including answers typed inside a quoted email (`tracker/newtext.py`). Signatures, tracking links and invisible characters are left out too.
+- **Claude writes only what changed.** Writing costs five times as much as reading, so an answer holds the note for each new email and the details it changes. The rest of the deal stays as it was saved (`tracker/changes.py`).
+- **Light read for pitches.** A brand email you have not replied to gets a short prompt and a small answer (brand, what they want, pay, conditions, scam signs). Once you reply, the thread gets its full read. Agencies and apps that ask you to join them for brand work count as pitches too; newsletters, receipts and job emails do not.
 - **Prompt caching.** The instructions and answer format are the same on every call, so they are cached; repeat calls in a run pay a tenth of the price for that part.
 - **Batches.** With `use_batch_api: true` (the default), each round of Claude calls goes out as one Message Batch at half price. A run waits for its batches (usually minutes; at most `batch_time_limit_minutes`, after which the rest waits for the next run). Threads are read in waves of `batch_wave_size`, and the daily budget is checked between waves, so one run can go over the budget by up to one wave. Set `use_batch_api: false` to send calls one by one.
 
 ### Attachments
 
-Attached files are read along with the emails when they look like they matter for a deal: PDFs, Word documents (.docx) and text files whose name, or the email they came with, mentions an invoice, contract, agreement, brief, schedule, deadline, payment and so on. Their text is sent to Claude as part of that email, so amounts, invoice dates, deliverables and due dates that only appear in a document are picked up. Images, spreadsheets, old .doc files and files over 8 MB are skipped, and each file is cut to about 12,000 characters (30,000 per thread) to keep the cost down. Deals you had already replied to are checked once: only threads with a relevant attachment are read again.
+Attached files are read along with the emails when they look like they matter for a deal: PDFs, Word documents (.docx) and text files whose name, or the email they came with, mentions an invoice, contract, agreement, brief, schedule, deadline, payment and so on. Their text is sent to Claude as part of that email, so amounts, invoice dates, deliverables and due dates that only appear in a document are picked up. Images, spreadsheets, old .doc files and files over 8 MB are skipped, and each file is cut to about 40,000 characters (60,000 per thread). Links to Google Docs, Notion, DocuSign and similar are not opened, but they are listed in the deal pop-up. Deals you had already replied to are checked once: only threads with a relevant attachment are read again.
 
 ### Payments and your own changes
 

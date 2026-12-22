@@ -15,10 +15,11 @@ import zipfile
 from xml.etree import ElementTree
 
 log = logging.getLogger(__name__)
+logging.getLogger("pypdf").setLevel(logging.CRITICAL)  # it quotes damaged files, and the sync's log is public
 
 MAX_BYTES = 8 * 1024 * 1024        # skip anything bigger
-MAX_CHARS_EACH = 12000             # text kept per attachment
-MAX_CHARS_THREAD = 30000           # and per thread, newest emails first
+MAX_CHARS_EACH = 40000             # text kept per attachment: about 15 pages
+MAX_CHARS_THREAD = 60000           # and per thread, newest emails first
 MAX_PDF_PAGES = 25
 
 RELEVANT = re.compile(
@@ -91,7 +92,7 @@ def extract_text(data: bytes, filename: str, mime: str) -> str:
         else:
             return ""
     except Exception as e:  # a damaged or unusual file never stops the sync
-        log.warning("Could not read attachment %s: %s", filename, type(e).__name__)
+        log.warning("An attached file could not be read (%s)", type(e).__name__)  # the log is public: no names
         return ""
     text = re.sub(r"[ \t ]+", " ", text)
     text = re.sub(r"\n\s*\n+", "\n\n", text).strip()
@@ -114,7 +115,7 @@ def read_attachments(msgs: list, fetch) -> int:
             try:
                 raw = att.get("data") or (fetch(m.id, att["attachment_id"]) if att.get("attachment_id") else "")
             except Exception as e:
-                log.warning("Could not download attachment %s: %s", att.get("filename"), type(e).__name__)
+                log.warning("An attached file could not be downloaded (%s)", type(e).__name__)
                 continue
             if not raw:
                 continue

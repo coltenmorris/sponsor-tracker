@@ -7,13 +7,13 @@ from pathlib import Path
 import pytest
 
 
-from tracker.emailparse import parse_thread, strip_quoted
+from tracker.emailparse import parse_thread
 from tracker.main import keyword_regex, load_config, run
 from tracker.store import Store
 from tracker.verify import registrable, verify_sender
 
 ME = "me@gmail.com"
-CFG = load_config()
+CFG = {**load_config(), "notes_for_saved_deals": False}
 PLATFORMS = set(CFG["platform_domains"])
 PLAIN = {**CFG, "careful_review_min_messages": 10**6}  # careful review off: tests of the normal read
 
@@ -80,11 +80,6 @@ def test_registrable_multi_part_suffix():
 
 
 # ---------------------------------------------------------------- parsing
-def test_strip_quoted_reply():
-    t = "Sounds great, $800 works.\n\nOn Mon, Nov 30, 2026 at 9:00 AM Jen <jen@nike.com> wrote:\n> old text"
-    assert strip_quoted(t) == "Sounds great, $800 works."
-
-
 def test_html_body_and_link_domains():
     m = msgs(raw_msg("1", "t", "a@b.com", '<p>Hi</p><a href="https://www.nike.com/x">site</a><script>bad()</script>', html=True))[0]
     assert "Hi" in m.body and "bad" not in m.body and m.link_domains == ["nike.com"]
@@ -123,7 +118,7 @@ class FakeExtractor:
         if "Nike" not in text:
             return {"is_partnership": False, "reason_if_not": "newsletter", "deliverables": [], "red_flags": []}
         amt = 800 if "$800" in text else (500 if "$500" in text else None)
-        return {"is_partnership": True, "brand_name": "Nike", "official_domain": "nike.com",
+        out = {"is_partnership": True, "brand_name": "Nike", "official_domain": "nike.com",
                 "official_domain_source": "known", "via_agency_or_platform": False,
                 "company_type": "Public enterprise", "industry": "Athletic apparel",
                 "location": "Beaverton, OR, USA", "location_source": "known",
@@ -132,6 +127,10 @@ class FakeExtractor:
                 "compensation_currency": "USD", "compensation_type": "Flat fee",
                 "status": "Agreed" if amt == 800 else "Negotiating", "red_flags": [],
                 "creator_accepted": "Accepted" if amt == 800 else "Not yet"}
+        if (previous or {}).get("deals"):  # the whole record, with the newest deal brought up to date
+            new = {k: out[k] for k in ("compensation_amount", "status", "creator_accepted")}
+            out["deals"] = previous["deals"][:-1] + [{**previous["deals"][-1], **new}]
+        return out
 
 
 def test_end_to_end_new_then_update(tmp_path: Path):
@@ -667,11 +666,10 @@ def test_due_column_tooltip_and_coming_up(tmp_path):
 def test_long_thread_is_read_in_full_parts_in_order():
     from tracker.emailparse import thread_chunks
 
-    filler = "Lorem ipsum update on the shoot. " * 120  # ~4k chars per email
     raws = []
     for i in range(40):
         who = ME if i % 2 else "Mina <mina@drlathea.com>"
-        body = filler
+        body = filler = " ".join(f"Update {i}.{j} on the shoot." for j in range(150))  # ~4k chars per email
         if i == 3:
             body = "Dr. Althea Sept campaign: 1 Reel for $1,000, posted Sept 30. " + filler
         if i == 20:
@@ -680,12 +678,12 @@ def test_long_thread_is_read_in_full_parts_in_order():
             body = "Dr. Althea long-term proposal: 3 pieces for $3,000. " + filler
         raws.append(raw_msg(f"m{i}", "DA", who, body, ts=1_700_000_000_000 + i * 1000))
     msgs = msgs_ = parse_thread({"messages": raws})
-    chunks = thread_chunks(msgs, ME)
+    chunks = thread_chunks(msgs, ME, max_tokens=15000)
     assert len(chunks) >= 3 and all(len(c) <= 41000 for c in chunks)
     joined = "".join(chunks)
     assert all(t in joined for t in ("Sept campaign", "Nov campaign", "long-term proposal"))  # nothing dropped
     assert chunks[0].startswith("[Part 1 of") and joined.index("Sept campaign") < joined.index("Nov campaign")
-    assert len(thread_chunks(msgs_[:3], ME)) == 1 and not thread_chunks(msgs_[:3], ME)[0].startswith("[Part")
+    assert len(thread_chunks(msgs_, ME)) == 1 and not thread_chunks(msgs_, ME)[0].startswith("[Part")  # one read is enough
 
     class Recorder(FakeExtractor):
         def __init__(self):
@@ -699,7 +697,7 @@ def test_long_thread_is_read_in_full_parts_in_order():
 
     ex = Recorder()
     store = Store(state={})
-    run({**PLAIN, "max_llm_calls_per_run": 100}, FakeGmail({"DA": raws}), ex, store, check_dns=False)
+    run({**PLAIN, "max_llm_calls_per_run": 100, "max_tokens_per_read": 15000}, FakeGmail({"DA": raws}), ex, store, check_dns=False)
     assert len(ex.seen) == len(chunks)
     assert ex.seen[0][1] is False and all(p for _, p in ex.seen[1:])  # each part builds on the last
     assert [d["title"] for d in store.partnerships["DA"]["deals"]] == [f"part {i}" for i in range(1, len(chunks) + 1)]
@@ -726,46 +724,14 @@ def test_older_extraction_versions_are_rechecked_once():
     assert ex.calls == 1  # not again
 
 
-def test_deals_survive_answers_that_leave_them_out():
-    from tracker.main import ensure_deals, keep_earlier_deals
-
-    before = {"deals": [{"title": "Sept Reel", "status": "Completed"}, {"title": "Nov Reel", "status": "Completed"}]}
-    d = {"is_partnership": True, "deals": None}
-    keep_earlier_deals(d, before)
-    assert [x["title"] for x in d["deals"]] == ["Sept Reel", "Nov Reel"]
-    d = {"is_partnership": True, "deals": [{"title": "Nov Reel", "status": "Completed"}, {"title": "Long-term deal"}]}
-    keep_earlier_deals(d, before)  # model dropped Sept but kept Nov and added a new one
-    assert [x["title"] for x in d["deals"]] == ["Sept Reel", "Nov Reel", "Long-term deal"]
-    d = {"is_partnership": True, "deals": [{"title": "Sept Reel"}, {"title": "Nov Reel"}, {"title": "New"}]}
-    keep_earlier_deals(d, before)
-    assert len(d["deals"]) == 3  # nothing lost, nothing duplicated
+def test_a_partnership_always_has_a_deal():
+    from tracker.main import ensure_deals
 
     d = {"is_partnership": True, "deals": None, "status": "Negotiating", "compensation_amount": 3000,
          "creator_accepted": "Counter-offered", "partnership_type": "Paid sponsorship"}
     ensure_deals(d)
     assert d["deals"] == [{"status": "Negotiating", "compensation_amount": 3000, "creator_accepted": "Counter-offered",
                            "partnership_type": "Paid sponsorship", "title": "Paid sponsorship"}]
-
-
-def test_chunked_read_keeps_deals_when_a_part_returns_none():
-    filler = "Update on the shoot. " * 400
-    raws = [raw_msg(f"m{i}", "DA", ME if i % 2 else "mina@drlathea.com", f"Nike part {i} " + filler,
-                    ts=1_700_000_000_000 + i) for i in range(30)]
-
-    class Forgetful(FakeExtractor):
-        def __init__(self):
-            super().__init__(); self.n = 0
-
-        def extract(self, text, previous, today, note=None, **kw):
-            self.n += 1
-            out = super().extract("Nike " + text, previous, today)
-            out["deals"] = ([{"title": "Sept Reel", "status": "Completed", "creator_accepted": "Accepted",
-                              "compensation_amount": 1000}] if self.n == 1 else None)
-            return out
-
-    store = Store(state={})
-    run({**PLAIN, "max_llm_calls_per_run": 100}, FakeGmail({"DA": raws}), Forgetful(), store, check_dns=False)
-    assert [d["title"] for d in store.partnerships["DA"]["deals"]] == ["Sept Reel"]
 
 
 def test_needs_action_at_top_grouped_by_brand(tmp_path):
@@ -1003,8 +969,8 @@ def test_industry_is_not_tracked_or_shown(tmp_path):
 def test_long_thread_duplicates_are_consolidated_and_placeholders_dropped():
     from tracker.main import drop_empty_deals
 
-    filler = "Update on the shoot. " * 400
-    raws = [raw_msg(f"m{i}", "DA", ME if i % 2 else "mina@dralthea.com", f"Nike sponsorship part {i} " + filler,
+    raws = [raw_msg(f"m{i}", "DA", ME if i % 2 else "mina@dralthea.com",
+                    f"Nike sponsorship part {i} " + " ".join(f"Update {i}.{j} on the shoot." for j in range(300)),
                     ts=1_700_000_000_000 + i) for i in range(30)]
 
     class Renamer(FakeExtractor):
@@ -1015,7 +981,7 @@ def test_long_thread_duplicates_are_consolidated_and_placeholders_dropped():
         def extract(self, text, previous, today, note=None, **kw):
             self.n += 1
             out = super().extract("Nike " + text, previous, today)
-            out["deals"] = [
+            out["deals"] = ((previous or {}).get("deals") or []) + [  # what was known, plus this part's
                 {"title": f"Sept Reel (v{self.n})", "status": "Completed", "creator_accepted": "Accepted", "compensation_amount": 1000},
                 {"title": f"Nov Reel (v{self.n})", "status": "Completed", "creator_accepted": "Accepted", "compensation_amount": 1000},
                 {"title": f"New deal (v{self.n})", "status": "In progress", "creator_accepted": "Accepted", "deliverables": ["1 video"]},
@@ -1036,6 +1002,9 @@ def test_long_thread_duplicates_are_consolidated_and_placeholders_dropped():
     d = {"is_partnership": True, "deals": [{"title": "Deal 2 (completed)"}, {"title": "Real", "compensation_amount": 500}]}
     drop_empty_deals(d)
     assert [x["title"] for x in d["deals"]] == ["Real"]
+    d = {"deals": [{"title": "Gift box", "product": "Barrier Cream, 50 ml"}, {"title": "Real", "compensation_amount": 500}]}
+    drop_empty_deals(d)
+    assert len(d["deals"]) == 2  # a product or a condition is something too
 
 
 def test_brand_groups_start_collapsed_with_summary(tmp_path):
@@ -1231,8 +1200,8 @@ def test_single_deal_without_status_falls_back_to_the_thread():
 
 
 def test_careful_rules_cover_proposals_and_packages():
-    from tracker.extractor import CAREFUL, Extractor
-    assert "even if it is not agreed yet" in CAREFUL and "EACH piece as its own deal" in CAREFUL
+    from tracker.extractor import SYSTEM, Extractor
+    assert "even if it is not agreed yet" in SYSTEM and "EACH piece as its own deal" in SYSTEM
 
     class Client:
         def __init__(self): self.models = []
@@ -1318,7 +1287,7 @@ def test_call_cost_uses_prices_and_haiku_long_prompt_tier():
     assert call_cost("mystery-model", U(1_000_000, 0)) == 4.0  # unknown: counted at the high rate
 
 
-def test_in_depth_read_builds_a_timeline_first_and_passes_it_on():
+def test_in_depth_read_is_one_read_with_notes_and_one_check():
     raws = [raw_msg("t0", "TL", "Mina <mina@knock.kr>", "KNOCK sponsorship: 1 Reel for $1,500", ts=1_700_000_000_000),
             raw_msg("t1", "TL", ME, "Sounds good, agreed", ts=1_700_000_001_000)]
 
@@ -1327,20 +1296,19 @@ def test_in_depth_read_builds_a_timeline_first_and_passes_it_on():
             super().__init__(); self.log = []
 
         def timeline(self, text, today):
-            self.log.append(("timeline", "Email #2 of 2" in text))
-            return "#1 brand offered $1,500 for 1 Reel\n#2 ME agreed"
+            raise AssertionError("the notes are part of the first read; no separate timeline is paid for")
 
         def extract(self, text, previous, today, note=None, **kw):
-            self.log.append(("extract", kw.get("careful"), "#2 ME agreed" in (kw.get("timeline") or "")))
+            self.log.append(("extract", kw.get("careful"), "Email #2 of 2" in text))
             return super().extract("Nike " + text, previous, today)
 
-        def audit(self, text, record, today, note=None, timeline=None):
-            self.log.append(("audit", "#1 brand offered" in (timeline or "")))
+        def audit(self, text, record, today, note=None):
+            self.log.append(("audit", "Email #1 of 2" in text and "Email #2 of 2" in text))
             return record
 
     ex = Deep()
     run(CFG, FakeGmail({"TL": raws}), ex, Store(state={}), check_dns=False)
-    assert ex.log == [("timeline", True), ("extract", True, True), ("audit", True)]  # 2-email thread read in depth
+    assert ex.log == [("extract", True, True), ("audit", True)]  # 2-email thread read in depth
 
 
 def test_done_drafts_and_posts_are_not_shown_as_due():
@@ -1686,8 +1654,6 @@ def _answer(params):
     """What the fake Claude answers, by which tool was asked for."""
     name = params["tools"][0]["name"]
     text = params["messages"][-1]["content"]
-    if name == "record_timeline":
-        return _Msg(name, {"emails": [], "deals_found": []})
     if name == "record_pitch":
         return _Msg(name, {"is_partnership": "Nike" in text, "brand_name": "Nike", "official_domain": "nike.com",
                            "official_domain_source": "known", "via_agency_or_platform": False, "deliverables": ["1 Reel"],
@@ -1750,7 +1716,7 @@ def test_new_pitch_gets_light_read_then_full_read_after_reply():
              raw_msg("n2", "N", "a@nike.com", "Following up on Nike!", ts=1_700_000_100_000)]
     store = Store(state={"partnerships": {}})
     run(CFG, FakeGmail({"N": pitch}), ex, store, check_dns=False)
-    assert [c["tools"][0]["name"] for c in fake.created] == ["record_pitch"]  # one short call, not 3 careful passes
+    assert [c["tools"][0]["name"] for c in fake.created] == ["record_pitch"]  # one short call, not a full read
     rec = store.partnerships["N"]
     assert rec["light"] and rec["status"] == "Awaiting my reply" and rec["brand_name"] == "Nike"
     # a brand follow-up with no reply from you: still light
@@ -1780,9 +1746,9 @@ def test_batch_mode_groups_each_round_into_one_batch():
     stats = run(CFG, FakeGmail(threads), ex, store, check_dns=False)
     assert fake.created == []  # nothing sent one by one
     assert len(store.partnerships) == 6 and stats["errors"] == 0
-    # round 1: five pitches + the timeline of the long thread; round 2: its read; round 3: its audit
-    assert [len(b) for b in fake.batches_made] == [6, 1, 1]
-    assert ex.spent == pytest.approx(8 * (1000 * 0.10 + 100 * 0.50) / 1e6 * 0.5)
+    # round 1: five pitches + the read of the conversation; round 2: its second look
+    assert [len(b) for b in fake.batches_made] == [6, 1]
+    assert ex.spent == pytest.approx(7 * (1000 * 0.10 + 100 * 0.50) / 1e6 * 0.5)
 
 
 def test_unanswered_rows_open_details_and_short_flags(tmp_path):

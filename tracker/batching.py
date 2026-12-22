@@ -4,7 +4,7 @@ Each thread is handled by its own worker thread, running the normal code. Only o
 tracker code at a time (they share one lock), so nothing else needs to be thread-safe. When a
 worker calls Claude it parks its request and waits. Once every running worker is parked (or
 done), the parked requests go out together as one batch; when the batch ends, each worker gets
-its own result and carries on. A careful read (timeline, read, audit) is three rounds.
+its own result and carries on. A full read and its second look are two rounds.
 """
 from __future__ import annotations
 

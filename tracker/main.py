@@ -16,10 +16,12 @@ from pathlib import Path
 
 import yaml
 
+from . import notes as email_notes
+from .changes import COPIED, bare, slim
 from .deals import assign_ids, reconcile
-from .dates import fill_promised_drafts
+from .dates import fill_promised_drafts, tidy_dates
 from .attachments import read_attachments
-from .emailparse import parse_thread, render_thread_for_llm, thread_chunks
+from .emailparse import parse_thread, render_thread_for_llm, thread_chunks, tokens
 from .extractor import Extractor
 from .store import Store
 
@@ -39,8 +41,8 @@ def is_live(r: dict | None) -> bool:
         isinstance(d, dict) and d.get("status") in UNFINISHED_ACCEPTED for d in r.get("deals") or []))
 
 
-# Long threads (careful_review_min_messages or more emails) are read in full, from scratch, with
-# extra instructions and then audited in a second pass. Bump to re-read every long thread once.
+# Conversations (careful_review_min_messages or more emails) get a second look after their full read.
+# Bump to read every one of them again once.
 CAREFUL_VERSION = 3
 # Bump to re-read every accepted deal (finished ones too) once, for payment tracking.
 ATTACH_VERSION = 1   # 1: relevant attachments (invoices, contracts, briefs) are read too
@@ -132,7 +134,7 @@ def run(cfg: dict, gmail, extractor, store: Store, dry_run: bool = False, check_
                 and (r.get("status") in ACCEPTED_STATUSES
                      or any(isinstance(d, dict) and d.get("status") in ACCEPTED_STATUSES for d in r.get("deals") or []))}
     careful_min = int(cfg.get("careful_review_min_messages") or 2)
-    careful_chars = int(cfg.get("careful_review_max_chars") or 300000)
+    part_tokens = int(cfg.get("max_tokens_per_read") or 75000)
     refresh |= {tid for tid, r in store.partnerships.items()
                 if (r.get("message_count") or 0) >= careful_min
                 and r.get("careful_version", 0) < CAREFUL_VERSION}
@@ -149,7 +151,11 @@ def run(cfg: dict, gmail, extractor, store: Store, dry_run: bool = False, check_
         if (bn and r.get("note_hash") != bn[1]) or (not bn and r.get("note_hash")):
             refresh.add(tid)  # also when a note is removed, so the thread is read fresh without it
     recheck = weekly_recheck(cfg, store, now) - refresh
-    thread_ids = list(dict.fromkeys(carry + sorted(refresh) + listed + sorted(recheck)))
+    newest = lambda tids: sorted(tids, key=lambda t: store.partnerships[t].get("last_message_date") or "", reverse=True)  # noqa: E731
+    if cfg.get("notes_for_saved_deals"):  # once, a few per sync: conversations read before every email had a note
+        without = newest(tid for tid, r in store.partnerships.items() if r.get("i_replied") and not r.get("full_read_upto") and tid not in refresh)
+        recheck |= set(without[:int(cfg.get("notes_per_run") or len(without))])
+    thread_ids = list(dict.fromkeys(carry + sorted(refresh) + listed + newest(recheck)))
     pending: list[str] = []
     # Most important first, so the daily budget and call cap never hold back a live deal:
     # 0 deals that are agreed and still running, 1 tracked threads with new emails,
@@ -168,7 +174,10 @@ def run(cfg: dict, gmail, extractor, store: Store, dry_run: bool = False, check_
     thread_ids.sort(key=priority)
     kw = keyword_regex(cfg["keywords"])
     platforms = set(cfg.get("platform_domains", []))
-    stats = {"seen": len(thread_ids), "llm_calls": 0, "new": 0, "updated": 0, "ignored": 0, "errors": 0}
+    # facts: amounts, dates, percentages and lengths of time in the emails read; facts_added: the ones
+    # Claude's answers left out, kept word for word instead
+    stats = {"seen": len(thread_ids), "llm_calls": 0, "new": 0, "updated": 0, "ignored": 0, "errors": 0,
+             "facts": 0, "facts_added": 0}
     # Daily spending cap (New York days). Spend so far today is kept in the state file.
     budget = cfg.get("daily_budget_usd")
     day = now.astimezone(ZoneInfo("America/New_York")).date().isoformat()
@@ -190,7 +199,7 @@ def run(cfg: dict, gmail, extractor, store: Store, dry_run: bool = False, check_
         return True
 
     def estimate(calls: list[tuple[int, int]]) -> float:
-        """Estimated dollars for calls of (characters sent, tokens answered). Capped below the daily
+        """Estimated dollars for calls of (tokens sent, tokens answered). Capped below the daily
         budget, so one very long thread can still be read on a quiet day."""
         if budget is None or not hasattr(extractor, "estimate"):
             return 0.0
@@ -213,44 +222,41 @@ def run(cfg: dict, gmail, extractor, store: Store, dry_run: bool = False, check_
 
     def handle(tid: str) -> None:
         reserved = 0.0
-        rereading = tid in refresh or tid in recheck
         try:
             msgs = parse_thread(gmail.get_thread(tid))
             if not msgs:
                 return
             last = msgs[-1]
             prev = store.partnerships.get(tid)
-            if prev and prev.get("last_message_id") == last.id and not rereading:
+            if prev and prev.get("last_message_id") == last.id and tid not in refresh and tid not in recheck:
                 return  # nothing new
             ign = store.ignored.get(tid)
             if ign and ign.get("last_message_id") == last.id:
                 return
             if not prev and not looks_like_partnership(msgs, me, kw, cfg.get("exclude_senders", [])):
                 return
-            # A tracked thread with new replies is read from where the last read stopped: the saved
-            # record plus only the new emails (and their attachments), never the whole thread again.
+
+            # What to read. A pitch you have not replied to gets the light read. A conversation gets one
+            # full read when it starts; after that only its new emails are read, laid over the saved
+            # record. Once a week a running deal is checked against its whole thread.
             ids = [m.id for m in msgs]
-            new_from = None
-            if prev and prev.get("last_message_id") in ids:
-                after_last = ids.index(prev["last_message_id"]) + 1
-                if tid in recheck:
-                    whole = sum(len(m.body[:15000]) for m in msgs)
-                    if not reserve(estimate([(whole, 4000)] * 3)):
-                        if after_last == len(msgs):
-                            return  # no room today; still due, so the next run tries again
-                        rereading = False  # read just the new emails instead
-                    else:
-                        reserved = estimate([(whole, 4000)] * 3)
-                if not rereading:
-                    new_from = after_last
-            # A pitch you have not replied to gets the light read; once you reply, the whole thread
-            # gets one full read, then new replies are read on their own as usual.
+            new_from = ids.index(prev["last_message_id"]) + 1 if prev and prev.get("last_message_id") in ids else None
             light = (hasattr(extractor, "pitch") and not any(m.from_email == me for m in msgs)
                      and (not prev or bool(prev.get("light"))))
-            if prev and prev.get("light") and not light:
-                new_from = None
-            to_read = msgs[new_from:] if new_from is not None and not light else msgs
-            n_files = read_attachments(to_read, gmail.get_attachment) if hasattr(gmail, "get_attachment") else 0
+            if tid in refresh or (prev and prev.get("light") and not light):
+                new_from = None  # everything, from scratch
+            check = tid in recheck and new_from is not None
+            if check:
+                ask = email_notes.needed(msgs, 0, prev.get("email_notes"))
+                need = estimate([(sum(tokens(m.body[:15000]) for m in msgs) + tokens(str(slim(prev))), 500 + 90 * len(ask))])
+                if reserve(need):
+                    reserved = need
+                elif new_from == len(msgs):
+                    return  # no room today; still due, so the next run tries again
+                else:
+                    check = False  # read just the new emails instead
+            start = 0 if check or new_from is None else new_from  # the first email to read
+            n_files = read_attachments(msgs[start:], gmail.get_attachment) if hasattr(gmail, "get_attachment") else 0
             if n_files and VERBOSE:
                 log.info("Read %d attached file(s)", n_files)
             if tid in attach_check and prev and prev.get("last_message_id") == last.id and not n_files:
@@ -260,92 +266,68 @@ def run(cfg: dict, gmail, extractor, store: Store, dry_run: bool = False, check_
                 pending.append(tid)
                 return
 
-            previous = {k: v for k, v in (prev or {}).items() if k not in ("history", "verification", "next_deal_id", "full_read_at")} or None
+            saved = {k: v for k, v in (prev or {}).items() if k not in ("history", "verification", "next_deal_id", "full_read_at")} or None
             inbound0 = next((m for m in msgs if m.from_email != me), msgs[0])
             bn = brand_note(notes, (prev or {}).get("brand_name"), inbound0.from_name, msgs[0].subject)
             note = bn[0] if bn else None
-            careful = len(msgs) >= careful_min
-            if light:
-                text = render_thread_for_llm(msgs, me, max_chars=30000, per_message=4000)
-                cost = estimate([(len(text), 800)])
-            elif new_from is not None:
-                # Only the new emails, with the one before for context; the record carries the rest.
-                recent = msgs[max(new_from - 1, 0):]
-                text = ("[Only the newest emails of this thread are shown; everything earlier is already in the "
-                        "previous record. Update it with what these add.]\n\n"
-                        + render_thread_for_llm(recent, me, max_chars=120000, per_message=15000))
-                cost = estimate([(len(text) + len(str(previous)), 2500)])
+            in_depth = len(msgs) >= careful_min
+            had = (prev or {}).get("email_notes") or []
+            ask = email_notes.needed(msgs, start, had if check else None)  # emails Claude writes a note for
+            update = start > 0
+            if light or update:
+                text = render_thread_for_llm(msgs, me, start=start if light else start - 1)
+                calls = [(tokens(text) + (tokens(str(slim(saved))) if update else 0), 500 if light else 400 + 90 * len(ask))]
             else:
-                chunks = (thread_chunks(msgs, me, max_chars=careful_chars, per_message=15000) if careful
-                          else thread_chunks(msgs, me))
-                cost = estimate([(len(c), 4000) for c in chunks] * (3 if careful and len(chunks) == 1 else 1))
+                parts = thread_chunks(msgs, me, max_tokens=part_tokens)
+                check = check and len(parts) == 1 and hasattr(extractor, "audit")
+                calls = [(tokens(p), 1200 + 90 * len(ask)) for p in parts]
+                if not check and in_depth and len(parts) == 1:
+                    calls += [(calls[0][0] + 1200, 500)]
             if not reserved:
+                cost = estimate(calls)
                 if not reserve(cost):
                     pending.append(tid)
                     held["threads"] += 1
                     return
                 reserved = cost
+
+            today = now.date().isoformat()
             mode = "update"  # how the answer is lined up with the saved deals (see deals.reconcile)
+            stats["llm_calls"] += 1
             if light:
-                stats["llm_calls"] += 1
-                data = extractor.pitch(text, now.date().isoformat())
-                mode = "fresh"  # the whole pitch was read again
-            elif new_from is not None:
-                stats["llm_calls"] += 1
+                data = extractor.pitch(text, today, **({"previous": saved} if update else {}))
+                mode = "fresh"  # a pitch is always one deal
+            elif update:
+                # Only the new emails, with the one before for context; the record carries the rest.
                 if VERBOSE:
-                    log.info("Reading %d new email(s) of a tracked thread", len(msgs) - new_from)
-                data = extractor.extract(text, previous, now.date().isoformat(), note=note)
-            elif careful:
-                # Long thread: read every email in full, from scratch, then audit the result.
+                    log.info("Reading %d new email(s) of a tracked thread", len(msgs) - start)
+                data = extractor.extract(text, saved, today, note=note, new=(start + 1, len(msgs)),
+                                         earlier=email_notes.earlier(msgs, had, start - 1), notes_for=ask)
+            elif check:
+                data = extractor.audit(parts[0], saved, today, note=note, notes_for=ask)
+                mode = "recheck"
+            else:
+                # The whole thread, from scratch (old mistakes do not leak back in), then a second look.
                 mode = "fresh" if tid in refresh or (prev or {}).get("light") else "recheck"
-                if VERBOSE:
-                    log.info("Careful read of a %d-email thread (%d part(s))", len(msgs), len(chunks))
-                previous = None
-                data = None
-                timeline = None
-                if len(chunks) == 1 and hasattr(extractor, "timeline"):
+                data = {k: prev[k] for k in BRAND_FACTS if prev.get(k)} if prev else None
+                for i, p in enumerate(parts):
+                    stats["llm_calls"] += i > 0
+                    data = extractor.extract(p, data or None, today, note=note, careful=in_depth,
+                                             notes_for=[n for n in ask if f"--- Email #{n} of" in p])
+                if len(parts) > 1 and len(data.get("deals") or []) > 1 and hasattr(extractor, "consolidate"):
+                    # parts can name the same deal differently; merge them into one entry per real deal
+                    stats["llm_calls"] += 1
+                    data["deals"] = extractor.consolidate(data, today, note=note)
+                elif len(parts) == 1 and in_depth and data.get("is_partnership") and hasattr(extractor, "audit"):
                     stats["llm_calls"] += 1
                     try:
-                        timeline = extractor.timeline(chunks[0], now.date().isoformat()) or None
-                    except Exception:
-                        log.warning("Timeline pass failed for one thread; reading without it")
-                for chunk in chunks:
-                    stats["llm_calls"] += 1
-                    before = data
-                    data = extractor.extract(chunk, before, now.date().isoformat(), note=note, careful=True,
-                                             **({"timeline": timeline} if timeline else {}))
-                    keep_earlier_deals(data, before)
-                if len(chunks) > 1 and len(data.get("deals") or []) > 1 and hasattr(extractor, "consolidate"):
-                    stats["llm_calls"] += 1
-                    data["deals"] = extractor.consolidate(data, now.date().isoformat(), note=note)
-                if len(chunks) == 1 and hasattr(extractor, "audit"):
-                    stats["llm_calls"] += 1
-                    try:
-                        checked = extractor.audit(chunks[0], data, now.date().isoformat(), note=note,
-                                                  **({"timeline": timeline} if timeline else {}))
+                        checked = extractor.audit(parts[0], data, today, note=note)
                         if checked.get("deals"):
                             data = checked
                     except Exception:
-                        log.warning("Audit pass failed for one thread; keeping the first read")
-            else:
-                # First read or re-check: read the whole thread, part by part, oldest first, so
-                # earlier deals in a long conversation are not missed.
-                if len(chunks) > 1 and VERBOSE:
-                    log.info("Reading %d parts of a long thread", len(chunks))
-                if prev and rereading:
-                    # re-checks start fresh, so old blended values do not leak back in
-                    previous = None
-                    mode = "fresh" if tid in refresh else "recheck"
-                data = None
-                for chunk in chunks:
-                    stats["llm_calls"] += 1
-                    before = data if data is not None else previous
-                    data = extractor.extract(chunk, before, now.date().isoformat(), note=note)
-                    keep_earlier_deals(data, before)
-                if len(chunks) > 1 and data and len(data.get("deals") or []) > 1 and hasattr(extractor, "consolidate"):
-                    # parts can name the same deal differently; merge them into one entry per real deal
-                    stats["llm_calls"] += 1
-                    data["deals"] = extractor.consolidate(data, now.date().isoformat(), note=note)
+                        log.warning("The second look failed for one thread; keeping the first read")
+            written = datetime.fromisoformat(last.date_iso).date() if last.date_iso else now.date()
+            tidy_dates(data, written)
             # numbers from before a pitch became a conversation start over (its one deal was number 0)
             known = None if prev and prev.get("light") and not light else prev
             reconcile(data, known, mode)
@@ -361,7 +343,11 @@ def run(cfg: dict, gmail, extractor, store: Store, dry_run: bool = False, check_
                 enforce_acceptance(deal)
             fix_waiting_status(data, last_from_me=last.from_email == me)
             # a draft date promised in the notes fills an empty draft due field
-            fill_promised_drafts(data, ref=(last.date_iso or "")[:10] or None)
+            fill_promised_drafts(data, ref=written.isoformat())
+
+            entries, found, added = email_notes.build(msgs, me, had, data.pop("notes", None), data, start, pitch=light)
+            stats["facts"] += found
+            stats["facts_added"] += added
 
             if not data.get("is_partnership"):
                 if prev:  # once tracked, keep tracking; just refresh
@@ -396,8 +382,10 @@ def run(cfg: dict, gmail, extractor, store: Store, dry_run: bool = False, check_
                 "careful_version": CAREFUL_VERSION if (len(msgs) >= careful_min or light) else 0,
                 "light": light,
                 "next_deal_id": next_deal_id,
-                "full_read_at": (now.isoformat() if new_from is None and not light
-                                 else (prev or {}).get("full_read_at")),
+                "full_read_at": now.isoformat() if not start and not light else (prev or {}).get("full_read_at"),
+                "full_read_upto": last.id if not start and not light else (prev or {}).get("full_read_upto"),
+                "email_notes": entries,
+                "contact": f"{inbound[-1].from_name} <{inbound[-1].from_email}>".strip() if inbound else None,
                 "note_hash": bn[1] if bn else None,
             }
             changes = store.upsert(tid, data, ver, meta)
@@ -453,6 +441,10 @@ def run(cfg: dict, gmail, extractor, store: Store, dry_run: bool = False, check_
     store.state["last_run"] = now.replace(microsecond=0).isoformat()
     store.state["spend"] = {"day": day, "usd": round(spent_today(), 6)}
     stats["spent_today_usd"] = round(spent_today(), 4)
+    if getattr(extractor, "used", None):
+        log.info("Claude: %s", "; ".join(
+            f"{kind} {u['calls']} call{'s' if u['calls'] != 1 else ''}, {u['in']:,} in, {u['out']:,} out, ${u['usd']:.4f}"
+            for kind, u in extractor.used.items()))
     store.prune_ignored()
     return stats
 
@@ -466,52 +458,29 @@ def weekly_recheck(cfg: dict, store: Store, now: datetime) -> set[str]:
     cutoff = (now - timedelta(days=days)).isoformat()
     active = (now - timedelta(days=int(cfg.get("recheck_active_within_days") or 60))).isoformat()
     due = [(r.get("full_read_at") or "", tid) for tid, r in store.partnerships.items()
-           if is_live(r) and (r.get("full_read_at") or "") < cutoff and (r.get("last_message_date") or "") > active]
+           if is_live(r) and (r.get("full_read_at") or "") < cutoff and (r.get("last_message_date") or "") > active
+           # nothing came in since the last full read: there is nothing the quick reads could have missed
+           and not (r.get("full_read_upto") and r["full_read_upto"] == r.get("last_message_id"))]
     return {tid for _, tid in sorted(due)[:int(cfg.get("recheck_per_run") or 1)]}
 
 
-DEAL_KEYS = ["partnership_type", "deliverables", "deliverable_items", "draft_due_date", "post_due_date",
-             "start_date", "end_date", "deadlines_text", "compensation_amount", "compensation_currency",
-             "compensation_type", "compensation_text", "status", "creator_accepted", "acceptance_evidence",
-             "accepted_date"]
-
-
-def keep_earlier_deals(data: dict | None, before: dict | None) -> None:
-    """If an answer leaves out deals that were already known, keep them: append any earlier deals
-    whose titles are missing, ahead of the new ones (deals are oldest first)."""
-    if not data or not before:
-        return
-    old = [d for d in (before.get("deals") or []) if isinstance(d, dict)]
-    new = [d for d in (data.get("deals") or []) if isinstance(d, dict)]
-    if not old:
-        return
-    if not new:
-        data["deals"] = old
-        return
-    titles = {(d.get("title") or "").strip().lower() for d in new}
-    missing = [d for d in old if (d.get("title") or "").strip().lower() not in titles and d.get("title")]
-    if missing:  # losing a real deal is worse than an occasional duplicate if the model renames one
-        data["deals"] = missing + new
+# Known about the brand before a conversation starts, so the first full read does not write it again
+BRAND_FACTS = ["brand_name", "official_domain", "official_domain_source", "agency_name", "agency_domain", "company_type", "location"]
 
 
 def drop_empty_deals(data: dict | None) -> None:
-    """Remove deals with nothing in them (no pay, deliverables, dates or acceptance): they are
-    placeholders, not deals."""
-    if not data or not data.get("deals"):
-        return
-    def has_content(d):
-        return any(d.get(k) for k in ("compensation_amount", "compensation_text", "deliverables", "deliverable_items",
-                                       "start_date", "end_date", "draft_due_date", "post_due_date",
-                                       "acceptance_evidence", "accepted_date"))
-    kept = [d for d in data["deals"] if isinstance(d, dict) and has_content(d)]
-    data["deals"] = kept
+    """Remove new entries that are only a name and a status: they are placeholders, not deals.
+    A saved deal stays, and so does a thread's only one."""
+    deals = [d for d in (data or {}).get("deals") or [] if isinstance(d, dict)]
+    if deals:
+        data["deals"] = [d for d in deals if d.get("deal_id") is not None or not bare(d)] or deals[-1:]
 
 
 def ensure_deals(data: dict | None) -> None:
     """Never leave a partnership without a deals list: build one deal from the top-level fields."""
     if not data or not data.get("is_partnership") or data.get("deals"):
         return
-    deal = {k: data.get(k) for k in DEAL_KEYS if k in data}
+    deal = {k: data.get(k) for k in COPIED if k in data}
     deal["title"] = data.get("partnership_type") or "Deal"
     data["deals"] = [deal]
 

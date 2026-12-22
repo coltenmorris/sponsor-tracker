@@ -75,6 +75,17 @@ def test_left_out_details_are_kept_but_cancelled_ones_go():
     assert not merged(saved(B), [done])["deals"][0].get("post_due_date")  # posted, so nothing is due
 
 
+def test_lining_up_deals_leaves_the_saved_record_alone():
+    prev = saved({"title": "A", "creator_accepted": "Accepted", "deliverable_items": [{"item": "1 Reel", "draft_due": None}]},
+                 {"title": "B", "creator_accepted": "Accepted", "deliverable_items": [{"item": "1 Story"}]})
+    before = copy.deepcopy(prev)
+    out = merged(prev, [{"deal_id": 0, "title": "A"}])
+    for d in out["deals"]:  # later steps fill in dates and statuses
+        d["status"] = "Agreed"
+        d["deliverable_items"][0]["draft_due"] = "2027-01-03"
+    assert prev == before  # or the change log would miss it
+
+
 def test_full_recheck_corrects_dates_and_keeps_payments():
     dup = {**B, "title": "December Barrier Reel"}
     data = merged(saved(B, dup), [{**B, "title": "Dec Barrier Reel", "post_due_date": "2026-12-20", "payment_history": []}],
@@ -114,10 +125,18 @@ def test_weekly_recheck_one_per_run_and_not_again_for_a_week():
     old = (datetime.now(timezone.utc) - timedelta(days=8)).isoformat()
     for r in store.partnerships.values():
         r["full_read_at"] = old
-    for expect in (3, 4, 4):
+    run(cfg, gm, ex, store, check_dns=False)
+    assert len(ex.seen) == 2  # a week later, but no email came in since: nothing to catch
+    for t, raws in gm.threads.items():
+        raws.append(raw_msg(f"{t}c", t, "jen@nike.com", "Nike: great, $800", ts=int(datetime.now().timestamp() * 1000) + 5))
+    cfg["recheck_live_deals_days"] = 0
+    run(cfg, gm, ex, store, check_dns=False)
+    assert len(ex.seen) == 4 and not any(careful for _, careful in ex.seen[2:])  # just the new emails
+    cfg["recheck_live_deals_days"] = 7
+    for expect in (5, 6, 6):
         run(cfg, gm, ex, store, check_dns=False)
         assert len(ex.seen) == expect
-    assert all(careful for _, careful in ex.seen[2:])
+    assert all(careful for _, careful in ex.seen[4:])
 
 
 def test_recheck_without_room_reads_only_the_new_email():
@@ -127,10 +146,11 @@ def test_recheck_without_room_reads_only_the_new_email():
     run(cfg, gm, ex, store, check_dns=False)
     store.partnerships["T1"]["full_read_at"] = ""
     store.state["spend"]["usd"] = 0.03
-    ex.est = 0.01  # three calls would not fit, one does
+    ex.est = 0.021  # does not fit in what is left of today's $0.05
     run(cfg, gm, ex, store, check_dns=False)
     assert len(ex.seen) == 1 and store.state["pending"] == []  # nothing new: wait, still due
     thread.append(raw_msg("T1c", "T1", "jen@nike.com", "Nike: the brief is attached $800", ts=1_990_000_000_000))
+    ex.estimate = lambda sent, out: 0.021 if out == 1500 else 0.001  # the check does not fit, the new email does
     run(cfg, gm, ex, store, check_dns=False)
     assert len(ex.seen) == 2 and not ex.seen[-1][1]
 

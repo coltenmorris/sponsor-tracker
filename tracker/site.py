@@ -147,7 +147,11 @@ DEAL_ONLY = {
     "start_date", "end_date", "deadlines_text", "compensation_amount", "compensation_currency",
     "compensation_type", "compensation_text", "status", "creator_accepted", "acceptance_evidence", "accepted_date",
     "source_emails", "payment_status", "invoiced_date", "paid_date", "payment_history",
+    "product", "usage_rights", "exclusivity", "payment_terms", "must_include", "revisions",
 }
+# Shown in the pop-up when an email says anything about them
+TERM_LABELS = [("product", "Product"), ("usage_rights", "Usage rights"), ("exclusivity", "Exclusivity"),
+               ("payment_terms", "Payment terms"), ("must_include", "Must include"), ("revisions", "Revisions")]
 
 
 def deal_rows(record: dict) -> list[dict]:
@@ -454,6 +458,14 @@ def _due_cell(nb: list[tuple[str, str]], final: str | None, did: str) -> str:
     return _td(body, sort=nb[0][0], raw=True, title="Tap a date for the full deliverables", cls="c-due")
 
 
+def _email_notes(r: dict) -> list[dict]:
+    """The saved notes of the emails about this deal, newest first. An email that is not about a
+    certain deal goes with the thread's newest one."""
+    newest = r.get("_deal_i", 0) == r.get("_deal_n", 1) - 1
+    notes = [m for m in r.get("email_notes") or [] if (r.get("deal_id") in m["deals"] if m.get("deals") else newest)]
+    return notes[::-1]
+
+
 def deal_details(r: dict) -> dict:
     """Everything the pop-up shows for one deal (plain data; the browser inserts it as text)."""
     items = []
@@ -472,7 +484,17 @@ def deal_details(r: dict) -> dict:
                 it[k] = _date(it[k]) if _iso(it[k]) else it[k]
     label, _ = pay_short(r)
     st = norm_status(r)
+    notes = _email_notes(r)
+    emails = [{"date": _date(m["date"]) if _iso(m.get("date")) else "", "from": "You" if m.get("from") == "ME" else m.get("from") or "",
+               "text": m.get("note") or m.get("begins") or "", "more": m.get("more") or [], "files": m.get("files") or []} for m in notes]
     return {
+        "terms": [[name, str(r[k])] for k, name in TERM_LABELS if r.get(k)],
+        "questions": [] if st in ("Completed", "Declined") else
+        [re.sub(r"^(ME|Creator)\b", "You", str(q)) for q in r.get("open_questions") or [] if q],
+        "emails": [m for m in emails if m["text"] or m["more"] or m["files"]],
+        "docs": [] if scam_flag(r) and not is_accepted(r) else [[x["label"], x["url"], _date(m["date"])] for m in notes for x in m.get("docs") or []
+                                         if str(x.get("url")).startswith("https://")],
+        "contact": re.sub(r"\s*<([^>]*)>", r", \1", r.get("contact") or (r.get("verification") or {}).get("sender") or "").strip(", "),
         "brand": r.get("brand_name") or "Unknown brand",
         "deal": r.get("title") or "",
         "status": STATUS_LABEL.get(st, st),
@@ -491,7 +513,7 @@ def deal_details(r: dict) -> dict:
                  if r.get("_section") == "unanswered" and r.get("i_replied") and r.get("last_from_me") is False
                  else r.get("next_step") or ""),
         "summary": r.get("summary") or "",
-        "sources": r.get("source_emails") or "",
+        "sources": "" if emails else r.get("source_emails") or "",
         "agency": r.get("agency_name") or "",
         "gmail": f"https://mail.google.com/mail/#all/{r.get('thread_id')}",
         **_payment_details(r),
@@ -937,10 +959,17 @@ SCRIPT = """
     }
     var dl = el('dl', 'pop-dl');
     row(dl, 'Pay', d.pay); row(dl, 'Deadlines', d.deadlines); row(dl, 'You agreed', d.accepted);
-    row(dl, 'Next step', d.next); row(dl, 'Agency', d.agency); row(dl, 'Summary', d.summary);
+    row(dl, 'Next step', d.next); rows(dl, 'Still open', d.questions);
+    d.terms.forEach(function (t) { row(dl, t[0], t[1]); });
+    rows(dl, 'Documents', d.docs.map(function (x) {
+      var a = el('a', null, x[0]); a.href = x[1]; a.target = '_blank'; a.rel = 'noopener noreferrer';
+      var s = el('span'); s.appendChild(a); s.appendChild(el('span', 'pm-date', ' ' + x[2])); return s;
+    }));
+    row(dl, 'Agency', d.agency); row(dl, 'Contact', d.contact); row(dl, 'Summary', d.summary);
     row(dl, 'From the emails', d.sources);
     if (d.flag) row(dl, d.flag, d.flagwhy);
     body.appendChild(dl);
+    if (d.emails.length) body.appendChild(emailList(d.emails));
     if (d.others && d.others.length) body.appendChild(otherDeals(d));
     if (RD && RD.brands[id] !== undefined) body.appendChild(reelBlock(id));
     if (d.editable) body.appendChild(payBlock(id, d));
@@ -948,6 +977,26 @@ SCRIPT = """
     body.appendChild(a);
     if (!pop.open) { if (pop.showModal) pop.showModal(); else pop.setAttribute('open', ''); }
     pop.scrollTop = 0; body.scrollTop = 0;
+  }
+  // Several lines (text or links) under one label
+  function rows(dl, k, list) {
+    if (!list.length) return;
+    var dd = el('dd'); list.forEach(function (x) { dd.appendChild(typeof x === 'string' ? el('div', null, x) : el('div').appendChild(x).parentNode); });
+    dl.appendChild(el('dt', null, k)); dl.appendChild(dd);
+  }
+  // What each email said, newest first; closed until it is opened
+  function emailList(list) {
+    var box = el('details', 'pop-mails'), ol = el('ol');
+    box.appendChild(el('summary', null, 'Email by email (' + list.length + ')'));
+    list.forEach(function (m) {
+      var li = el('li'), top = el('div', 'pm-top');
+      top.appendChild(el('span', 'pm-from', m.from)); top.appendChild(el('span', 'pm-date', m.date)); li.appendChild(top);
+      if (m.text) li.appendChild(el('p', null, m.text));
+      m.more.forEach(function (s) { li.appendChild(el('blockquote', null, s)); });
+      if (m.files.length) li.appendChild(el('p', 'pm-files', 'Attached: ' + m.files.join(', ')));
+      ol.appendChild(li);
+    });
+    box.appendChild(ol); return box;
   }
   // The brand's other deals: ones on this page open here, the rest open on their own page
   function otherDeals(d) {

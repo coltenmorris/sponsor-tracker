@@ -445,6 +445,23 @@ details.finished > summary::-webkit-details-marker { display: none; }
 details.finished > summary h2::after { content: "Show"; font-size: .92rem; font-weight: 500; letter-spacing: 0; color: var(--fern); }
 details.finished[open] > summary h2::after { content: "Hide"; }
 
+/* Pop-up: what each email said */
+.pop-dl dd > div + div { margin-top: 4px; }
+.pop-dl dd { overflow-wrap: anywhere; }
+.pop-mails { margin: 0 0 18px; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+.pop-mails summary { display: flex; align-items: center; justify-content: space-between; min-height: 44px; font-size: .92rem; font-weight: 600; cursor: pointer; list-style: none; }
+.pop-mails summary::-webkit-details-marker { display: none; }
+.pop-mails summary::after { content: "Show"; font-weight: 500; color: var(--fern); }
+.pop-mails[open] summary::after { content: "Hide"; }
+.pop-mails ol { list-style: none; margin: 0 0 6px; padding: 0; }
+.pop-mails li { padding: 12px 0; border-top: 1px solid var(--rule); font-size: .92rem; overflow-wrap: anywhere; }
+.pm-top { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 4px; }
+.pm-from { font-weight: 600; }
+.pm-date { flex: none; color: var(--stone); font-size: .85rem; }
+.pop-mails p { margin: 0; }
+.pop-mails blockquote { margin: 6px 0 0; padding-left: 10px; border-left: 2px solid var(--rule); color: var(--stone); font-size: .88rem; }
+.pop-mails .pm-files { margin-top: 6px; color: var(--stone); font-size: .85rem; }
+
 /* Pop-up: the brand's other deals */
 .pop-others { margin: 18px 0; }
 .po-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 4px 14px; align-items: center; width: 100%; min-height: 44px; padding: 8px 0;
