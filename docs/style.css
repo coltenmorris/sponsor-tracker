@@ -98,7 +98,7 @@ a.stat:hover .stat-l { color: var(--mist); }
 .chip + .chip { border-left: 1px solid var(--rule); }
 .chip span { margin-left: 6px; color: var(--stone); opacity: .8; }
 .chip:hover { color: var(--mist); }
-.due-filter { margin: 1rem 0 .4rem; }
+.due-filter { margin: 1rem 0 14px; }
 .chip.on { background: var(--mist); color: var(--abyss); }
 .chip.on span { color: var(--abyss); opacity: .75; }
 

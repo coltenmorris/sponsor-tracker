@@ -1,7 +1,7 @@
 # Where deal data is saved.
-#   true:  every sync commits PARTNERSHIPS.md and data/ to this repo, so
-#          ANYONE who can see the repo sees every deal. On a public repo that is
-#          the whole internet. The Google Sheet is optional (also updated if set).
+#   true:  every sync commits the deals to this repo, encrypted with the SITE_PASSWORD secret (vault/*.enc).
+#          On a public repo anyone can download those files, but not read them without the password.
+#          The Google Sheet is optional (also updated if set).
 #   false: nothing about your deals is ever written to the repo; everything goes
 #          to your Google Sheet only (GOOGLE_SHEET_ID secret required).
 save_deals_to_repo: true
@@ -10,7 +10,7 @@ save_deals_to_repo: true
 initial_lookback_days: 60
 
 # Each run re-checks a little before the previous run, so nothing slips through
-# between scheduled runs (GitHub schedules can start a few minutes late).
+# between runs. A run that starts hours late, as GitHub's often do, still sees every email.
 lookback_overlap_minutes: 90
 
 # Spending cap per day (New York time), in US dollars, counted from the token usage of
@@ -50,7 +50,7 @@ model: claude-haiku-5-5
 include_spam: false
 
 # A NEW thread is only sent to Claude if an inbound message contains one of these.
-# Threads already being tracked are always re-read when new replies arrive,
+# In threads already being tracked every new reply is read,
 # even if the reply says nothing but "sounds good".
 keywords:
   - sponsor

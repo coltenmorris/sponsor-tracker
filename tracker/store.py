@@ -219,5 +219,4 @@ def _cell(v) -> str:
 
 
 def _risky(r: dict) -> bool:
-    s = r.get("verification", {}).get("score")
-    return (isinstance(s, int) and s < 40) or bool(r.get("red_flags"))
+    return (r.get("verification") or {}).get("label") in ("Suspicious", "Likely scam")

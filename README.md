@@ -27,11 +27,11 @@ Every sync also rebuilds a two-page deal board in `docs/`, served at **https://w
 | **Deals** (`index.html`) | Summary numbers; **Active** and **Completed** deals (you agreed to both the pay and the deliverables; hover the status to see your reply); **In discussion** (you replied, but no final terms agreed) |
 | **Unanswered** (`unanswered.html`) | One table with filters: **Awaiting reply**, **Declined**, **Went quiet** |
 
-Click any column heading to sort. Every row is one line; hover a cell to see the full text, and click a brand to open the email thread. Scam checks still run, but are not shown on the site; the sender score and red flags are kept in `data/partnerships.csv` and `PARTNERSHIPS.md`. On phones, less important columns are hidden.
+Click any column heading to sort. Hover a cell to see its full text, and click a brand for the details, with a link to the email thread. Unanswered emails that look risky carry a **Check sender** or **Possible scam** label; hover it for the reason ([how it is worked out](#sender-check)). On smaller screens, less important columns are hidden.
 
 **Accepted is strict.** A deal counts as accepted only when a message from your account explicitly agrees to both the compensation and the deliverables (or you proposed exact terms and the brand accepted them unchanged). Interest, questions, rate cards or a brand saying "we would love to work with you" do not count, and any later change to the terms you have not re-confirmed moves it back to In discussion.
 
-**Deadlines.** For every deliverable, the tracker pulls out when a draft is due to the brand and when the final post must go live (plus how long it has to stay up, if stated). The **Next due** column shows the next draft date and the next posting date as two bubbles, amber within a week. **Tap a bubble** (or **Details** on deals without dates) for a pop-up with every requested deliverable and its draft and post dates, platform, how long it stays live, notes, pay, deadlines, what you agreed to, the next step and a link to the email thread. **Needs action**, at the very top of the Deals page, lists each brand with something due, then every deliverable marked **Draft** or **Post** with its date: every upcoming deadline for accepted deals. The **Needs action** button above the tables narrows them to just those deals. Under it, a **week calendar** (Sunday to Saturday, in the style of Google Calendar) places each of those deliverables on its due day as a purple **Draft** or green **Post** chip; use **‹ ›** to move a week and **Today** to come back. Tap a chip for the details pop-up. On phones the week shows as a day-by-day list. Days are counted from when you open the page, so the labels never go stale.
+**Deadlines.** For every deliverable, the tracker pulls out when a draft is due to the brand and when the final post must go live (plus how long it has to stay up, if stated). The **Due** column shows the next draft date and the next posting date as two bubbles, amber within a week. **Tap a bubble** (or **Details** on deals without dates) for a pop-up with every requested deliverable and its draft and post dates, platform, how long it stays live, notes, pay, deadlines, what you agreed to, the next step and a link to the email thread. **Needs action**, at the very top of the Deals page, lists each brand with something due, then every deliverable marked **Draft** or **Post** with its date: every upcoming deadline for accepted deals. The **Needs action** button above the tables narrows them to just those deals. Under it, a **week calendar** (Sunday to Saturday, in the style of Google Calendar) places each of those deliverables on its due day as a gold **Draft** or green **Post** chip; use **‹ ›** to move a week and **Today** to come back. Tap a chip for the details pop-up. On phones the week shows as a day-by-day list. Days are counted from when you open the page, so the labels never go stale.
 
 **Brands that go quiet.** If a deal is not accepted, your email (a reply or a counteroffer) is the newest one, and the brand has not answered for 3 weeks, the deal moves to **Went quiet** on the Unanswered tab. If the brand replies, it moves back on the next sync. Change the wait with `counteroffer_quiet_after_days` in `config.yaml`.
 
@@ -61,9 +61,11 @@ Before reading a conversation it estimates the cost, and only starts if that fit
 
 **Fixed deals.** When you know a brand's deals exactly, list them under `fixed_deals` in `config.yaml` (title, deliverables, pay, status: Completed, In progress, Agreed or Pending). They replace whatever the tracker reads from that brand's emails, and only the brand's main email thread is shown. No brands are set this way right now.
 
-**Repeat deals.** A brand can do several deals with you, at different prices and with different deliverables. Each deal is tracked separately, even when they happen in the same email thread (a new campaign after an earlier one becomes a new deal; renegotiating a campaign updates it). On the page, a brand with more than one deal in a table is one collapsed row that looks like any other row (status, total pay, "2 deals"), with a small ▸; click it to show each deal on its own line. Searching or using the Needs action filter opens groups that match. Long threads read in parts get one extra read that merges the same deal named differently in different parts. Sorting keeps a brand's deals together. Each deal appears in the table that fits it, so a finished deal can be under Accepted while the same brand's new pitch is under In discussion.
+**Repeat deals.** A brand can do several deals with you, at different prices and with different deliverables. Each deal is tracked separately, even when they happen in the same email thread (a new campaign after an earlier one becomes a new deal; renegotiating a campaign updates it). On the page, a brand with more than one deal in a table is one collapsed row that looks like any other row (status, total pay, "2 deals"), with a small ▸; click it to show each deal on its own line. Rows are grouped by the brand's name, so pitches an agency sends for different brands stay apart, and a closed group shows the most serious sender warning inside it. Searching or using the filter above the tables opens groups that match. Long threads read in parts get one extra read that merges the same deal named differently in different parts. Sorting keeps a brand's deals together. Each deal appears in the table that fits it, so a finished deal can be under Completed while the same brand's new pitch is under In discussion.
 
-"Replied" is detected from the thread itself (any message sent from your account), not guessed. 
+"Replied" is detected from the thread itself (any message sent from your account), not guessed. Drafts you have not sent do not count.
+
+**Wording.** Deal texts talk to you ("you agreed to two reels"). Older notes that say "the creator" or "ME #17" are reworded when the pages are built (`tracker/wording.py`); the saved deals are not changed.
 
 ### Keeping the cost down
 
@@ -79,11 +81,11 @@ Attached files are read along with the emails when they look like they matter fo
 
 ### Payments and your own changes
 
-Each accepted deal has a **Payment** status: Not invoiced, Waiting for payment (invoiced), Partly paid, Paid or No payment, with its invoice and payment history. The tracker reads these from the emails. The **Money** section on the Deals page adds up what was earned this month and this year (by paid date) and what is still owed.
+Each accepted deal has a **Payment** status: Not invoiced, Waiting for payment (invoiced), Partly paid, Paid or No payment, with its invoice and payment history. The tracker reads these from the emails. The **Money** section on the Deals page adds up what was earned this year (by paid date) and what is still owed.
 
 To change a deal yourself, tap its payment status (or open its details) and use the form at the bottom: payment status, paid date, amount received, deal status (In progress, Completed, Declined) and a note. Your change wins over what the emails say until you choose **Use automatic** again.
 
-**Adding a payment.** At the bottom of the Deals page, under Money, **Add a payment** logs money that came in: pick the deal it was for (in progress or finished), or **Not linked to a deal** and type who it was from, then the amount, date and an optional note. Payments count toward Earned on the date you give, lower what that deal still owes, and mark it Partly paid or Paid (unless you set its payment status yourself). They are listed under **Payments you added**, where you can remove one.
+**Adding a payment.** At the bottom of the Deals page, under Money, **Add a payment** logs money that came in: pick the deal it was for (in progress or finished), or **Not linked to a deal** and type who it was from, then the amount, date and an optional note. Payments count toward Earned on the date you give, lower what that deal still owes, and mark it Partly paid or Paid (unless you set its payment status yourself). A payment that arrives up to 5% short, as after PayPal fees, still counts as Paid. They are listed under **Payments you added**, where you can remove one.
 
 **Letting anyone with the password save (recommended).** Changes go to a small private repo that holds nothing but the encrypted changes file, and a token for that repo is built into the locked pages. Anyone who can unlock the site can then save, without a GitHub account. One-time setup:
 
@@ -91,7 +93,7 @@ To change a deal yourself, tap its payment status (or open its details) and use 
 2. Create a fine-grained token at github.com/settings/personal-access-tokens/new: **Only select repositories: sponsor-tracker-edits** (that repo only) and **Permissions: Contents, Read and write**. Pick a long expiry.
 3. In this repo, add it under **Settings > Secrets and variables > Actions** as `EDITS_TOKEN`, then run **Actions > Rebuild site > Run workflow**.
 
-Changes show for everyone as soon as they open the page; the tables and totals usually catch up in an hour or two (the **Rebuild site** workflow checks several times an hour, though GitHub skips many scheduled runs, and rebuilds only when something was saved, without Gmail or Claude). Anyone who has the password can also get the token, but it can only change that one repo's changes file; it can't touch this repo, the deals or your secrets. To cut someone off, change `SITE_PASSWORD` and replace the token. Changes saved the older way (below) are carried over on the first save.
+Changes show for everyone as soon as they open the page; the tables and totals catch up with the next rebuild, which costs nothing (no Gmail, no Claude). With the [clock](#set-up-the-clock) set up that takes up to about 20 minutes. Without it, it can take several hours, because GitHub skips most scheduled runs. Anyone who has the password can also get the token, but it can only change that one repo's changes file; it can't touch this repo, the deals or your secrets. To cut someone off, change `SITE_PASSWORD` and replace the token. Changes saved the older way (below) are carried over on the first save.
 
 **Without `EDITS_TOKEN`** (the older way), changes are saved in this repo as `docs/edits.enc`, and each device pastes its own GitHub token once (fine-grained, **sponsor-tracker** only, **Contents: Read and write**). Each save then starts the rebuild right away.
 
@@ -111,43 +113,46 @@ To pull in older deals once, go to **Actions > Sync partnerships > Run workflow*
 
 ## How it works
 
-1. **Find candidates.** Each run lists mail received since the last run (plus a 90 minute overlap). A new thread goes to Claude only if an inbound message contains a sponsorship keyword (`config.yaml`). Threads already being tracked are re-read whenever a new reply arrives, even one that just says "sounds good".
-2. **Extract.** Claude reads the thread (quoted replies stripped) along with the previous record and returns structured fields. Newer messages override older ones, so compensation, dates and status update as negotiations move. Every field change is logged in `history`.
-3. **Verify the sender.** A deterministic scoring step compares the sender's address to the brand's real domain. Claude supplies the official domain from its own knowledge for known brands, so a pitch from `nike-collabs.com` is compared against `nike.com`, not against itself.
+1. **Find candidates.** Each run lists mail received since the last run (plus a 90 minute overlap). A new thread goes to Claude only if an inbound message contains a sponsorship keyword (`config.yaml`). In threads already being tracked, every new reply is read, even one that just says "sounds good".
+2. **Extract.** Claude reads what is new in the thread (quoted replies stripped) along with the previous record and returns what changed. Newer messages override older ones, so compensation, dates and status update as negotiations move. Every field change is logged in `history`.
+3. **Check the sender.** Fixed rules, no AI, compare the sender's address with the brand's real site and look at what the email asks for. Claude supplies the official site from its own knowledge for known brands, so a pitch from `nike-collabs.com` is compared with `nike.com`, not with itself.
 4. **Save.** Tracker files are committed to the repo (and the Google Sheet updated, if set). Optional: Gmail labels.
 
-### Sender confidence score
+### Sender check
 
-Starts at 50, then:
+What an email shows about its sender is read once and saved with the deal. The score and label follow from it by the rules in `tracker/verify.py` and are worked out again at every rebuild, so better rules count for older emails too. The score starts at 50, then:
 
 | Signal | Effect |
 |---|---|
-| Sender domain = brand's official domain (subdomains count) | +35 |
-| Sent through a known creator platform (Grin, Aspire, CreatorIQ, ...) | +10, verify inside the platform |
-| Sent by the agency named in the email | +5, verify the agency represents the brand |
-| Passes DMARC / DKIM for the sender domain | +10 |
-| Domain only known from the email itself (unknown brand) | -5 |
-| Different, unrelated domain | -20 |
+| Sent from the brand's own address (subdomains count) | +35 |
+| Says it is from the brand's address, but Gmail could not confirm that | -40 |
+| Sent through a known creator platform (Grin, Aspire, CreatorIQ, ...) | +10, confirm inside the platform |
+| Sent by the agency named in the email | +5 |
+| Gmail confirmed the sender's address (SPF, DKIM or DMARC) | +10 |
+| Gmail could not confirm it | -25 |
+| Another, unrelated address | -20 |
 | Free email (gmail.com, outlook.com, ...) | -30 |
-| Lookalike domain using the brand name (`nike-partners.com`) | -30 |
-| Typosquat (`nlke.com`) | -40 |
-| SPF / DKIM / DMARC failure | -25 |
-| Reply-To points to a different domain | -20 |
-| Display name claims the brand on a non-brand address | -10 |
-| A later message in the thread comes from a new domain | -15 |
-| Domain has no mail (MX) records | -15 |
-| Content red flags (pay a fee, crypto, download a file, share logins, ...) | -10 each, max -30 |
+| Lookalike address that uses the brand's name (`nike-partners.com`) | -30 |
+| Misspelled address (`nlke.com`) | -40, and Gmail's confirmation adds nothing |
+| The brand's site is only known from the email itself | -5, and half to three quarters of the deductions above |
+| Replies go to a different address | -20 |
+| The sender's name says it is the brand, but the address is unrelated | -10 |
+| A later message in the thread comes from a new address | -15 |
+| The address has no mail server | -15 |
+| The email asks for money, crypto, a login, an ID, or to open a program | -40 each, and the score stays under 40 whoever sent it |
+| Bank details asked for too early, pay that is too good, pressure to answer within hours | -15 each |
+| You already accepted a deal from this sender | +30, and asking for payment details is no longer a warning |
 
-| Score | Label |
-|---|---|
-| 80 to 100 | Verified |
-| 60 to 79 | Likely legit |
-| 40 to 59 | Unverified |
-| 20 to 39 | Suspicious |
-| 0 to 19 | Likely scam |
-| NA | Brand's real domain could not be established, so there is nothing to match against (red flags are still listed) |
+| Score | Kept as | Label on the pages |
+|---|---|---|
+| 80 to 100 | Verified | none |
+| 60 to 79 | Likely legit | none |
+| 40 to 59 | Unverified | none |
+| 20 to 39 | Suspicious | Check sender |
+| 0 to 19 | Likely scam | Possible scam |
+| NA | The brand's own site is not known | Depends on what the email asks for, and on whether its address is free or unconfirmed |
 
-Every score includes the reasons, so you can see exactly why something was flagged. A high score means the email really came from that domain. It does not mean the deal terms are good.
+Every score includes the reasons, so you can see why something was flagged. A high score means the email really came from that address. It does not mean the deal terms are good.
 
 ---
 
@@ -200,11 +205,21 @@ Repo **Settings > Secrets and variables > Actions > New repository secret**:
 | `ANTHROPIC_API_KEY` | from step 4 |
 | `SITE_PASSWORD` | a long passphrase you choose; it locks the deal pages and the saved deals (required when `save_deals_to_repo` is true) |
 
-Optional repo **variable** (Variables tab) `CLAUDE_MODEL` overrides the model in `config.yaml` (e.g. `claude-haiku-5-5` to cut cost).
+Optional repo **variable** (Variables tab) `CLAUDE_MODEL` overrides the model in `config.yaml`. Sonnet and Opus cost 20 to 40 times as much per email.
 
 ### 6. Run it
 
-**Actions > Sync partnerships > Run workflow.** If GitHub asks you to enable workflows first, click the button to allow them. The first run looks back 60 days (`initial_lookback_days`), then it runs once a day on its own, at about noon Eastern. GitHub often starts scheduled runs hours late, so the workflow has a start time every half hour from early morning; the first run to arrive at or after noon New York time syncs and the rest stop within seconds (`tracker/gate.py`). To change the time, edit the `cron` line in `.github/workflows/sync.yml` and the hour in `tracker/gate.py`. You can also trigger a sync anytime with **Run workflow**. See results on the website (or run `python -m tracker.vault unlock` and open `PARTNERSHIPS.md`).
+**Actions > Sync partnerships > Run workflow.** If GitHub asks you to enable workflows first, click the button to allow them. The first run looks back 60 days (`initial_lookback_days`), then it runs once a day on its own, at about noon Eastern. GitHub skips most scheduled runs, so the workflow has a start time every half hour, all day; the first run to arrive at or after noon New York time syncs and the rest stop within seconds (`tracker/gate.py`). Until the clock below is set up, that can be hours after noon. To change the time, edit the `cron` line in `.github/workflows/sync.yml` and the hour in `tracker/gate.py`. You can also trigger a sync anytime with **Run workflow**. See results on the website (or run `python -m tracker.vault unlock` and open `PARTNERSHIPS.md`).
+
+### Set up the clock
+
+About a minute, once. It makes the sync start at noon and saved changes show up within about 20 minutes (`tracker/clock.py`).
+
+1. **Settings > Environments > New environment**. Name it `timer` and press **Configure environment**.
+2. Tick **Wait timer**, enter `15`, and press **Save protection rules**.
+3. **Actions > Clock > Run workflow**.
+
+The Clock then shows a run that is "Waiting" most of the time. That is normal, and waiting is free on a public repo. To stop it: **Actions > Clock**, the **...** menu, **Disable workflow**. If you make the repo private, the clock stops by itself, because every run would use up paid minutes there.
 
 ---
 
@@ -218,15 +233,15 @@ All in `config.yaml`:
 - `apply_gmail_labels: true` labels each thread *Partnerships/Verified sender*, *Check sender*, *Possible scam* or *Unverified sender* (requires `--labels` token).
 - `max_llm_calls_per_run`: cost cap. Anything beyond it queues for the next run.
 
-**Cost:** Claude is only called for keyword-matching new threads and for tracked threads with new replies. Typical inboxes use a handful of calls per day, often zero.
+**Cost:** Claude is only called for new threads that match a keyword and for new replies in tracked threads, and never spends more than `daily_budget_usd` a day plus one wave of batches.
 
-**Running locally:** export the same environment variables, then `VERBOSE=1 python -m tracker.main --dry-run` to preview with full details and save nothing. Local runs save to `data/` and `PARTNERSHIPS.md`; these are git-ignored on your computer so a local run is never pushed by accident (the GitHub workflow adds them deliberately). Tests: `pip install pytest && pytest`.
+**Running locally:** export the same environment variables, then `VERBOSE=1 python -m tracker.main --dry-run` to preview with full details and save nothing. Local runs save to `data/` and `PARTNERSHIPS.md`; these are git-ignored on your computer so a local run is never pushed by accident. Tests: `pip install pytest && pytest`. The ones in `tests/test_browser.py` open the pages in a browser and are skipped unless Node and Playwright are installed.
 
 ## Limits worth knowing
 
-- GitHub's scheduled runs can start several minutes late at busy times; the lookback overlap covers this.
+- GitHub starts its scheduled runs hours late or skips them, which the clock above makes up for. No email is missed either way: each sync picks up where the last one stopped.
 - GitHub pauses schedules on public repos after 60 days without activity. Weeks with no new deals mean no commits, so the workflow re-enables itself on every run to prevent this; if it ever does pause, GitHub emails you and one click under **Actions** turns it back on.
-- Company type, industry and HQ location come from the email or Claude's general knowledge (`location_source` records which). Small or brand-new companies may show as unknown.
+- Company type and HQ location come from the email or Claude's general knowledge (`location_source` records which). Small or brand-new companies may show as unknown.
 - The score checks *who sent it*, not whether the brand is reputable. Always confirm payment terms in a contract before delivering content.
 
 ## Ad reels and deals

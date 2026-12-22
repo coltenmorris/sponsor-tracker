@@ -18,7 +18,7 @@
 
 <main class="wrap doc">
   <h1>Privacy Policy</h1>
-  <p class="updated">Effective December 2, 2026</p>
+  <p class="updated">Effective December 22, 2026</p>
 
   <p>Partnership Tracker ("the app") is an open-source personal tool created and operated by Colten Morris. It is used by its owner to track brand sponsorship and partnership emails in their own Gmail account. This policy explains what data the app accesses, how it is used, where it is stored, and how it is shared.</p>
 
@@ -28,6 +28,7 @@
   <h2>Google user data the app accesses</h2>
   <ul>
     <li><strong>Gmail (read only):</strong> message headers (sender, recipients, subject, date, reply-to address, and email authentication results) and message text, for recently received threads. Read-only access is used by default; the app never sends, replies to, or deletes email.</li>
+    <li><strong>Attachments (read only):</strong> the text of PDF, Word (.docx) and plain-text files up to 8 MB that come with a partnership email and look like an invoice, contract, brief, schedule or similar. Images, spreadsheets and other files are not opened.</li>
     <li><strong>Gmail labels (optional):</strong> only if the owner turns on labeling, the app adds labels such as "Partnerships/Verified sender" to partnership threads.</li>
     <li><strong>Google Sheets (optional):</strong> only if the owner provides a spreadsheet ID, the app writes the tracker table to that one spreadsheet.</li>
   </ul>
@@ -36,7 +37,7 @@
   <p>The app uses this data only to:</p>
   <ul>
     <li>identify emails about brand sponsorships, partnerships and collaborations;</li>
-    <li>extract deal details: brand name, company type, industry, location, requested deliverables, dates, compensation, and deal status;</li>
+    <li>extract deal details: brand name, company type, location, requested deliverables, dates, compensation, payments, and deal status;</li>
     <li>check whether the sender's address belongs to the brand and flag likely scams;</li>
     <li>keep a tracker of these deals up to date for the account owner.</li>
   </ul>
@@ -44,20 +45,30 @@
 
   <h2>Sharing and third parties</h2>
   <ul>
-    <li><strong>Anthropic (Claude API):</strong> the text of likely partnership threads is sent to Anthropic's API so Claude can extract deal details. Anthropic processes this data under its own <a href="https://www.anthropic.com/legal/privacy">privacy policy</a> and commercial terms, which do not permit using API data to train its models by default.</li>
-    <li><strong>GitHub:</strong> the app runs on GitHub Actions. The extracted tracker (brand, sender address, deal terms, status, and scam check results) is saved to the owner's GitHub repository and shown on this website (GitHub Pages), both encrypted with a password the owner sets. Without that password, the saved tracker and the deal pages cannot be read. Copies saved before encryption was turned on may remain in the repository's commit history. Full email bodies are not stored in the repository.</li>
+    <li><strong>Anthropic (Claude API):</strong> the text of likely partnership threads, and of the attachments described above, is sent to Anthropic's API so Claude can extract deal details and write a short note about each email. Anthropic processes this data under its own <a href="https://www.anthropic.com/legal/privacy">privacy policy</a> and commercial terms, which do not permit using API data to train its models by default.</li>
+    <li><strong>GitHub:</strong> the app runs on GitHub Actions. The extracted tracker (brand, sender name and address, deal terms, status, scam check results, and the email details listed under "What is kept from each email") is saved to the owner's GitHub repository and shown on this website (GitHub Pages), both encrypted with a password the owner sets. Without that password, the saved tracker and the deal pages cannot be read. Changes and payments the owner enters on the deal pages are encrypted with the same password and saved to a separate private GitHub repository. Copies saved before encryption was turned on may remain in the repository's commit history.</li>
     <li><strong>Google Sheets:</strong> if enabled, the same tracker table is written to a spreadsheet owned by the account owner.</li>
   </ul>
+  <p>One small part is public: when the owner confirms on the deal pages that an Instagram post is an ad, the post's ID and the brand's name are published so the owner's <a href="/winter-ig/analytics.html">Analytics page</a> can label it.</p>
   <p>The app does not sell data, does not use it for advertising, and does not share it with anyone other than the services listed above.</p>
 
   <h2>Google API Services User Data Policy</h2>
   <p>Partnership Tracker's use and transfer of information received from Google APIs will adhere to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements. Specifically, Google user data is used only to provide the tracking features described above; it is not used for advertising, is not sold, is not used to train generalized AI or machine learning models, and is not read by humans except by the account owner or where required for security or by law.</p>
 
+  <h2>What is kept from each email</h2>
+  <p>The app does not keep copies of long emails or of attachments. For each email in a partnership thread it saves, encrypted:</p>
+  <ul>
+    <li>the date and the sender's name, plus the names of attached files and any links to shared documents;</li>
+    <li>emails of up to 200 characters, word for word;</li>
+    <li>for longer emails, a short note written by Claude, or the first 200 characters until there is one;</li>
+    <li>sentences the note leaves out that contain an amount, percentage, date or length of time, word for word.</li>
+  </ul>
+
   <h2>Storage and security</h2>
   <ul>
     <li>Google sign-in credentials and API keys are stored as encrypted GitHub Actions secrets and are never written to the repository or logs.</li>
     <li>Run logs record only counts (for example "2 new, 1 updated"), not email content.</li>
-    <li>Email bodies are processed in memory during each run and are not saved.</li>
+    <li>Full emails and attachments are only held in memory while a run is working on them.</li>
   </ul>
 
   <h2>Retention and deletion</h2>

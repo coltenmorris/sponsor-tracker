@@ -265,3 +265,10 @@ def test_a_draft_you_have_not_sent_is_not_read(tmp_path):
     gmail.threads["T1"] = [offer, {**draft, "id": "m2", "labelIds": ["SENT"]}]
     run(CFG, gmail, claude, store, check_dns=False)
     assert claude.calls == 2 and store.partnerships["T1"]["i_replied"] is True
+
+
+def test_the_saved_table_lists_only_senders_with_a_warning():
+    from tracker.store import _risky
+
+    assert _risky({"verification": {"score": "NA", "label": "Suspicious"}}) and _risky({"verification": {"score": 10, "label": "Likely scam"}})
+    assert not _risky({"verification": {"score": 85, "label": "Verified"}, "red_flags": ["Generic greeting"]})
