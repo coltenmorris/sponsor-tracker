@@ -656,7 +656,7 @@ def test_due_column_tooltip_and_coming_up(tmp_path):
     build_site([_knock(), later, talks], None, tmp_path, today="2026-12-02")
     p1 = (tmp_path / "index.html").read_text()
     deals = p1[p1.index('id="deals"'):p1.index('id="discussion"')]
-    assert 'data-date="2026-12-05" data-kind="Draft"' in deals and "Next due" in deals
+    assert 'data-date="2026-12-05" data-kind="Draft"' in deals and ">Due</button>" in deals
     assert "draft Dec 5, 2026, post by Dec 12, 2026, keep live 30 days" in deals  # deliverable tooltip
     needs = p1[p1.index('id="needs"'):p1.index('class="sec')]
     assert needs.count('class="na-item"') == 4  # KNOCK draft + 2 posts, Laka post (browser trims to the window)
@@ -1864,3 +1864,21 @@ def test_finished_table_has_the_same_phone_columns():
     css = open("docs/style.css").read()
     for c in ("status", "pay", "due", "last"):
         assert f"#deals .c-{c}, #discussion .c-{c}, #finished .c-{c} {{" in css
+
+
+def test_due_column_shows_the_final_deliverables_date(tmp_path):
+    from tracker.site import build_site, final_due
+
+    base = {"i_replied": True, "creator_accepted": "Accepted", "last_message_date": "2026-12-02"}
+    done = {**base, "thread_id": "F", "brand_name": "Skin", "status": "Completed", "deliverable_items": [
+        {"item": "Reel 1", "post_due": "2026-09-12"}, {"item": "Reel 2", "post_due": "2026-10-03"}, {"item": "Story"}]}
+    going = {**base, "thread_id": "G", "brand_name": "Glow", "status": "In progress", "deliverable_items": [
+        {"item": "Reel 1", "draft_due": "2026-12-10", "post_due": "2026-12-14"}, {"item": "Reel 2", "post_due": "2026-12-28"}]}
+    assert final_due(done) == "2026-10-03" and final_due(going) == "2026-12-28" and final_due(base) is None
+    assert final_due({"draft_due_date": "2026-12-01"}) == "2026-12-01"
+    build_site([done, going], None, tmp_path, today="2026-12-03")
+    p1 = (tmp_path / "index.html").read_text()
+    fin = p1[p1.index('id="finished"'):p1.index('id="discussion"')]
+    act = p1[p1.index('id="deals"'):p1.index('id="finished"')]
+    assert ">Oct 3" in fin and ">Details<" not in fin
+    assert 'class="due-final">Final Dec 28' in act and 'data-date="2026-12-10"' in act

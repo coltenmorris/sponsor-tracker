@@ -416,6 +416,41 @@ def next_by_kind(r: dict, today: str) -> list[tuple[str, str, str]]:
     return out
 
 
+def final_due(r: dict) -> str | None:
+    """When the deal's last deliverable is due, done or not: the latest post date, or the latest
+    draft date when no post date is known."""
+    items = [it for it in (r.get("deliverable_items") or []) if isinstance(it, dict)]
+    for key in ("post_due", "draft_due"):
+        found = [d for d in [_iso(it.get(key)) for it in items] + [_iso(r.get(key + "_date"))] if d]
+        if found:
+            return max(found)
+    return None
+
+
+def _short_date(d: str) -> str:
+    """"Jan 6"; the year is added only for dates about ten months away or more."""
+    gap = datetime.strptime(d, "%Y-%m-%d") - datetime.strptime(_today(), "%Y-%m-%d")
+    return _date(d) if abs(gap.days) > 300 else _date(d).rsplit(",", 1)[0]
+
+
+def _due_cell(nb: list[tuple[str, str]], final: str | None, did: str) -> str:
+    """Due column: what is due next (`nb`: date and kind), then the final deliverable's due date.
+    With nothing left to do, only the final date (or "Details" when the emails give no dates)."""
+    label = _short_date(final) if final else ""
+    if not nb:
+        btn = (f'<button type="button" class="due details" data-deal="{_e(did)}" aria-haspopup="dialog">'
+               f'{_e(label) or "Details"}</button>')
+        # upcoming dates sort first, then past ones, then deals with no date
+        return _td(btn, sort="9" + final if final else "9999", raw=True, cls="c-due",
+                   title="When the final deliverable was due" if final else None)
+    body = "".join(_due_span(d, kind, did) for d, kind in nb)
+    if final:
+        body = body.replace(' data-date=', f' data-final="{_e(label)}" data-date=')
+        if final > nb[0][0]:  # phones show only the first date, so they need this line more often
+            body += f'<span class="due-final{" narrow" if final <= nb[-1][0] else ""}">Final {_e(label)}</span>'
+    return _td(body, sort=nb[0][0], raw=True, title="Tap a date for the full deliverables", cls="c-due")
+
+
 def deal_details(r: dict) -> dict:
     """Everything the pop-up shows for one deal (plain data; the browser inserts it as text)."""
     items = []
@@ -579,14 +614,7 @@ def _cell(r: dict, c: str, child: bool = False, today: str | None = None) -> str
             text = (d[0] + (f" +{len(d) - 1}" if len(d) > 1 else "")) if d else ""
         return _td(text, sort=len(d), title=_deliverables_tip(r), cls="c-deliv")
     if c == "due":
-        nb = next_by_kind(r, today or _today())
-        did = deal_id(r)
-        if not nb:
-            btn = (f'<button type="button" class="due details" data-deal="{_e(did)}" aria-haspopup="dialog">'
-                   'Details</button>')
-            return _td(btn, sort="9999", raw=True, cls="c-due")
-        body = "".join(_due_span(d, kind, did) for d, kind, _ in nb)
-        return _td(body, sort=nb[0][0], raw=True, title="Tap a date for the full deliverables", cls="c-due")
+        return _due_cell([(d, kind) for d, kind, _ in next_by_kind(r, today or _today())], final_due(r), deal_id(r))
     if c == "dates":
         full, key = _dates_short(r)
         start = _date(key) if key else ""
@@ -631,7 +659,7 @@ def _cell(r: dict, c: str, child: bool = False, today: str | None = None) -> str
 HEAD = {
     "brand": "Brand", "type": "Type", "status": "Status", "pay": "Pay",
     "deliverables": "Deliverables", "dates": "Starts",
-    "due": '<span class="full">Next due</span><span class="short">Due</span>',
+    "due": "Due",
     "score": '<span class="full">Sender</span><span class="short">Score</span>',
     "payment": "Payment", "flag": "Sender check",
     "last": '<span class="full">Last email</span><span class="short">Date</span>',
@@ -684,11 +712,13 @@ def _group_head(rows: list[dict], cols: list[str], today: str | None = None) -> 
                              title="\n".join(f"{deal_label(x)}: {', '.join(x.get('deliverables') or [])}" for x in rows)))
         elif c == "due":
             nexts = [(nb[0], x) for x in rows for nb in [next_by_kind(x, today)] if nb]
+            finals = [(f, x) for x in rows for f in [final_due(x)] if f]
+            final, last = max(finals, key=lambda t: t[0]) if finals else (None, rows[0])
             if nexts:
                 (d, kind, _), x = min(nexts, key=lambda t: t[0][0])
-                cells.append(_td(_due_span(d, kind, deal_id(x)), sort=d, raw=True, cls="c-due"))
+                cells.append(_due_cell([(d, kind)], final, deal_id(x)))
             else:
-                cells.append(_cell(rows[0], "due", today=today))
+                cells.append(_due_cell([], final, deal_id(last)))
         elif c == "last":
             cells.append(_cell(max(rows, key=lambda x: x.get("last_message_date") or ""), "last"))
         elif c == "payment":
@@ -786,7 +816,8 @@ SCRIPT = """
     if (n < 0) {  // passed since the last sync: counts as done
       var cell = el.closest('td.c-due');
       if (cell && el.dataset.deal && cell.querySelectorAll('.due').length === 1) {
-        el.className = 'due details'; el.removeAttribute('data-date'); el.textContent = 'Details';
+        el.className = 'due details'; el.removeAttribute('data-date'); el.textContent = el.dataset.final || 'Details';
+      var fl = el.dataset.final && el.parentNode.querySelector('.due-final'); if (fl) fl.remove();  // now shown above
       } else el.remove();
       return;
     }
