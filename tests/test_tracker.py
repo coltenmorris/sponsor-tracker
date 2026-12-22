@@ -1885,3 +1885,17 @@ def test_due_column_shows_the_final_deliverables_date(tmp_path):
     act = p1[p1.index('id="deals"'):p1.index('id="finished"')]
     assert ">Oct 3" in fin and ">Details<" not in fin
     assert 'class="due-final">Final Dec 28' in act and 'data-date="2026-12-10"' in act
+
+
+def test_unanswered_starts_with_the_newest_email(tmp_path):
+    from tracker.site import build_site
+
+    def pitch(tid, brand, day, pay):
+        return {"thread_id": tid, "brand_name": brand, "status": "New", "i_replied": False,
+                "compensation_amount": pay, "last_message_date": day}
+    build_site([pitch("A", "Oldrich", "2026-11-20", 5000), pitch("B", "Newcomer", "2026-12-02", None),
+                pitch("C", "Middle", "2026-11-28", 300)], None, tmp_path, today="2026-12-03")
+    p2 = (tmp_path / "unanswered.html").read_text()
+    table = p2[p2.index('id="inbox"'):]
+    assert table.index("Newcomer") < table.index("Middle") < table.index("Oldrich")
+    assert re.search(r'class="c-last num"[^>]*aria-sort=descending', table) and "Newest email first" in p2

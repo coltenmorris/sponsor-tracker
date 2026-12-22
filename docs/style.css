@@ -317,7 +317,7 @@ body > footer p { max-width: 640px; }
   .c-brand { width: 30%; }
   #deals .c-status, #discussion .c-status, #finished .c-status { width: 23%; } #deals .c-pay, #discussion .c-pay, #finished .c-pay { width: 21%; }
   #deals .c-due, #discussion .c-due, #finished .c-due { width: 26%; } #deals .c-last, #discussion .c-last, #finished .c-last { display: none; }
-  #inbox .c-brand { width: 42%; } #inbox .c-pay { width: 30%; } #inbox .c-last { display: none; } #inbox .c-flag { width: 28%; }
+  #inbox .c-brand { width: 30%; } #inbox .c-pay { width: 23%; } #inbox .c-flag { width: 23%; } #inbox .c-last { width: 24%; }
   table.deals .c-payst { display: none; }
   .pe-form { grid-template-columns: 1fr; }
   table.deals th, table.deals td { padding: 0 8px; }

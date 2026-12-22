@@ -21,7 +21,7 @@ import copy
 
 from .dates import fill_promised_drafts
 from .payments import (PAY_CATS, PAY_LABEL, PAY_RANK, PAY_SHORT, PAY_STATUSES, PAY_TONE, apply_edits,
-                       clean_payments, money_summary, pay_category, pay_rank, payment_status, scam_flag)
+                       clean_payments, money_summary, pay_category, payment_status, scam_flag)
 
 UNANSWERED_STATUSES = {"New inquiry", "Awaiting my reply"}
 ACCEPTED_STATUSES = {"Agreed", "Contract sent", "In progress", "Completed"}
@@ -661,7 +661,7 @@ HEAD = {
     "deliverables": "Deliverables", "dates": "Starts",
     "due": "Due",
     "score": '<span class="full">Sender</span><span class="short">Score</span>',
-    "payment": "Payment", "flag": "Sender check",
+    "payment": "Payment", "flag": '<span class="full">Sender check</span><span class="short">Check</span>',
     "last": '<span class="full">Last email</span><span class="short">Date</span>',
 }
 NUMERIC = {"pay", "score"}
@@ -1656,20 +1656,18 @@ def build_site(records: list[dict], last_run: str | None, out_dir: Path, today: 
         for k in ("unanswered", "declined", "quiet")
     )
     inbox = groups["unanswered"] + groups["declined"] + groups["quiet"]
-    # real money first, biggest first (stable: newest first within each); each filter tab in turn, so a
-    # brand's place in "Awaiting reply" never comes from a declined or quiet deal
-    sec_order = {"unanswered": 0, "declined": 1, "quiet": 2}
-    inbox.sort(key=lambda r: (sec_order[r["_section"]], pay_rank(r)))
+    # newest email first (each group already is); each filter tab in turn, so a brand's place in
+    # "Awaiting reply" never comes from a declined or quiet deal
     cat_n = {k: sum(1 for r in groups["unanswered"] if pay_category(r) == k) for k, _ in PAY_CATS}
     pay_chips = ('<button type="button" class="chip on" data-pay="all" aria-pressed="true">Any pay</button>'
                  + "".join(f'<button type="button" class="chip" data-pay="{k}" aria-pressed="false">{label} '
                            f'<span data-n="{k}">{cat_n[k]}</span></button>' for k, label in PAY_CATS))
     page2 = (f'<div class="chips" role="group" aria-label="Show">{chips}</div>'
              f'<div class="chips pay-chips" role="group" aria-label="Pay">{pay_chips}</div>'
-             + '<p class="hint">Sorted by pay: real money first, biggest first. Tap a column name to sort another way.</p>'
+             + '<p class="hint">Newest email first. Tap Pay to see the biggest offers first, or any column name to sort by it.</p>'
              + _table(inbox, INBOX_COLS, "inbox", "Nothing here.",
                       lambda r: (f' data-section="{r["_section"]}" data-pay="{pay_category(r)}"'
-                                 f' data-open="{_e(deal_id(r))}" tabindex="0"'), sorted_by="pay"))
+                                 f' data-open="{_e(deal_id(r))}" tabindex="0"')))
 
     out_dir.mkdir(parents=True, exist_ok=True)
     v = {"css_v": _asset_version(out_dir, "style.css"), "js_v": "0", "edit_store": edit_store}

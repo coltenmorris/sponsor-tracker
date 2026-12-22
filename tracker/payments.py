@@ -220,16 +220,6 @@ def pay_category(r: dict) -> str:
     return "none"
 
 
-def pay_rank(r: dict) -> tuple:
-    """Sort key for the pitch list: real money first, biggest first, then newest."""
-    order = {"paid": 0, "affiliate": 1, "gifting": 2, "none": 3}
-    try:
-        amt = float(r.get("compensation_amount")) if (r.get("compensation_currency") or "") != "%" else 0.0
-    except (TypeError, ValueError):
-        amt = 0.0
-    return (order[pay_category(r)], -amt)
-
-
 def scam_flag(r: dict) -> tuple[str, str, str] | None:
     """(label, tone, reason) when the sender check says to be careful."""
     v = r.get("verification") or {}
