@@ -613,7 +613,7 @@ def rebuild_site(cfg: dict, store: Store, password: str, edits_text: str | None 
     counts = build_site(store.sorted_records(), store.state.get("last_run"), docs,
                         move_to_unanswered=cfg.get("move_to_unanswered"),
                         quiet_after_days=int(cfg.get("counteroffer_quiet_after_days", 21)),
-                        reply_after_days=int(cfg.get("needs_reply_unanswered_after_days", 21)),
+                        reply_after_days=int(cfg.get("needs_reply_unanswered_after_days", 14)),
                         fixed_deals=cfg.get("fixed_deals"), edits=edits, reels=reels,
                         edit_store=shared if password else None)  # the token only ever goes in locked pages
     summary = counts.pop("_summary", None)

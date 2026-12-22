@@ -75,6 +75,7 @@ def is_accepted(r: dict) -> bool:
 
 
 QUIET_AFTER_DAYS = 21
+REPLY_AFTER_DAYS = 14
 
 
 def unanswered_counteroffer(r: dict, today: str, days: int = QUIET_AFTER_DAYS) -> bool:
@@ -102,9 +103,10 @@ def _days_since_last(r: dict, today: str) -> int | None:
         return None
 
 
-def stale_needs_reply(r: dict, today: str, days: int = QUIET_AFTER_DAYS) -> bool:
-    """The brand's email is the newest one and you have not answered it for `days` days."""
-    if r.get("fixed") or r.get("last_from_me") is not False or r.get("_deal_i", 0) != r.get("_deal_n", 1) - 1:
+def stale_needs_reply(r: dict, today: str, days: int = REPLY_AFTER_DAYS) -> bool:
+    """The brand's email is the newest one and you have not answered it for `days` days. Counts for
+    every deal still being discussed in that thread, not only the latest."""
+    if r.get("fixed") or r.get("last_from_me") is not False:
         return False
     waited = _days_since_last(r, today)
     return waited is not None and waited >= days
@@ -116,7 +118,7 @@ def _today() -> str:
 
 
 def classify(r: dict, today: str | None = None, quiet_after_days: int = QUIET_AFTER_DAYS,
-             reply_after_days: int = QUIET_AFTER_DAYS) -> str:
+             reply_after_days: int = REPLY_AFTER_DAYS) -> str:
     """One of: 'accepted', 'past', 'discussion', 'unanswered', 'declined', 'quiet'."""
     status = norm_status(r)
     today = today or _today()
@@ -1680,7 +1682,7 @@ def _reels_section(data: dict) -> str:
 
 def build_site(records: list[dict], last_run: str | None, out_dir: Path, today: str | None = None,
                move_to_unanswered: list[str] | None = None, quiet_after_days: int = QUIET_AFTER_DAYS,
-               reply_after_days: int = QUIET_AFTER_DAYS, fixed_deals: dict | None = None,
+               reply_after_days: int = REPLY_AFTER_DAYS, fixed_deals: dict | None = None,
                edits: dict | None = None, edit_store: dict | None = None,
                reels: list[dict] | None = None) -> dict:
     """Write index.html and unanswered.html; return the counts (and "_summary" for the homepage)."""

@@ -899,7 +899,7 @@ def test_brand_email_last_is_never_waiting_on_brand(tmp_path):
     assert "Needs reply" in row and "Waiting on brand" not in row
 
 
-def test_needs_reply_moves_to_unanswered_after_three_weeks(tmp_path):
+def test_needs_reply_moves_to_unanswered_after_14_days(tmp_path):
     from tracker.site import build_site, classify
 
     base = {"brand_name": "en route Jewelry", "status": "Awaiting my reply", "creator_accepted": "Counter-offered",
@@ -914,7 +914,13 @@ def test_needs_reply_moves_to_unanswered_after_three_weeks(tmp_path):
     c = build_site([{**base, "thread_id": "ER", "last_message_date": "2026-10-15"}], None, tmp_path, today=today)
     p2 = (tmp_path / "unanswered.html").read_text()
     assert c["unanswered"] == 1 and 'data-section="unanswered"' in p2 and "en route Jewelry" in p2
-    assert CFG["needs_reply_unanswered_after_days"] == 21
+    assert CFG["needs_reply_unanswered_after_days"] == 14
+    assert classify({**base, "last_message_date": "2026-11-19"}, today) == "discussion"   # 13 days
+    assert classify({**base, "last_message_date": "2026-11-18"}, today) == "unanswered"   # exactly 14
+    # every deal being discussed in the thread goes, not only the latest one
+    first = {**base, "status": "Negotiating", "last_message_date": "2026-11-18", "_deal_i": 0, "_deal_n": 2}
+    assert classify(first, today) == "unanswered"
+    assert classify({**first, "last_from_me": True}, today) == "discussion"  # you wrote last
 
 
 def test_week_calendar_under_needs_action(tmp_path):
