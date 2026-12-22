@@ -24,7 +24,7 @@ Every sync also rebuilds a two-page deal board in `docs/`, served at **https://w
 
 | Page | What it shows |
 |---|---|
-| **Deals** (`index.html`) | Summary numbers; **Accepted** deals (you agreed to both the pay and the deliverables; hover the status to see your reply); **In discussion** (you replied, but no final terms agreed) |
+| **Deals** (`index.html`) | Summary numbers; **Active** and **Completed** deals (you agreed to both the pay and the deliverables; hover the status to see your reply); **In discussion** (you replied, but no final terms agreed) |
 | **Unanswered** (`unanswered.html`) | One table with filters: **Awaiting reply**, **Declined**, **Went quiet** |
 
 Click any column heading to sort. Every row is one line; hover a cell to see the full text, and click a brand to open the email thread. Scam checks still run, but are not shown on the site; the sender score and red flags are kept in `data/partnerships.csv` and `PARTNERSHIPS.md`. On phones, less important columns are hidden.

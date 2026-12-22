@@ -1847,7 +1847,10 @@ def test_popup_lists_the_brands_other_deals(tmp_path):
     assert [(o["id"], o["page"]) for o in d2["DB-0"]["others"]] == [("DA-1", 0), ("DA-0", 0)]
     assert "others" not in d1["S-0"]
     p1 = (tmp_path / "index.html").read_text()
-    assert f'Active <span class="count">{c["accepted"]}</span>' in p1 and f'Finished <span class="count">{c["past"]}</span>' in p1
+    assert f'Active <span class="count">{c["accepted"]}</span>' in p1 and f'Completed <span class="count">{c["past"]}</span>' in p1
+    # the header counts them apart too
+    stats = re.sub(r"<[^>]+>", " ", p1[p1.index('class="stats"'):p1.index('class="search"')])
+    assert f'{c["accepted"]}   Active' in stats and f'{c["past"]}   Completed' in stats and "Accepted" not in stats
 
 
 def test_deal_with_something_still_due_is_not_finished():

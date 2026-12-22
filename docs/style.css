@@ -302,7 +302,8 @@ body > footer p { max-width: 640px; }
   body > footer .wrap::before { left: 16px; right: 16px; }
   .hero { grid-template-columns: 1fr; padding-top: 32px; }
   .hero-aside { grid-column: 1; grid-row: auto; }
-  .stats { justify-content: flex-start; gap: 24px; }
+  .stats { justify-content: space-between; gap: 12px; max-width: 420px; }
+  .stat { font-size: .82rem; }
   .stat { text-align: left; }
   .board h2 { margin-top: 3.2rem; }
   /* filter buttons: one even row of tiles that never wraps into a ragged second line */

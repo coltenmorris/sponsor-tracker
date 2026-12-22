@@ -1603,7 +1603,8 @@ def build_site(records: list[dict], last_run: str | None, out_dir: Path, today: 
     accepted = groups["accepted"] + groups["past"]
 
     stats = ('<div class="stats">'
-             + _stat("Accepted", str(len(accepted))) + _stat("In discussion", str(n["discussion"]))
+             + _stat("Active", str(n["accepted"])) + _stat("Completed", str(n["past"]))
+             + _stat("In discussion", str(n["discussion"]))
              + _stat("Awaiting reply", str(n["unanswered"]), "unanswered.html")
              + "</div>")
     today = today or _today()
@@ -1624,8 +1625,8 @@ def build_site(records: list[dict], last_run: str | None, out_dir: Path, today: 
         name = r.get("brand_name") or "Unknown brand"
         return {"id": deal_id(r), "label": name + (f" · {deal_label(r)}" if r.get("_deal_n", 1) > 1 else ""),
                 "amount": _amount_usd(r)}
-    pay_data = {"groups": [["In progress", [opt(r) for r in sorted(groups["accepted"], key=lambda r: (r.get("brand_name") or "").lower())]],
-                           ["Finished", [opt(r) for r in sorted(groups["past"], key=lambda r: (r.get("brand_name") or "").lower())]]],
+    pay_data = {"groups": [["Active", [opt(r) for r in sorted(groups["accepted"], key=lambda r: (r.get("brand_name") or "").lower())]],
+                           ["Completed", [opt(r) for r in sorted(groups["past"], key=lambda r: (r.get("brand_name") or "").lower())]]],
                 "names": {deal_id(r): opt(r)["label"] for r in rows if r.get("_payments")},
                 "payments": payments}
     warn = ('<p class="banner">Your saved changes could not be read with the current password, so they are not '
@@ -1637,10 +1638,10 @@ def build_site(records: list[dict], last_run: str | None, out_dir: Path, today: 
              + f'<p class="hint">Accepted deals you are still working on.{_brand_note(groups["accepted"])} Tap a deal to see your reply and every detail.</p>'
              + action_chip
              + _table(groups["accepted"], MAIN_COLS, "deals", "No active deals right now.", row_attr=next_attr, today=today)
-             + '<details class="finished" id="finished-box"><summary><h2>Finished '
+             + '<details class="finished" id="finished-box"><summary><h2>Completed '
              + f'<span class="count">{n["past"]}</span></h2></summary>'
-             + f'<p class="hint">Accepted deals that are done.{_brand_note(groups["past"])} Any still unpaid are also under Money.</p>'
-             + _table(groups["past"], MAIN_COLS, "finished", "No finished deals yet.", row_attr=next_attr, today=today)
+             + f'<p class="hint">Accepted deals where everything is posted or past its due date.{_brand_note(groups["past"])} Any still unpaid are also under Money.</p>'
+             + _table(groups["past"], MAIN_COLS, "finished", "No completed deals yet.", row_attr=next_attr, today=today)
              + '</details>'
              + f'<h2>In discussion <span class="count">{n["discussion"]}</span></h2>'
              + f'<p class="hint">You have replied, but have not agreed to final terms yet.{_brand_note(groups["discussion"])}</p>'
