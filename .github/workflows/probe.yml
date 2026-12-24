@@ -1,0 +1,32 @@
+name: Probe
+on:
+  push:
+    branches: [claude/pensive-turing-0xqbv6]
+    paths: [probe.py, .github/workflows/probe.yml]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SITE_PASSWORD: ${{ secrets.SITE_PASSWORD }}
+      EDITS_TOKEN: ${{ secrets.EDITS_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: new
+      - uses: actions/checkout@v4
+        with:
+          ref: a0af3db9ba7bbf1fc1151d85c13ee3574fd9a4a3
+          path: old
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q -r requirements.txt
+      - run: |
+          (cd old && python -m tracker.vault unlock > /dev/null)
+          (cd new && python -m tracker.vault unlock > /dev/null)
+          SALT=$(openssl rand -hex 16) python probe.py old new
