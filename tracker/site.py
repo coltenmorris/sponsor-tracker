@@ -24,7 +24,7 @@ from .dates import fill_promised_drafts
 from . import reels as ig
 from .payments import (PAY_CATS, PAY_LABEL, PAY_RANK, PAY_SHORT, PAY_STATUSES, PAY_TONE, apply_edits,
                        clean_payments, money_summary, pay_category, payment_status, scam_flag)
-from .verify import _levenshtein as spelled_apart
+from .verify import FREEMAIL, _levenshtein as spelled_apart, registrable
 from .wording import to_you
 
 UNANSWERED_STATUSES = {"New inquiry", "Awaiting my reply"}
@@ -245,12 +245,30 @@ def apply_fixed_deals(records: list[dict], fixed: dict | None) -> list[dict]:
     return out
 
 
-_NO_NAME = re.compile(r"\bun(named|known|specified|disclosed|identified)\b", re.I)
+_NO_NAME = re.compile(r"\b(?:un|not )(?:named|known|specified|disclosed|identified|stated)\b|^n/?a$", re.I)
+_OWN_NAME = re.compile(r"@?winter ?scopex", re.I)
+
+
+def _names_someone(name: str | None) -> bool:
+    """Not empty, not your own name, and not words for a brand the emails do not name: "Smilers (unnamed brands)" names
+    someone, "Unnamed brand (via Smilers)" does not."""
+    outside = re.sub(r"\(.*?\)", " ", name or "").strip()
+    return bool(outside) and not _NO_NAME.search(outside) and not _OWN_NAME.fullmatch(outside)
+
+
+def shown_name(r: dict) -> str:
+    """The brand. When the emails do not name it: the agency, else the sender's site, or the address of a private mailbox."""
+    for name in (r.get("brand_name"), r.get("agency_name")):
+        if _names_someone(name):
+            return name
+    sender = ((r.get("verification") or {}).get("sender") or "").strip().lower()
+    site = registrable(sender.rpartition("@")[2])
+    return (sender if site in FREEMAIL else site) or "Unknown brand"
 
 
 def _plain_name(name: str | None) -> str:
     """'Nike Inc.' and 'NIKE' are 'nike'. Empty when the emails do not name the brand."""
-    if _NO_NAME.search(name or ""):
+    if not _names_someone(name):
         return ""
     text = "".join(c for c in unicodedata.normalize("NFKD", (name or "").lower()) if not unicodedata.combining(c))
     return "".join(w for w in re.findall(r"\w+", text.replace("'", "").replace("’", ""))
@@ -275,14 +293,15 @@ def group_brands(rows: list[dict]) -> None:
         return name
     sites: dict[str, dict[str, str]] = {}
     for r in rows:
-        name, site = _plain_name(r.get("brand_name")), (r.get("official_domain") or "").lower().strip()
+        written = shown_name(r)
+        name, site = _plain_name(written), (r.get("official_domain") or "").lower().strip()
         r["_brand"] = name or f"?{r.get('thread_id')}"
         if name:
             same.setdefault(name, name)
-            for other, written in sites.setdefault(site, {}).items():
-                if site and _alike(r["brand_name"], written):
+            for other, spelled in sites.setdefault(site, {}).items():
+                if site and _alike(written, spelled):
                     same[group(name)] = group(other)
-            sites[site][name] = r["brand_name"]
+            sites[site][name] = written
     for r in rows:
         if r["_brand"] in same:
             r["_brand"] = group(r["_brand"])
@@ -598,7 +617,7 @@ def deal_details(r: dict) -> dict:
         "docs": [] if scam_flag(r) and not is_accepted(r) else [[x["label"], x["url"], _date(m["date"])] for m in notes for x in m.get("docs") or []
                                          if str(x.get("url")).startswith("https://")],
         "contact": re.sub(r"\s*<([^>]*)>", r", \1", r.get("contact") or (r.get("verification") or {}).get("sender") or "").strip(", "),
-        "brand": r.get("brand_name") or "Unknown brand",
+        "brand": shown_name(r),
         "deal": r.get("title") or "",
         "status": STATUS_LABEL.get(st, st),
         "pay": to_you(r.get("compensation_text")) or label,
@@ -694,9 +713,10 @@ def _score_cell(r: dict) -> str:
 
 
 def _brand_cell(r: dict, child: str = "") -> str:
-    name = r.get("brand_name") or "Unknown brand"
+    name = shown_name(r)
     tip = " | ".join(x for x in (name, to_you(r.get("summary")), r.get("next_step") and f"Next: {to_you(r['next_step'])}") if x)
-    if child:  # a repeat deal under its brand's group header
+    if child:  # a repeat deal under its brand's group header; "Unnamed fashion retailer" tells an agency's pitches apart
+        name = r["brand_name"] if _NO_NAME.search(r.get("brand_name") or "") else name
         label = deal_label(r) if _plain_name(name) == _plain_name(child) else f"{name}: {deal_label(r)}"
         return (f'<th scope="row" class="c-brand child" data-sort="{_e(name.lower())}" title="{_e(name + ": " + label)}">'
                 f'<a href="{_gmail(r)}" target="_blank" rel="noopener">{_e(label)}</a></th>')
@@ -806,7 +826,7 @@ CLS = {"brand": "c-brand", "type": "c-type", "status": "c-status", "pay": "c-pay
 
 def _group_name(rows: list[dict]) -> str:
     """The brand as most of its deals write it."""
-    names = [r.get("brand_name") or "Unknown brand" for r in rows]
+    names = [shown_name(r) for r in rows]
     return max(names, key=names.count)
 
 
@@ -1718,7 +1738,7 @@ def _needs_action(accepted: list[dict], today: str) -> str:
     for items in sorted(brands.values(), key=lambda v: min(x[0] for x in v)):
         items.sort(key=lambda x: (x[0], x[1] != "Draft"))
         r0 = items[0][3]
-        name = r0.get("brand_name") or "Unknown brand"
+        name = shown_name(r0)
         rows = "".join(
             f'<tr class="na-item" data-date="{_e(d)}">'
             f'<td class="c-kind"><span class="kind {kind.lower()}">{_e(kind)}</span></td>'
@@ -1746,7 +1766,7 @@ def _calendar(accepted: list[dict], today: str) -> str:
     for r in accepted:
         for d, kind, what in upcoming(r, today):
             events.append({"date": d, "kind": kind, "what": what,
-                           "brand": r.get("brand_name") or "Unknown brand", "deal": deal_id(r)})
+                           "brand": shown_name(r), "deal": deal_id(r)})
     events.sort(key=lambda e: (e["date"], e["kind"] != "Draft", e["brand"].lower()))
     return ('<section class="cal" aria-label="Week calendar">'
             '<div class="cal-bar">'
@@ -1811,7 +1831,7 @@ def _money_section(m: dict, today: str, pay_data: dict | None = None) -> str:
     any_inv = any(_iso(x["r"].get("invoiced_date")) for x in m["owed"])
     for x in m["owed"]:
         r, st = x["r"], x["status"]
-        name = r.get("brand_name") or "Unknown brand"
+        name = shown_name(r)
         title = deal_label(r) if r.get("_deal_n", 1) > 1 else ""
         inv = _date(r.get("invoiced_date")) if _iso(r.get("invoiced_date")) else ""
         rows.append(
@@ -1912,12 +1932,14 @@ def build_site(records: list[dict], last_run: str | None, out_dir: Path, today: 
     money_rows = accepted + [r for r in rows if r.get("_payments") and r not in accepted]
     money = money_summary(money_rows, today, is_accepted, unlinked)
     def opt(r):
-        name = r.get("brand_name") or "Unknown brand"
+        name = shown_name(r)
         return {"id": deal_id(r), "label": name + (f" · {deal_label(r)}" if r.get("_deal_n", 1) > 1 else ""),
                 "amount": _amount_usd(r)}
-    pay_data = {"groups": [["Active", [opt(r) for r in sorted(groups["accepted"], key=lambda r: (r.get("brand_name") or "").lower())]],
-                           ["Completed", [opt(r) for r in sorted(groups["past"], key=lambda r: (r.get("brand_name") or "").lower())]],
-                           ["Went quiet", [opt(r) for r in sorted(stopped, key=lambda r: (r.get("brand_name") or "").lower())]]],
+    def by_name(r):
+        return shown_name(r).lower()
+    pay_data = {"groups": [["Active", [opt(r) for r in sorted(groups["accepted"], key=by_name)]],
+                           ["Completed", [opt(r) for r in sorted(groups["past"], key=by_name)]],
+                           ["Went quiet", [opt(r) for r in sorted(stopped, key=by_name)]]],
                 "names": {deal_id(r): opt(r)["label"] for r in rows if r.get("_payments")},
                 "payments": payments}
     warn = ('<p class="banner">Your saved changes could not be read with the current password, so they are not '
@@ -1986,7 +2008,7 @@ def build_site(records: list[dict], last_run: str | None, out_dir: Path, today: 
     due = []
     for r in groups["accepted"]:
         for d, kind, what in upcoming(r, today):
-            due.append({"date": d, "kind": kind, "brand": r.get("brand_name") or "Unknown brand", "what": what})
+            due.append({"date": d, "kind": kind, "brand": shown_name(r), "what": what})
     due.sort(key=lambda x: (x["date"], x["kind"] != "Draft"))
     summary = {
         "updated": when, "due": due,
