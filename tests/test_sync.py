@@ -343,6 +343,18 @@ def test_a_second_look_without_a_new_email_changes_no_deals_standing():
     assert store.partnerships["B"]["deals"][0]["creator_accepted"] == "Accepted"
 
 
+def test_a_second_look_at_a_long_conversation_changes_no_deals_standing_either():
+    """Too long for one request, it is read from scratch in parts. That is still nothing new."""
+    store, t = saved_the_old_way("A")
+    first = {**json.loads(json.dumps(FIRST)), "deals": [{**FIRST["deals"][0], "status": "Awaiting my reply", "creator_accepted": "Not yet"}]}
+    last = json.loads(json.dumps(first))
+    last["deals"].append({"title": "Spring package, 3 videos", "status": "Awaiting my reply", "creator_accepted": "Not yet", "compensation_amount": 3000})
+    c = sync(t, store, first, last, {"deals": last["deals"]}, cfg={**CFG, "notes_for_saved_deals": True, "max_tokens_per_read": 20})
+    r = store.partnerships["A"]
+    assert "[Part 1 of 2" in sent(c, 0) and r["full_read_upto"]
+    assert [(d["status"], d["creator_accepted"]) for d in r["deals"]] == [("In progress", "Accepted")] and r["creator_accepted"] == "Accepted"
+
+
 def test_what_a_second_look_says_about_a_deal_it_may_not_add_stays_in_the_notes():
     store, t = saved_the_old_way("A")
     t["A"][0] = raw_msg("A1", "A", JEN, OFFER + " We could also do a spring package of 3 videos for $3,000 in total.", ts=at(0))
