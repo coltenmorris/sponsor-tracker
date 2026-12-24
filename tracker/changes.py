@@ -10,7 +10,7 @@ import copy
 import json
 import re
 
-from .deals import _int, _join_history, _score, _title
+from .deals import _GENERIC, _MONTHS, _int, _join_history, _score, _title
 
 # About the brand or the whole thread
 BRAND = ["brand_name", "official_domain", "official_domain_source", "agency_name", "agency_domain", "company_type",
@@ -91,6 +91,83 @@ def slim(record: dict) -> dict:
             s["payment_history"] = [{k: e[k] for k in ("date", "event") if e.get(k)} for e in _dicts(d["payment_history"])]
         deals.append(s)
     return {**out, "deals": deals}
+
+
+# ---------------------------------------------------------------- deals that must stay as they are
+STANDING = ["status", "creator_accepted", "acceptance_evidence", "accepted_date"]
+
+
+def _copy_newest(record: dict) -> None:
+    """A thread's own fields are a copy of its newest deal."""
+    newest = record["deals"][-1]
+    record |= {k: copy.deepcopy(newest.get(k)) for k in COPIED}
+
+
+def hold_standing(record: dict, before: dict) -> None:
+    """For a second look at a conversation nobody has written in since the last one. It can fill in details,
+    but which deals there are, and whether each is agreed, stays as it was: read twice, the same emails can
+    be judged two ways, and a deal must not move to another list when nothing happened."""
+    now = {d.get("deal_id"): d for d in _dicts(record.get("deals"))}
+    was = numbered(before)["deals"]
+    if was:
+        record["deals"] = [{**now.get(d["deal_id"], d), **{k: d.get(k) for k in STANDING}} for d in was]
+        _copy_newest(record)
+
+
+_FILLER = set("a an the and of for with to in on deal campaign collab collaboration partnership paid sponsorship sponsored "
+              "brand instagram ig".split())
+# "due December 20, 2026", "(first due Dec 20)"; a month without a day is part of a deal's name
+_NAME_DATE = re.compile(r"(?:\b(?:one|first|next|last|final)\s+)?(?:\b(?:is|due|by|on|for)\s+)*"
+                        r"\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?\b(?:,?\s+20\d\d\b)?")
+
+
+def _offer(d: dict) -> tuple[list[str], set, bool]:
+    """What tells one offer from another: the words and numbers of its name, the dates in its name and
+    of its deliverables, and whether the name says more than "December Reel"."""
+    words = [w for w in re.findall(r"[a-z]+|\d+", _NAME_DATE.sub(" ", _title(d))) if w not in _FILLER]
+    dates = {(m, int(n)) for m, n in _NAME_DATE.findall(_title(d))}
+    dates |= {x[k] for x in _dicts(d.get("deliverable_items")) for k in ("draft_due", "post_due") if x.get(k)}
+    dates |= {d[k] for k in ("draft_due_date", "post_due_date") if d.get(k)}
+    return sorted(w.rstrip("s") for w in words), dates, any(not w.isdigit() and w not in _GENERIC and w not in _MONTHS for w in words)
+
+
+def _repeats(d: dict, agreed: dict) -> bool:
+    """Whether a deal that is not agreed is the same offer as an agreed one that is still running: the same
+    pay, the same name but for its dates, and no date of its own. Strict on purpose: "video 3 of 3" and
+    next month's offer at the same price are deals of their own."""
+    if d.get("creator_accepted") in ("Accepted", "Declined") or agreed.get("creator_accepted") != "Accepted" \
+            or agreed.get("status") not in ("Agreed", "Contract sent", "In progress"):
+        return False
+    pay = [(x.get("compensation_amount"), x.get("compensation_currency") or "USD") for x in (d, agreed)]
+    (name, dates, specific), (agreed_name, agreed_dates, _) = _offer(d), _offer(agreed)
+    return pay[0][0] is not None and pay[0] == pay[1] and specific and name == agreed_name and dates <= agreed_dates
+
+
+def join_repeats(record: dict) -> None:
+    """An offer that is listed twice, once agreed and once not, is one deal. (Claude does this when your
+    brand note says you agreed and the emails alone do not show it.) The agreed entry stays, with any
+    detail only the other one has."""
+    deals = _dicts(record.get("deals"))
+    gone = {}
+    for i, d in enumerate(deals):
+        same = next((a for a in deals if _repeats(d, a)), None)
+        if same is None:
+            continue
+        gone[i] = same
+        for k in [*TERMS, "deliverables", "deliverable_items", "draft_due_date", "post_due_date"]:
+            if k not in STANDING and not said(same.get(k)) and said(d.get(k)):
+                same[k] = d[k]
+        for k in ("payment_history", "from_emails"):
+            if d.get(k):
+                same[k] = _join_history(d[k], same.get(k)) if k == "payment_history" else sorted({*(same.get(k) or []), *d[k]})
+    if not gone:
+        return
+    number = {deals[i].get("deal_id"): a.get("deal_id") for i, a in gone.items()}
+    for note in _dicts(record.get("email_notes")):
+        if note.get("deals"):
+            note["deals"] = list(dict.fromkeys(number.get(n, n) for n in note["deals"]))
+    record["deals"] = [d for i, d in enumerate(deals) if i not in gone]
+    _copy_newest(record)
 
 
 # ---------------------------------------------------------------- laying an answer over the record

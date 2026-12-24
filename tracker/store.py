@@ -6,7 +6,7 @@ import json
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from .changes import COPIED
+from .changes import COPIED, join_repeats
 from .dates import pacific
 from .deals import number_deals
 
@@ -81,6 +81,7 @@ class Store:
             if r.get("last_message_date"):
                 r["last_message_date"] = pacific(r["last_message_date"])
             number_deals(r)
+            join_repeats(r)
 
     def to_json(self) -> str:
         return json.dumps(self.state, sort_keys=True, default=str, separators=(",", ":"))

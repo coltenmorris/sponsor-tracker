@@ -606,8 +606,8 @@ def test_last_message_from_me_is_never_needs_reply(tmp_path):
     # records already saved with the wrong status are shown correctly too
     starface = {"thread_id": "SF", "brand_name": "Starface", "status": "Awaiting my reply", "i_replied": True,
                 "last_from_me": True, "last_message_date": "2026-12-02"}
-    assert classify(starface) == "discussion"
-    build_site([starface], None, tmp_path)
+    assert classify(starface, "2026-12-03") == "discussion"
+    build_site([starface], None, tmp_path, today="2026-12-03")
     p1 = (tmp_path / "index.html").read_text()
     assert "Waiting on brand" in p1 and "Needs reply" not in p1
 
@@ -806,7 +806,8 @@ def test_popup_details_are_complete_and_safe(tmp_path):
     assert d["accepted"] == "Nov 1, 2026: Sounds good, $800 works" and d["next"] == "Send draft"
     assert '<dialog id="pop"' in p1 and "textContent" in p1 and "innerHTML = d." not in p1
     # deals with no dates get a Details button
-    build_site([{**r, "deliverable_items": [], "deadlines_text": None, "thread_id": "X2"}], None, tmp_path, today="2026-12-02")
+    build_site([{**r, "deliverable_items": [], "deadlines_text": None, "thread_id": "X2", "last_message_date": "2026-11-20"}],
+               None, tmp_path, today="2026-12-02")
     assert 'class="due details" data-deal="X2-0"' in (tmp_path / "index.html").read_text()
 
 
@@ -825,7 +826,7 @@ def test_counteroffer_goes_quiet_after_three_weeks(tmp_path):
     assert classify(counter("2026-09-14", last_from_me=False), today) == "unanswered"
     assert classify(counter("2026-11-25", last_from_me=False), today) == "discussion"
     assert classify({**counter("2026-09-14"), "creator_accepted": "Not yet"}, today) == "quiet"  # plain reply, no answer
-    assert classify({**counter("2026-09-14"), "creator_accepted": "Accepted", "status": "Agreed"}, today) == "accepted"
+    assert classify({**counter("2026-11-11"), "creator_accepted": "Accepted", "status": "Agreed"}, today) == "accepted"
     assert classify(counter("2026-11-25"), today, quiet_after_days=7) == "quiet"  # setting is respected
     # in a thread with several deals, only the latest deal can go quiet
     assert classify({**counter("2026-09-01"), "_deal_i": 0, "_deal_n": 2}, today) == "discussion"
@@ -874,8 +875,8 @@ def test_needs_reply_moves_to_unanswered_after_14_days(tmp_path):
     assert classify({**base, "last_message_date": "2026-10-15"}, today) == "unanswered"   # 48 days
     assert classify({**base, "last_message_date": "2026-11-20"}, today) == "discussion"   # 12 days: still recent
     assert classify({**base, "last_message_date": "2026-11-20"}, today, reply_after_days=7) == "unanswered"
-    assert classify({**base, "last_message_date": "2026-10-15", "status": "Agreed",
-                     "creator_accepted": "Accepted"}, today) == "accepted"  # accepted deals stay put
+    assert classify({**base, "last_message_date": "2026-11-05", "status": "Agreed",
+                     "creator_accepted": "Accepted"}, today) == "accepted"  # accepted deals have a rule of their own
     assert classify({**base, "last_message_date": "2026-10-15", "last_from_me": None}, today) == "discussion"
     c = build_site([{**base, "thread_id": "ER", "last_message_date": "2026-10-15"}], None, tmp_path, today=today)
     p2 = (tmp_path / "unanswered.html").read_text()
@@ -1930,6 +1931,91 @@ def test_linked_reel_marks_deal_posted(tmp_path):
     build_site(recs, None, tmp_path, today="2026-12-22", edits=edits, reels=None)  # reels unreadable: links still count
     d = json.loads(re.search(r'id="deal-json">(.*?)</script>', (tmp_path / "index.html").read_text(), re.S).group(1))
     assert d["TWO-0"]["items"][0]["post_done"] and d["TWO-0"]["status"] != "Completed"  # the story is still due
+
+
+def test_a_package_goes_on_until_all_its_videos_are_done(tmp_path):
+    """Three videos agreed, one of them listed with a date: the other two are still to come."""
+    from tracker.site import build_site
+
+    pack = _deal("P", "Packbrand", [{"item": "Long-term package video", "post_due": "2026-12-20"}], status="Agreed", i_replied=True,
+                 last_message_date="2026-12-02", deliverables=["3 videos for the long-term package (one is due December 20)"])
+    link = lambda day: {"ad": True, "deal": "P-0", "date": day, "title": "t"}
+
+    def built(rec, *days):
+        edits = {"reels": {str(10001 + i): link(d) for i, d in enumerate(days)}}
+        out = build_site([rec], None, tmp_path, today="2026-12-24", edits=edits, reels=[_reel(9, "2026-12-23", "Ad @packbrand")])
+        page = (tmp_path / "index.html").read_text()
+        return out, page, json.loads(re.search(r'id="deal-json">(.*?)</script>', page, re.S).group(1))["P-0"]
+
+    for days in ((), ("2026-12-09",)):  # its date has passed, or a reel is linked to it: one of three is done
+        out, page, d = built(pack, *days)
+        assert (out["accepted"], out["past"]) == (1, 0) and d["status"] == "Agreed"
+        assert [(i["item"], i["post_done"]) for i in d["items"]] == [("Long-term package video", True), ("2 more videos", False)]
+        row = page[page.index(">Packbrand<"):]
+        assert ">Details<" in row[:row.index("</tr>")]  # the last video has no date yet, so none is shown as the final one
+    assert '"suggest": [{"id": "10009", "deal": "P-0"' in page  # the next reel is offered for the same deal
+    assert built(pack, "2026-12-09", "2026-12-15")[0]["accepted"] == 1
+    assert built(pack, "2026-12-09", "2026-12-15", "2026-12-22")[0]["past"] == 1
+    # one more
+    two = {**pack, "deliverables": ["2 Reels"]}
+    assert [i["item"] for i in built(two)[2]["items"]] == ["Long-term package video", "1 more reel"]
+    # nothing is added when every video is listed, when the emails say it is all done, or before you agree
+    for same in ({"deliverables": ["1 Reel", "60 days of usage rights"]}, {"deliverables": ["3 Stories"]}, {"status": "Completed"}):
+        out, _, d = built({**pack, **same})
+        assert out["past"] == 1 and len(d["items"]) == 1
+    open_ = {**pack, "status": "Negotiating", "creator_accepted": "Not yet", "last_from_me": True, "last_message_date": "2026-12-20"}
+    assert len(built(open_)[2]["items"]) == 1
+
+
+def test_an_agreed_deal_nothing_came_of_goes_quiet(tmp_path):
+    from tracker.site import build_site, classify
+
+    old = {"thread_id": "F", "brand_name": "Fadedbrand", "status": "Agreed", "creator_accepted": "Accepted", "accepted_date": "2026-10-01",
+           "acceptance_evidence": "That works for me", "compensation_amount": 900, "i_replied": True, "last_from_me": False,
+           "last_message_date": "2026-10-03", "deliverable_items": [{"item": "1 Reel"}], "next_step": "Ask about the contract"}
+    today = "2026-12-24"
+    assert classify(old, today) == "quiet"
+    assert classify({**old, "last_message_date": "2026-11-24"}, today) == "quiet"     # exactly 30 days
+    assert classify({**old, "last_message_date": "2026-11-25"}, today) == "accepted"  # 29
+    assert classify({**old, "last_message_date": "2026-11-25"}, today, agreed_quiet_after_days=14) == "quiet"  # the setting is respected
+    assert CFG["agreed_quiet_after_days"] == 30
+    # any sign that it is going on keeps it with your active deals
+    for going in ({"post_due_date": "2027-01-10"}, {"deliverable_items": [{"item": "1 Reel", "draft_due": "2027-01-04"}]},
+                  {"deliverable_items": [{"item": "1 Reel", "draft_done": True}]}, {"start_date": "2027-02-01"}, {"end_date": "2027-02-28"},
+                  {"payment_status": "Invoiced"}, {"payment_status": "Paid"}, {"_payments": [{"amount": 100}]},
+                  {"_reels": [{"id": "1"}]}, {"fixed": True}, {"last_message_date": None}, {"status": "In progress"}):
+        assert classify({**old, **going}, today) == "accepted", going
+    assert classify({**old, "status": "Completed"}, today) == "past"
+    assert classify({**old, "status": "Contract sent"}, today) == "quiet"
+
+    out = build_site([old], None, tmp_path, today=today)
+    p1, p2 = (tmp_path / "index.html").read_text(), (tmp_path / "unanswered.html").read_text()
+    assert out["quiet"] == 1 and out["accepted"] == 0 and ">Fadedbrand<" not in p1 and out["_summary"]["owed"] == 0
+    assert 'data-section="quiet"' in p2[p2.rindex("<tr", 0, p2.index(">Fadedbrand<")):p2.index(">Fadedbrand<")]
+    d = json.loads(re.search(r'id="deal-json">(.*?)</script>', p2, re.S).group(1))["F-0"]
+    assert d["next"] == "Went quiet: you agreed on Oct 1, 2026, but there has been no email since Oct 3, 2026 and there is no due date. Ask about the contract"
+    assert d["editable"]  # setting it to In progress brings it back
+    build_site([old], None, tmp_path, today=today, edits={"deals": {"F-0": {"status": "In progress"}}})
+    assert ">Fadedbrand<" in (tmp_path / "index.html").read_text()
+
+
+def test_a_reel_or_payment_can_still_be_linked_to_a_quiet_agreed_deal(tmp_path):
+    from tracker.site import build_site
+
+    old = {"thread_id": "F", "brand_name": "Fadedbrand", "status": "Agreed", "creator_accepted": "Accepted", "accepted_date": "2026-10-01",
+           "compensation_amount": 900, "i_replied": True, "last_message_date": "2026-10-03", "deliverable_items": [{"item": "1 Reel"}]}
+    waiting = {"thread_id": "W", "brand_name": "Waitingbrand", "status": "Negotiating", "creator_accepted": "Counter-offered", "i_replied": True,
+               "last_from_me": True, "last_message_date": "2026-10-03"}
+    data = lambda name: json.loads(re.search(rf'id="{name}-data">(.*?)</script>', (tmp_path / "index.html").read_text(), re.S).group(1))
+    counts = lambda **edits: build_site([old, waiting], None, tmp_path, today="2026-12-24", edits=edits, reels=[_reel(9, "2026-12-23", "Ad @fadedbrand")])
+
+    assert counts()["quiet"] == 2
+    assert [(g, [o["id"] for o in deals]) for g, deals in data("pay")["groups"]] == [("Active", []), ("Completed", []), ("Went quiet", ["F-0"])]
+    assert [(x["id"], x["deal"]) for x in data("reel")["suggest"]] == [("10009", "F-0")] and list(data("reel")["brands"]) == ["F-0"]
+    n = counts(reels={"10009": {"ad": True, "deal": "F-0", "date": "2026-12-23", "title": "t"}})
+    assert (n["past"], n["quiet"]) == (1, 1) and "10009" in data("reel")["links"]
+    n = counts(payments=[{"id": "p1", "deal": "F-0", "amount": 450, "date": "2026-12-20"}])
+    assert (n["accepted"], n["quiet"]) == (1, 1)
 
 
 def test_ads_file_holds_only_ids_and_brands(tmp_path, monkeypatch):

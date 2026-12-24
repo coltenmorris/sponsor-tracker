@@ -145,6 +145,17 @@ def _items(r: dict) -> list[dict]:
     return [it for it in (r.get("deliverable_items") or []) if isinstance(it, dict)]
 
 
+def add_unlisted(rows: list[dict]) -> None:
+    """A deal for "3 videos" with only the one that has a date listed: the other two are still to come, so
+    they get an entry of their own. Otherwise the deal would count as finished after the first."""
+    for r in rows:
+        items, names = _items(r), [str(d) for d in r.get("deliverables") or [] if d]
+        more = sum(_wanted({"item": d}) for d in names) - sum(_wanted(it) for it in items)
+        if items and more > 0 and r.get("status") not in ("Completed", "Declined"):
+            kind = _REEL_ITEM.search(max(names, key=lambda d: _wanted({"item": d}))).group(1).lower().rstrip("s")
+            r["deliverable_items"] = items + [{"item": f"{more} more {kind}{'s' if more > 1 else ''}", "unlisted": True}]
+
+
 def suggest(reels: list[dict] | None, links: dict, deals: list[dict], deal_id, today: str) -> list[dict]:
     """Reels that look like ads and are not decided yet, with the most likely deal. `deals` are the
     accepted ones. A caption that starts with "Ad" is enough; a reel that only tags a brand is

@@ -5,6 +5,7 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 from tests.test_tracker import CFG, ME, FakeExtractor, FakeGmail, raw_msg
+from tracker import changes
 from tracker.deals import assign_ids, reconcile
 from tracker.gate import should_run
 from tracker.main import run
@@ -195,3 +196,82 @@ def test_locked_page_is_compressed():
 
     page = "<p>deal row</p>" * 20000
     assert len(vault.lock_page(page, "Deals", b"k" * 32)) < len(page) / 10
+
+
+# ---------------------------------------------------------------- one offer listed twice
+PACKAGE = {"deal_id": 3, "title": "Long-term package, 3 videos (one due Dec 20, 2026)", "status": "Agreed", "creator_accepted": "Accepted",
+           "compensation_amount": 2400, "compensation_currency": "USD", "deliverables": ["3 videos for the long-term package"],
+           "deliverable_items": [{"item": "Long-term package video", "post_due": "2026-12-20"}]}
+AGAIN = {"deal_id": 4, "title": "Long-term package, 3 videos", "status": "Waiting on brand", "creator_accepted": "Not yet",
+         "compensation_amount": 2400, "compensation_currency": "USD", "payment_terms": "Net 30", "deliverables": [], "deliverable_items": []}
+
+
+def test_an_offer_listed_twice_is_one_deal():
+    r = {"deals": copy.deepcopy([PACKAGE, AGAIN]), "status": "Waiting on brand", "creator_accepted": "Not yet",
+         "email_notes": [{"id": "m1", "deals": [4]}, {"id": "m2", "deals": [3, 4]}, {"id": "m3", "deals": [1]}, {"id": "m4"}]}
+    changes.join_repeats(r)
+    assert [(d["deal_id"], d["status"], d["creator_accepted"], d["payment_terms"]) for d in r["deals"]] == [(3, "Agreed", "Accepted", "Net 30")]
+    assert r["deals"][0]["title"] == PACKAGE["title"] and len(r["deals"][0]["deliverable_items"]) == 1
+    assert (r["status"], r["creator_accepted"]) == ("Agreed", "Accepted")  # the conversation's own fields copy its newest deal
+    assert [n.get("deals") for n in r["email_notes"]] == [[3], [3], [1], None]
+
+
+@pytest.mark.parametrize("agreed, other", [
+    ("Long-term package, 3 videos (due December 20, 2026)", "Long-term package, 3 videos"),
+    ("Long-term package: 3 videos, due Dec 20", "3 video long-term package"),
+    ("Long-term package, 3 videos (first due December 20)", "The long-term package deal: 3 videos by Dec 20th"),
+    ("Glow serum Reel", "Glow serum Reel for Instagram"),
+])
+def test_the_same_name_with_or_without_a_date_is_the_same_offer(agreed, other):
+    r = {"deals": copy.deepcopy([{**PACKAGE, "title": agreed}, {**AGAIN, "title": other}])}
+    changes.join_repeats(r)
+    assert [d["title"] for d in r["deals"]] == [agreed]
+
+
+@pytest.mark.parametrize("agreed, other", [
+    ({}, {"compensation_amount": 3000}),                       # other pay
+    ({}, {"compensation_amount": None}),                       # no pay to compare
+    ({}, {"title": "Second long-term package, 3 videos"}),     # a second one
+    ({}, {"title": "Long-term package, 6 videos"}),
+    ({"title": "Spring package, video 1 of 3"}, {"title": "Spring package, video 2 of 3"}),
+    ({"title": "Spring package, video 1 of 3"}, {"title": "Spring package, video 3 of 3"}),
+    ({"title": "Spring package, video 3 of 3"}, {"title": "Spring package, video 1 of 3"}),
+    ({"title": "Glow serum Reel 1/2"}, {"title": "Glow serum Reel 2/2"}),
+    ({"title": "Glow serum Reel #2"}, {"title": "Glow serum Reel"}),
+    ({"title": "Second glow serum Reel"}, {"title": "Glow serum Reel"}),
+    ({"title": "Glow serum Reel"}, {"title": "Glow serum Reel, due January 15"}),  # the next one, at the same price
+    ({"title": "Glow serum Reel (December 20)"}, {"title": "Glow serum Reel (January 15)"}),
+    ({}, {"deliverable_items": [{"item": "1 video", "post_due": "2027-01-15"}]}),
+    ({}, {"post_due_date": "2027-01-15"}),
+    ({"title": "October glow serum Reel"}, {"title": "Glow serum Reel"}),
+    ({"title": "Glow serum Reel and Story"}, {"title": "Glow serum Story"}),
+    ({"title": "December Reel"}, {"title": "Reel"}),           # nothing in common but "Reel"
+    ({"status": "Completed"}, {}),                             # finished: this is the next offer
+    ({"creator_accepted": "Counter-offered", "status": "Negotiating"}, {}),
+    ({}, {"creator_accepted": "Declined", "status": "Declined"}),
+    ({}, {"creator_accepted": "Accepted", "status": "Agreed"}),
+])
+def test_different_offers_stay_apart(agreed, other):
+    r = {"deals": copy.deepcopy([{**PACKAGE, **agreed}, {**AGAIN, **other}]), "status": "Negotiating"}
+    before = copy.deepcopy(r)
+    changes.join_repeats(r)
+    assert r == before
+
+
+def test_a_repeat_that_is_already_saved_is_joined_when_the_deals_are_read():
+    r = saved(PACKAGE, AGAIN)
+    assert [d["deal_id"] for d in r["deals"]] == [3] and r["next_deal_id"] == 5 and r["creator_accepted"] == "Accepted"
+
+
+def test_a_sync_does_not_list_an_agreed_deal_again():
+    t = {"T": [raw_msg("m1", "T", "Mina <mina@brand.com>", "Paid partnership: 3 videos for $2,400"), raw_msg("m2", "T", ME, "Deal!")]}
+    first = {"is_partnership": True, "brand_name": "Brand", "red_flags": [], "deals": [{k: v for k, v in PACKAGE.items() if k != "deal_id"}]}
+    store, claude = Store(state={}), FakeExtractor()
+    claude.extract = lambda *a, **kw: copy.deepcopy(first)
+    run(CFG, FakeGmail(t), claude, store, check_dns=False)
+    t["T"].append(raw_msg("m3", "T", "Mina <mina@brand.com>", "Here is the brief"))
+    again = {**first, "deals": [{**PACKAGE, "deal_id": 0}, {k: v for k, v in AGAIN.items() if k != "deal_id"}]}
+    claude.extract = lambda *a, **kw: copy.deepcopy(again)
+    run(CFG, FakeGmail(t), claude, store, check_dns=False)
+    r = store.partnerships["T"]
+    assert [(d["deal_id"], d["creator_accepted"]) for d in r["deals"]] == [(0, "Accepted")] and r["creator_accepted"] == "Accepted"

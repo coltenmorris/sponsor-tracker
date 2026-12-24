@@ -9,14 +9,24 @@ jobs:
   probe:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    env:
+      SITE_PASSWORD: ${{ secrets.SITE_PASSWORD }}
+      EDITS_TOKEN: ${{ secrets.EDITS_TOKEN }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          path: new
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: old
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-          cache: pip
-      - run: pip install -q -r requirements.txt
-      - env:
-          SITE_PASSWORD: ${{ secrets.SITE_PASSWORD }}
-          EDITS_TOKEN: ${{ secrets.EDITS_TOKEN }}
-        run: python -m tracker.vault unlock > /dev/null && python probe.py
+      - run: pip install -q -r new/requirements.txt
+      - run: cd old && python -m tracker.vault unlock > /dev/null
+      - run: |
+          export DATA=$PWD/old
+          (cd old && cp ../new/probe.py . && CFG=config.yaml python probe.py save ../old.json)
+          (cd new && CFG=config.yaml python probe.py save ../new.json names)
+          python new/probe.py compare old.json new.json

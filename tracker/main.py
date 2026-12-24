@@ -17,7 +17,7 @@ from pathlib import Path
 import yaml
 
 from . import notes as email_notes
-from .changes import COPIED, bare, slim
+from .changes import COPIED, bare, hold_standing, join_repeats, slim
 from .deals import assign_ids, reconcile
 from .dates import fill_promised_drafts, pacific, tidy_dates
 from .attachments import read_attachments
@@ -151,10 +151,12 @@ def run(cfg: dict, gmail, extractor, store: Store, dry_run: bool = False, check_
         if (bn and r.get("note_hash") != bn[1]) or (not bn and r.get("note_hash")):
             refresh.add(tid)  # also when a note is removed, so the thread is read fresh without it
     recheck = weekly_recheck(cfg, store, now) - refresh
+    for_notes: set[str] = set()
     newest = lambda tids: sorted(tids, key=lambda t: store.partnerships[t].get("last_message_date") or "", reverse=True)  # noqa: E731
     if cfg.get("notes_for_saved_deals"):  # once, a few per sync: conversations read before every email had a note
         without = newest(tid for tid, r in store.partnerships.items() if r.get("i_replied") and not r.get("full_read_upto") and tid not in refresh)
-        recheck |= set(without[:int(cfg.get("notes_per_run") or len(without))])
+        for_notes = set(without[:int(cfg.get("notes_per_run") or len(without))]) - recheck
+        recheck |= for_notes
     thread_ids = list(dict.fromkeys(carry + sorted(refresh) + listed + newest(recheck)))
     pending: list[str] = []
     # Most important first, so the daily budget and call cap never hold back a live deal:
@@ -246,6 +248,7 @@ def run(cfg: dict, gmail, extractor, store: Store, dry_run: bool = False, check_
             if tid in refresh or (prev and prev.get("light") and not light):
                 new_from = None  # everything, from scratch
             check = tid in recheck and new_from is not None
+            nothing_new = tid in for_notes and new_from == len(msgs)
             if check:
                 ask = email_notes.needed(msgs, 0, prev.get("email_notes"))
                 need = estimate([(sum(tokens(m.body[:15000]) for m in msgs) + tokens(str(slim(prev))), 500 + 90 * len(ask))])
@@ -337,11 +340,14 @@ def run(cfg: dict, gmail, extractor, store: Store, dry_run: bool = False, check_
                 for d in data.get("deals") or []:
                     d["deal_id"] = 0  # a pitch is always one deal
             next_deal_id = assign_ids(data, known)
+            if nothing_new:  # read again for its notes: details only
+                hold_standing(data, prev)
 
             enforce_acceptance(data)
             for deal in data.get("deals") or []:
                 enforce_acceptance(deal)
             fix_waiting_status(data, last_from_me=last.from_email == me)
+            join_repeats(data)
             # a draft date promised in the notes fills an empty draft due field
             fill_promised_drafts(data, ref=written.isoformat())
 
@@ -584,6 +590,7 @@ def rebuild_site(cfg: dict, store: Store, password: str, edits_text: str | None 
                         move_to_unanswered=cfg.get("move_to_unanswered"),
                         quiet_after_days=int(cfg.get("counteroffer_quiet_after_days", 21)),
                         reply_after_days=int(cfg.get("needs_reply_unanswered_after_days", 14)),
+                        agreed_quiet_after_days=int(cfg.get("agreed_quiet_after_days", 30)),
                         fixed_deals=cfg.get("fixed_deals"), edits=edits, reels=reels,
                         edit_store=shared if password else None)  # the token only ever goes in locked pages
     summary = counts.pop("_summary", None)

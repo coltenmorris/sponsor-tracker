@@ -79,6 +79,7 @@ def is_accepted(r: dict) -> bool:
 
 QUIET_AFTER_DAYS = 21
 REPLY_AFTER_DAYS = 14
+AGREED_QUIET_AFTER_DAYS = 30
 
 
 def unanswered_counteroffer(r: dict, today: str, days: int = QUIET_AFTER_DAYS) -> bool:
@@ -115,13 +116,29 @@ def stale_needs_reply(r: dict, today: str, days: int = REPLY_AFTER_DAYS) -> bool
     return waited is not None and waited >= days
 
 
+def nothing_came_of_it(r: dict, today: str, days: int = AGREED_QUIET_AFTER_DAYS) -> bool:
+    """You agreed, but the work never started: there is no due date, nothing was sent, posted, billed or
+    paid, and nobody has written for `days` days. A status you set yourself is left alone."""
+    if norm_status(r) not in ("Agreed", "Contract sent") or r.get("fixed"):
+        return False
+    if r.get("_payments") or r.get("_reels") or payment_status(r, True)[0] in ("Invoiced", "Partly paid", "Paid"):
+        return False
+    items = [it for it in (r.get("deliverable_items") or []) if isinstance(it, dict)]
+    if any(_iso(x.get(k)) for x in items for k in ("draft_due", "post_due")) or any(_iso(r.get(k)) for k in ("draft_due_date", "post_due_date")):
+        return False
+    if any(step_done(it, kind) for it in items for kind in ("Draft", "Post")) or any(_iso(r.get(k)) >= today for k in ("start_date", "end_date")):
+        return False
+    waited = _days_since_last(r, today)
+    return waited is not None and waited >= days
+
+
 def _today() -> str:
     """Today's date where the creator is (UTC is already tomorrow from 4 or 5 PM Pacific)."""
     return datetime.now(ZoneInfo("America/Los_Angeles")).date().isoformat()
 
 
 def classify(r: dict, today: str | None = None, quiet_after_days: int = QUIET_AFTER_DAYS,
-             reply_after_days: int = REPLY_AFTER_DAYS) -> str:
+             reply_after_days: int = REPLY_AFTER_DAYS, agreed_quiet_after_days: int = AGREED_QUIET_AFTER_DAYS) -> str:
     """One of: 'accepted', 'past', 'discussion', 'unanswered', 'declined', 'quiet'."""
     status = norm_status(r)
     today = today or _today()
@@ -131,7 +148,7 @@ def classify(r: dict, today: str | None = None, quiet_after_days: int = QUIET_AF
         end = (r.get("end_date") or "")[:10]
         # an end date can pass while a draft or post is still due: that deal is not finished
         ended = status == "Completed" or (len(end) == 10 and end < today and not next_deadline(r, today))
-        return "past" if ended else "accepted"
+        return "past" if ended else "quiet" if nothing_came_of_it(r, today, agreed_quiet_after_days) else "accepted"
     replied = r.get("i_replied")
     if replied is None:  # records saved before i_replied existed
         replied = status not in UNANSWERED_STATUSES
@@ -461,8 +478,10 @@ def next_by_kind(r: dict, today: str) -> list[tuple[str, str, str]]:
 
 def final_due(r: dict) -> str | None:
     """When the deal's last deliverable is due, done or not: the latest post date, or the latest
-    draft date when no post date is known."""
+    draft date when no post date is known. None while that is not known."""
     items = [it for it in (r.get("deliverable_items") or []) if isinstance(it, dict)]
+    if any(it.get("unlisted") and not it.get("post_done") for it in items):
+        return None  # more videos are to come, and nobody has said when
     for key in ("post_due", "draft_due"):
         found = [d for d in [_iso(it.get(key)) for it in items] + [_iso(r.get(key + "_date"))] if d]
         if found:
@@ -544,7 +563,11 @@ def deal_details(r: dict) -> dict:
         "deadlines": to_you(r.get("deadlines_text")) or "",
         "accepted": (f'{_date(r.get("accepted_date"))}: {to_you(r["acceptance_evidence"])}' if r.get("acceptance_evidence")
                      and r.get("accepted_date") else to_you(r.get("acceptance_evidence")) or ""),
-        "next": (f"Went quiet: the brand has not replied to "
+        "next": ((f"Went quiet: you agreed{' on ' + _date(r['accepted_date']) if _iso(r.get('accepted_date')) else ''}, but there has "
+                  f"been no email since {_date(r.get('last_message_date'))} and there is no due date. "
+                  + (to_you(r.get("next_step")) or "")).strip()
+                 if r.get("_section") == "quiet" and is_accepted(r)
+                 else f"Went quiet: the brand has not replied to "
                  f"{'your counteroffer' if r.get('creator_accepted') == 'Counter-offered' else 'your last email'} "
                  f"since {_date(r.get('last_message_date'))}."
                  if r.get("_section") == "quiet" and r.get("last_from_me")
@@ -1791,7 +1814,8 @@ def _reels_section(data: dict) -> str:
 
 def build_site(records: list[dict], last_run: str | None, out_dir: Path, today: str | None = None,
                move_to_unanswered: list[str] | None = None, quiet_after_days: int = QUIET_AFTER_DAYS,
-               reply_after_days: int = REPLY_AFTER_DAYS, fixed_deals: dict | None = None,
+               reply_after_days: int = REPLY_AFTER_DAYS, agreed_quiet_after_days: int = AGREED_QUIET_AFTER_DAYS,
+               fixed_deals: dict | None = None,
                edits: dict | None = None, edit_store: dict | None = None,
                reels: list[dict] | None = None) -> dict:
     """Write index.html and unanswered.html; return the counts (and "_summary" for the homepage)."""
@@ -1802,7 +1826,9 @@ def build_site(records: list[dict], last_run: str | None, out_dir: Path, today: 
     rows = [d for r in records for d in deal_rows(r)]
     n_edited = apply_edits(rows, edits, deal_id)
     links = ig.clean_links(edits)
-    ig.apply_links([r for r in rows if is_accepted(r)], links, deal_id)
+    agreed = [r for r in rows if is_accepted(r)]
+    ig.add_unlisted(agreed)
+    ig.apply_links(agreed, links, deal_id)
     group_brands(rows)
     for r in rows:
         assume_done(r, today or _today())
@@ -1810,7 +1836,7 @@ def build_site(records: list[dict], last_run: str | None, out_dir: Path, today: 
     rows.sort(key=lambda r: r.get("_deal_i", 0))
     rows.sort(key=lambda r: r.get("last_message_date") or "", reverse=True)
     for r in rows:
-        r["_section"] = classify(r, today, quiet_after_days, reply_after_days)
+        r["_section"] = classify(r, today, quiet_after_days, reply_after_days, agreed_quiet_after_days)
         if r["_section"] == "discussion" and moved_to_unanswered(r, move_to_unanswered):
             r["_section"] = "unanswered"
         groups[r["_section"]].append(r)
@@ -1824,6 +1850,7 @@ def build_site(records: list[dict], last_run: str | None, out_dir: Path, today: 
         when = "never"
 
     accepted = groups["accepted"] + groups["past"]
+    stopped = [r for r in groups["quiet"] if is_accepted(r)]  # agreed, then silence: a late reel or payment can still be linked
 
     stats = ('<div class="stats">'
              + _stat("Active", str(n["accepted"])) + _stat("Completed", str(n["past"]))
@@ -1849,16 +1876,17 @@ def build_site(records: list[dict], last_run: str | None, out_dir: Path, today: 
         return {"id": deal_id(r), "label": name + (f" · {deal_label(r)}" if r.get("_deal_n", 1) > 1 else ""),
                 "amount": _amount_usd(r)}
     pay_data = {"groups": [["Active", [opt(r) for r in sorted(groups["accepted"], key=lambda r: (r.get("brand_name") or "").lower())]],
-                           ["Completed", [opt(r) for r in sorted(groups["past"], key=lambda r: (r.get("brand_name") or "").lower())]]],
+                           ["Completed", [opt(r) for r in sorted(groups["past"], key=lambda r: (r.get("brand_name") or "").lower())]],
+                           ["Went quiet", [opt(r) for r in sorted(stopped, key=lambda r: (r.get("brand_name") or "").lower())]]],
                 "names": {deal_id(r): opt(r)["label"] for r in rows if r.get("_payments")},
                 "payments": payments}
     warn = ('<p class="banner">Your saved changes could not be read with the current password, so they are not '
             'shown. They come back if the password is changed back.</p>' if (edits or {}).get("_unreadable") else "")
-    ids = {deal_id(r) for r in accepted}
+    ids = {deal_id(r) for r in accepted + stopped}
     reel_data = {
-        "suggest": ig.suggest(reels, links, accepted, deal_id, today or _today()),
+        "suggest": ig.suggest(reels, links, accepted + stopped, deal_id, today or _today()),
         "links": links,
-        "brands": {deal_id(r): ig.brand_spelling(r.get("brand_name"), reels) for r in accepted},
+        "brands": {deal_id(r): ig.brand_spelling(r.get("brand_name"), reels) for r in accepted + stopped},
         "reels": {x["id"]: {k: x[k] for k in ("date", "title", "link", "views", "brand")} for x in reels or []}}
     # a link to a deal that is gone (merged threads, for example) can be chosen again from the deal
     reel_data["links"] = {k: v for k, v in links.items() if not v["deal"] or v["deal"] in ids}

@@ -126,6 +126,11 @@ counteroffer_quiet_after_days: 21
 # the Unanswered tab. Replying moves it back.
 needs_reply_unanswered_after_days: 14
 
+# If you agreed to a deal but nothing came of it (no due date, nothing sent, posted,
+# billed or paid) and nobody has written for this many days, it moves from Active to
+# "Went quiet". A new email, or setting it to In progress, brings it back.
+agreed_quiet_after_days: 30
+
 # Notes about specific brands, in your own words. Claude treats them as true
 # when reading that brand's emails (it still takes dates, pay and deliverables
 # from the emails). Adding, changing or removing a note re-reads that brand's threads

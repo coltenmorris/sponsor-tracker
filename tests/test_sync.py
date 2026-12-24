@@ -317,6 +317,42 @@ def test_adding_notes_to_saved_conversations_stays_within_the_daily_budget():
     assert all(store.partnerships[tid].get("full_read_upto") for tid in "ABC")
 
 
+def test_a_second_look_without_a_new_email_changes_no_deals_standing():
+    """It is there for the notes and missing details. Which deals there are, and whether each is agreed, stays."""
+    store, t = saved_the_old_way("A", "B")
+    b = store.partnerships["B"]
+    for d in (b, b["deals"][0]):
+        d.update(status="Waiting on brand", creator_accepted="Not yet", accepted_date=None, acceptance_evidence=None)
+    agrees = {"emails": FIRST["emails"], "deals": [{"deal_id": 0, "status": "Agreed", "creator_accepted": "Accepted", "accepted_date": "2026-10-01",
+                                                    "acceptance_evidence": "Works for me", "payment_terms": "Net 30"}]}
+    doubts = {"emails": FIRST["emails"], "deals": [
+        {"deal_id": 0, "status": "Awaiting my reply", "creator_accepted": "Not yet", "exclusivity": "No other shoe brand, 30 days"},
+        {"title": "Spring package, 3 videos", "status": "Awaiting my reply", "creator_accepted": "Not yet", "compensation_amount": 3000}]}
+    on = {**CFG, "notes_for_saved_deals": True}
+    sync(t, store, doubts, agrees, cfg=on)  # the running deal, A, comes first
+    a, b = store.partnerships["A"], store.partnerships["B"]
+    for r, status, accepted in ((a, "In progress", "Accepted"), (b, "Waiting on brand", "Not yet")):
+        assert [(d["status"], d["creator_accepted"]) for d in r["deals"]] == [(status, accepted)]
+        assert (r["status"], r["creator_accepted"]) == (status, accepted) and r["full_read_upto"]
+        assert r["email_notes"][0]["note"].startswith("Nike offers")
+    assert b["deals"][0]["payment_terms"] == "Net 30" and a["deals"][0]["exclusivity"].startswith("No other shoe brand")
+    assert not b["deals"][0]["accepted_date"] and a["deals"][0]["accepted_date"] == "2026-11-30"
+    # a new email can change it
+    t["B"].append(raw_msg("B3", "B", ME, "Yes, $800 works for me, let's do it!", ts=at(2)))
+    sync(t, store, {"emails": [], "deals": [{"deal_id": 0, "status": "Agreed", "creator_accepted": "Accepted"}]}, cfg=on)
+    assert store.partnerships["B"]["deals"][0]["creator_accepted"] == "Accepted"
+
+
+def test_what_a_second_look_says_about_a_deal_it_may_not_add_stays_in_the_notes():
+    store, t = saved_the_old_way("A")
+    t["A"][0] = raw_msg("A1", "A", JEN, OFFER + " We could also do a spring package of 3 videos for $3,000 in total.", ts=at(0))
+    extra = {"emails": [{"n": 1, "note": "Nike offers $800 for 1 Reel, live by January 9, with 60 days of ad usage and a 15% code."}],
+             "deals": [{"title": "Spring package, 3 videos", "status": "Awaiting my reply", "creator_accepted": "Not yet", "compensation_amount": 3000}]}
+    sync(t, store, extra, cfg={**CFG, "notes_for_saved_deals": True})
+    r = store.partnerships["A"]
+    assert len(r["deals"]) == 1 and any("$3,000" in x for x in r["email_notes"][0]["more"])
+
+
 # ---------------------------------------------------------------- pitches
 def test_a_follow_up_on_a_pitch_sends_only_the_follow_up():
     store, t = Store(state={}), {"P": [raw_msg("p1", "P", JEN, OFFER, ts=at(0))]}

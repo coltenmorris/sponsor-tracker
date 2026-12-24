@@ -391,7 +391,8 @@ def _notes(numbers: list[int] | None) -> str:
 
 NOTE_INTRO = ("NOTE FROM THE CREATOR ABOUT THIS BRAND (treat as true). It covers the whole relationship with the brand, which may "
               "span several threads. Use it to split and label deals, but list only deals this thread talks about, and take "
-              "dates, amounts and deliverables from the emails.\n")
+              "dates, amounts and deliverables from the emails. A deal it says was agreed is Accepted, even if the emails "
+              "do not show that.\n")
 
 
 def _json(d: dict) -> str:
