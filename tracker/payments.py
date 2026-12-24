@@ -12,9 +12,10 @@ from datetime import date, datetime
 PAY_STATUSES = ["Not invoiced", "Invoiced", "Partly paid", "Paid", "No payment"]
 PAY_LABEL = {"Not invoiced": "Not invoiced", "Invoiced": "Waiting for payment", "Partly paid": "Partly paid",
              "Paid": "Paid", "No payment": "No payment"}
-PAY_SHORT = {"Not invoiced": "To invoice", "Invoiced": "Waiting", "Partly paid": "Part paid", "Paid": "Paid",
+PAY_SHORT = {"Not invoiced": "No invoice", "Invoiced": "Waiting", "Partly paid": "Part paid", "Paid": "Paid",
              "No payment": "None"}
-PAY_TONE = {"Not invoiced": "warn", "Invoiced": "info", "Partly paid": "info", "Paid": "good", "No payment": "mute"}
+# never "warn": someone else may send the invoice, or it may come from another PayPal account
+PAY_TONE = {"Not invoiced": "info", "Invoiced": "info", "Partly paid": "info", "Paid": "good", "No payment": "mute"}
 PAY_RANK = {"Not invoiced": 0, "Invoiced": 1, "Partly paid": 2, "Paid": 3, "No payment": 4}
 # Deal status choices on the edit form -> (status, creator_accepted)
 EDIT_STATUS = {"In progress": ("In progress", "Accepted"), "Completed": ("Completed", "Accepted"),
