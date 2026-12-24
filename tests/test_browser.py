@@ -12,10 +12,10 @@ from tracker.site import build_site
 DOCS = Path(__file__).parents[1] / "docs"
 RUN = """
 const { chromium } = require('playwright'), fs = require('fs');
-const { folder, name, width, at, zone, script, edits } = JSON.parse(process.argv[1]);
+const { folder, name, width, seen, full, at, zone, script, edits } = JSON.parse(process.argv[1]);
 (async () => {
   const browser = await chromium.launch();
-  const context = await browser.newContext({ viewport: { width, height: 900 }, timezoneId: zone, reducedMotion: 'reduce' });
+  const context = await browser.newContext({ viewport: { width, height: seen }, timezoneId: zone, reducedMotion: 'reduce' });
   context.setDefaultTimeout(4000);
   await context.addInitScript(() => localStorage.setItem('deals-key', btoa('0'.repeat(32))));
   const page = await context.newPage(), errors = [], github = { content: null, saves: 0, fail: null };
@@ -28,6 +28,8 @@ const { folder, name, width, at, zone, script, edits } = JSON.parse(process.argv
   await page.clock.setFixedTime(new Date(at));
   await page.route(/./, async route => {
     const url = new URL(route.request().url()), file = folder + url.pathname;
+    if (url.host === 'site.test' && file.endsWith('.css'))
+      return route.fulfill({ contentType: 'text/css', body: fs.readFileSync(file, 'utf8').replace(/([0-9.]+)vh\\b/g, (_, n) => n * full / 100 + 'px') });
     if (url.host === 'site.test') return fs.existsSync(file) ? route.fulfill({ path: file }) : route.fulfill({ status: 404, body: '' });
     if (url.host !== 'api.github.com') return route.abort();
     if (github.fail) return github.fail(route);
@@ -56,11 +58,17 @@ def deal(n, brand, **more):
     return {**ACCEPTED, "thread_id": f"T{n}", "brand_name": brand, "title": f"Reel {n}", "compensation_amount": 1000, "payment_status": "Invoiced", **more}
 
 
-def browse(folder, records, script, name="index.html", width=1280, at="2026-12-16T20:00:00Z", zone="America/Los_Angeles", **site):
-    """Opens a page at that time in that time zone and returns what `script` returns."""
+def ask(n, brand, day, **more):
+    return {"thread_id": f"P{n}", "brand_name": brand, "status": "New inquiry", "creator_accepted": "Not yet", "i_replied": False, "last_from_me": False,
+            "last_message_date": f"{day}T12:00:00-08:00", "compensation_type": "Flat fee", "compensation_currency": "USD", "compensation_amount": 100 * n, **more}
+
+
+def browse(folder, records, script, name="index.html", width=1280, at="2026-12-16T20:00:00Z", zone="America/Los_Angeles", seen=900, full=None, **site):
+    """Opens a page at that time in that time zone and returns what `script` returns. You see `seen` pixels of it. On a phone "100vh" is
+    more than that while the address bar shows: `full`."""
     build_site(records, "2026-12-16T18:00:00+00:00", folder, today="2026-12-16", edit_store={"repo": "me/edits", "token": "t"}, **site)
     shutil.copy(DOCS / "style.css", folder)
-    r = subprocess.run(["node", "-e", RUN, json.dumps({"folder": str(folder), "name": name, "width": width, "at": at, "zone": zone, "script": script,
+    r = subprocess.run(["node", "-e", RUN, json.dumps({"folder": str(folder), "name": name, "width": width, "seen": seen, "full": full or seen, "at": at, "zone": zone, "script": script,
                                                        "edits": site.get("edits")})],
                        capture_output=True, text=True, timeout=60)
     assert r.returncode == 0, r.stderr[-1500:]
@@ -129,6 +137,33 @@ def test_a_failed_save_says_what_to_do(tmp_path, fail, says):
     assert got == [says, "Waiting for payment", True]
 
 
+# --------------------------------------------------------------- the pop-up's Close button
+WHERE = """
+        const where = () => page.evaluate(() => {
+          document.querySelector('#pop .pop-body').scrollTop = 1e5;
+          const x = document.querySelector('.pop-x').getBoundingClientRect(), pop = document.querySelector('#pop').getBoundingClientRect();
+          const hit = document.elementFromPoint((x.left + x.right) / 2, (x.top + x.bottom) / 2);
+          return { top: x.top, height: x.height, width: x.width, tappable: !!hit && hit.classList.contains('pop-x'), pop: [pop.left, pop.top, pop.right, pop.bottom] };
+        });
+        await page.click('#deals .due[data-deal="T1-0"]'); return where();"""
+LONG = deal(1, "Nike", summary="A long story. " * 200)
+
+
+@pytest.mark.parametrize("width, seen, full", [(440, 755, 956), (440, 872, 956), (375, 553, 667)])  # address bar open, folded, small phone
+def test_on_a_phone_close_stays_clear_of_the_address_bar(tmp_path, width, seen, full):
+    at = browse(tmp_path, [LONG], WHERE, width=width, seen=seen, full=full)
+    left, top, right, bottom = at["pop"]
+    assert top >= .1 * seen and at["top"] >= top and at["tappable"]
+    assert at["height"] >= 44 and at["width"] >= 44  # a fingertip
+    assert left >= 0 and right <= width and bottom <= seen
+
+
+@pytest.mark.parametrize("width, seen, full", [(1280, 600, 600), (1024, 700, 768)])  # a small laptop, a tablet with its bars showing
+def test_on_a_wide_screen_the_whole_pop_up_fits(tmp_path, width, seen, full):
+    at = browse(tmp_path, [LONG], WHERE, width=width, seen=seen, full=full)
+    assert at["pop"][1] >= 12 and at["pop"][3] <= seen - 12 and at["tappable"]
+
+
 # --------------------------------------------------------------- brand groups
 def test_a_group_opens_with_a_button_and_counts_what_the_filter_shows(tmp_path):
     ask = {"status": "New inquiry", "creator_accepted": "Not yet", "i_replied": False, "last_from_me": False, "last_message_date": "2026-12-14T12:00:00-08:00"}
@@ -154,6 +189,8 @@ WORST = [  # the longest labels each column can have
     deal(8, "Kumo", compensation_type="Commission", compensation_amount=None), deal(10, "Reebok", status="Negotiating", creator_accepted="Counter-offered",
                                                                                      compensation_type="Commission", compensation_amount=None),
     deal(3, "Nike", status="Completed", payment_status="Invoiced"),
+    deal(11, "Fila", status="Completed", payment_status="Paid", paid_date="2025-11-02", compensation_amount=11250),  # last year's earnings too
+    ask(1, "Nike", "2026-12-14"), ask(2, "Vans", "2026-01-14"),  # a brand you have worked with, and an old pitch
     deal(4, "Asics", status="Negotiating", creator_accepted="Counter-offered", last_from_me=True, compensation_type="Flat fee + commission", compensation_amount=None),
     *({**deal(n, b), "status": s, "creator_accepted": "Not yet", "i_replied": False, "last_from_me": False, "verification": v, "partnership_type": "Ambassador"}
       for n, b, s, v in ((5, "Puma", "New inquiry", SCAM), (6, "Mori", "Awaiting my reply", MAYBE), (7, "Vans", "Declined", None)))]
@@ -176,6 +213,12 @@ LOOK = """
             document.querySelectorAll('table.deals thead .c-deliv, table.deals thead .c-brand').forEach(h => {
               const least = h.classList.contains('c-brand') ? (width > 760 ? 140 : 80) : 140;
               if (shown(h) && box(h).width < least) bad.push(h.closest('table').id + ' ' + h.innerText.trim() + ' is ' + Math.round(box(h).width) + 'px'); });
+            const text = e => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect(); };
+            document.querySelectorAll('.part th').forEach(h => {
+              if (shown(h) && (text(h).height > 30 || text(h).right > box(h.closest('table')).right)) bad.push('the heading "' + h.innerText.trim() + '" does not fit'); });
+            const tiles = [...document.querySelectorAll('.money-grid .m')];
+            if (tiles.length && tiles.length !== 3) bad.push(tiles.length + ' money tiles');
+            tiles.forEach(m => { if (text(m).right > box(m).right - 10) bad.push('"' + m.innerText + '" does not fit its tile'); });
             const nav = document.querySelector('nav.tabs');
             const items = [...document.querySelectorAll('header.site a')].map(box), gaps = items.slice(1).map((x, i) => x.left - items[i].right);
             if (width >= 360 && Math.min(...gaps) < 10) bad.push('the menu items are ' + Math.min(...gaps).toFixed(1) + 'px apart');
@@ -197,3 +240,60 @@ def test_nothing_is_cut_off(tmp_path, name, widths):
     records = [*WORST, deal(9, "Lumi", payment_status="Paid", post_due_date=None, compensation_amount=None)]
     problems = browse(tmp_path, records, LOOK.replace("WIDTHS", json.dumps(widths)), name=name)
     assert not problems, "\n".join(problems)
+
+
+# --------------------------------------------------------------- the parts of "Awaiting reply"
+PITCHES = [deal(1, "Mori"), ask(1, "Nova", "2026-12-15"), ask(2, "Mori", "2026-12-10"), ask(3, "Vela", "2026-12-09"), ask(4, "Mori Beauty", "2026-12-08"),
+           ask(5, "Lumi", "2026-08-01", compensation_type="Product only", partnership_type="Gifting / product seeding"), ask(6, "Tara", "2026-07-01"),
+           ask(7, "Kumo", "2026-12-01", i_replied=True, status="Declined", creator_accepted="Declined")]
+SEEN = """
+        const seen = () => page.evaluate(() => [...document.querySelectorAll('#inbox tbody tr')].filter(r => r.offsetParent && !r.classList.contains('empty-row'))
+          .map(r => r.cells[0].innerText.replace('▸', '').replace(/\\s+/g, ' ').trim()));
+        const fold = '#inbox .part button', state = () => page.getAttribute(fold, 'aria-expanded');
+"""
+FRONT = ["Brands you have worked with 1", "Mori", "Other brands 3", "Nova", "Vela", "Mori Beauty"]
+
+
+def test_older_pitches_are_folded_away_until_you_open_them(tmp_path):
+    got = browse(tmp_path, PITCHES, SEEN + """
+        const out = [await seen(), await state()];
+        await page.click(fold); out.push(await seen(), await state());
+        await page.focus(fold); await page.keyboard.press('Enter'); out.push(await seen(), await state()); return out;""", name="unanswered.html")
+    folded, opened = [*FRONT, "Older than 90 days 2"], [*FRONT, "Older than 90 days 2", "Lumi", "Tara"]
+    assert got == [folded, "false", opened, "true", folded, "false"]
+
+
+def test_a_search_finds_folded_pitches_and_a_filter_counts_them(tmp_path):
+    got = browse(tmp_path, PITCHES, SEEN + """
+        const out = [];
+        await page.fill('#q', 'tara'); out.push(await seen(), await state());
+        await page.fill('#q', ''); out.push((await seen()).slice(-1), await state());
+        await page.click('[data-pay=gifting]'); out.push(await seen(), await page.isVisible('#inbox .empty-row'));
+        await page.click('[data-pay=all]'); await page.click('[data-section=declined]'); out.push(await seen()); return out;""", name="unanswered.html")
+    assert got == [["Older than 90 days 1", "Tara"], "true", ["Older than 90 days 2"], "false", ["Older than 90 days 1"], False, ["Kumo"]]
+
+
+def test_sorting_keeps_the_parts_in_order(tmp_path):
+    got = browse(tmp_path, PITCHES, SEEN + """
+        await page.click(fold); await page.click('#inbox thead .c-pay button'); const pay = await seen();
+        await page.click('#inbox thead .c-brand button'); return [pay, await seen()];""", name="unanswered.html")
+    assert got == [["Brands you have worked with 1", "Mori", "Other brands 3", "Mori Beauty", "Vela", "Nova", "Older than 90 days 2", "Tara", "Lumi"],
+                   ["Brands you have worked with 1", "Mori", "Other brands 3", "Vela", "Nova", "Mori Beauty", "Older than 90 days 2", "Tara", "Lumi"]]
+
+
+@pytest.mark.parametrize("name, table", [("index.html", "#deals"), ("unanswered.html", "#inbox")])
+def test_phones_show_the_whole_name(tmp_path, name, table):
+    brands = ["Golden Whale Studio", "en route Jewelry", "Mizumo (Mizuhaku Group)"] + (["Mirror Self-Portrait Studio", "JUDYCREATIVE"] if table == "#inbox" else [])
+    make = deal if table == "#deals" else lambda n, b: ask(n, b, "2026-12-10")
+    got = browse(tmp_path, [make(n, b) for n, b in enumerate([*brands, "Tara", "Tara"], 1)], """
+        const out = [];
+        for (const width of [360, 390, 440, 1280]) {
+          await page.setViewportSize({ width, height: 900 });
+          out.push(await page.evaluate(table => [...document.querySelectorAll(table + ' .grp tr:not(.child)')].map(r => {
+            const x = r.querySelector('.c-brand a, .c-brand button');
+            return [x.scrollHeight <= x.clientHeight + 1 && x.scrollWidth <= x.clientWidth, Math.round(r.getBoundingClientRect().height)];
+          }), %s));
+        }
+        return out;""" % json.dumps(table), name=name)
+    assert all(whole and height <= 68 for size in got[:3] for whole, height in size), got
+    assert all(height == 48 for _, height in got[3])  # one line on a computer

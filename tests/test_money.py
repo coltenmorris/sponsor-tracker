@@ -40,3 +40,24 @@ def test_the_note_about_missing_dates_says_which_date_counts(tmp_path):
     note = re.search(r'<p class="hint">(1 paid deal.*?)</p>', money)[1]
     assert note == ("1 paid deal has no payment date, so its invoice date or last email counts instead. "
                     "Set the date in the deal if that puts it in the wrong year.")
+
+
+# --------------------------------------------------------------- the totals
+def tiles(folder, *records, today):
+    build_site(list(records), None, folder, today=today)
+    money = (folder / "index.html").read_text().split('id="money"')[1]
+    return {label: value for value, label in re.findall(r'<span class="m-v">(.*?)</span><span class="m-l">(.*?)</span>', money)}
+
+
+def test_last_years_earnings_stay_next_to_this_years(tmp_path):
+    first = {**DEAL, "payment_status": "Paid", "paid_date": "2026-12-10"}
+    second = {**DEAL, "thread_id": "T2", "compensation_amount": 300, "payment_status": "Paid", "paid_date": "2027-01-04"}
+    assert tiles(tmp_path, first, today="2026-12-31") == {"Earned in 2026": "$1,000", "Still owed": "$0"}
+    new_year = tiles(tmp_path, first, today="2027-01-01")
+    assert new_year == {"Earned in 2027": "$0", "Earned in 2026": "$1,000", "Still owed": "$0"}
+    assert list(new_year) == ["Earned in 2027", "Earned in 2026", "Still owed"]
+    assert tiles(tmp_path, first, second, today="2027-06-01") == {"Earned in 2027": "$300", "Earned in 2026": "$1,000", "Still owed": "$0"}
+
+
+def test_a_year_without_earnings_before_it_has_two_tiles(tmp_path):
+    assert list(tiles(tmp_path, {**DEAL, "payment_status": "Paid", "paid_date": "2027-02-01"}, today="2027-03-01")) == ["Earned in 2027", "Still owed"]

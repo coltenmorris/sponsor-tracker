@@ -14,7 +14,7 @@ import hashlib
 import json
 import re
 import unicodedata
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 from html import escape
 from pathlib import Path
@@ -895,10 +895,19 @@ def _group_head(rows: list[dict], cols: list[str], today: str | None = None) -> 
     return (f'<tr class="group-head" title="Click to show the {len(rows)} deals with {_e(name)}">' + "".join(cells) + "</tr>")
 
 
+def _part_head(k: str, n: int, cols: list[str]) -> str:
+    """The heading above a part of the table. One cell per column, as a wide cell would add columns where some are hidden."""
+    text = f'{PARTS[k]} <span class="count">{n}</span>'
+    if k == "old":
+        text = f'<button type="button" class="part-btn" aria-expanded="false"><span class="chev" aria-hidden="true">▸</span>{text}</button>'
+    return (f'<tbody class="part" data-part="{k}"><tr><th scope="rowgroup" class="{CLS[cols[0]]}">{text}</th>'
+            + "".join(f'<td class="{CLS[c]}"></td>' for c in cols[1:]) + "</tr></tbody>")
+
+
 def _table(rows: list[dict], cols: list[str], table_id: str, empty: str, row_attr=None,
-           today: str | None = None, sorted_by: str = "last") -> str:
+           today: str | None = None, sorted_by: str = "last", part_of=None) -> str:
     """Rows are grouped by brand: one <tbody> per brand, so sorting keeps a brand's deals together. A brand with
-    deals under two filter tabs has a group in each."""
+    deals under two filter tabs has a group in each. `part_of` puts a group under one of the headings in PARTS."""
     head = "".join(
         f'<th scope="col" class="{CLS[c]}" data-type="{"num" if c in NUMERIC else "text"}"'
         f'{" aria-sort=descending" if c == sorted_by else ""}><button type="button">{HEAD[c]}</button></th>'
@@ -907,14 +916,20 @@ def _table(rows: list[dict], cols: list[str], table_id: str, empty: str, row_att
     groups: dict[tuple[str, str], list[dict]] = {}
     for r in rows:  # rows arrive newest first, so groups (and deals inside them) stay newest first
         groups.setdefault((r["_section"], r["_brand"]), []).append(r)
-    bodies = []
+    parts: dict[str, list[list[dict]]] = {}
     for g in groups.values():
-        multi = _group_name(g) if len(g) > 1 else ""
-        trs = [_group_head(g, cols, today)] if multi else []
-        for r in g:
-            trs.append(f"<tr{row_attr(r) if row_attr else ''}{' class=child' if multi else ''}>"
-                       + "".join(_cell(r, c, child=multi, today=today) for c in cols) + "</tr>")
-        bodies.append(f'<tbody class="grp{" multi collapsed" if multi else ""}">' + "".join(trs) + "</tbody>")
+        parts.setdefault(part_of(g) if part_of else "", []).append(g)
+    bodies = []
+    for k in [*PARTS, ""]:
+        if k in parts and k and (k != "other" or "known" in parts):  # "Other brands" only says something below the ones you know
+            bodies.append(_part_head(k, sum(map(len, parts[k])), cols))
+        for g in parts.get(k, []):
+            multi = _group_name(g) if len(g) > 1 else ""
+            trs = [_group_head(g, cols, today)] if multi else []
+            for r in g:
+                trs.append(f"<tr{row_attr(r) if row_attr else ''}{' class=child' if multi else ''}>"
+                           + "".join(_cell(r, c, child=multi, today=today) for c in cols) + "</tr>")
+            bodies.append(f'<tbody class="grp{" multi collapsed" if multi else ""}"{f" data-part={k}" if k else ""}>' + "".join(trs) + "</tbody>")
     empty_body = (f'<tbody class="empty-body"><tr class="empty-row"{" hidden" if rows else ""}>'
                   f'<td colspan="{len(cols)}">{_e(empty)}</td></tr></tbody>')
     return (f'<div class="table-wrap"><table class="deals sortable filterable" id="{table_id}">'
@@ -933,6 +948,8 @@ SCRIPT = """
     return v;
   }
   function firstDeal(body) { return body.querySelector('tr:not(.group-head)') || body.rows[0]; }
+  // The parts of "Awaiting reply" stay in this order, each sorted by itself; other rows have none
+  function part(body) { return body.dataset.part ? ['known', 'other', 'old'].indexOf(body.dataset.part) : 9; }
   document.querySelectorAll('table.sortable').forEach(function (table) {
     var heads = table.querySelectorAll('thead th');
     heads.forEach(function (th, i) {
@@ -945,7 +962,7 @@ SCRIPT = """
           var x = key(a, i, num), y = key(b, i, num), c = x < y ? -1 : x > y ? 1 : 0;
           return dir === 'ascending' ? c : -c;
         };
-        var groups = Array.prototype.filter.call(table.tBodies, function (b) { return !b.classList.contains('empty-body'); });
+        var groups = Array.prototype.filter.call(table.tBodies, function (b) { return !b.classList.contains('empty-body') && !b.classList.contains('part'); });
         if (groups.length > 1 || (groups[0] && !groups[0].classList.contains('grp'))) {
           // sort deals inside each brand group, then the groups themselves
           groups.forEach(function (b) {
@@ -955,8 +972,9 @@ SCRIPT = """
             if (head) b.insertBefore(head, b.firstChild);
           });
           var empty = table.querySelector('.empty-body');
-          groups.sort(function (a, b) { return cmp(firstDeal(a), firstDeal(b)); })
+          groups.sort(function (a, b) { return part(a) - part(b) || cmp(firstDeal(a), firstDeal(b)); })
                 .forEach(function (b) { table.insertBefore(b, empty); });
+          table.querySelectorAll('.part').forEach(function (h) { table.insertBefore(h, table.querySelector('.grp[data-part="' + h.dataset.part + '"]')); });
         } else if (groups[0]) { // simple table with a single body
           var b = groups[0];
           Array.prototype.slice.call(b.rows).sort(cmp).forEach(function (r) { b.appendChild(r); });
@@ -1563,12 +1581,13 @@ SCRIPT = """
   var on = document.querySelector('.chip.on[data-section]');
   var section = on ? on.dataset.section : null;
   var payCat = 'all', payChips = document.querySelectorAll('.chip[data-pay]');
+  var oldOpen = false;  // "Older than 90 days"
   function apply() {
     var term = (q.value || '').toLowerCase().trim(), catN = {};
     document.querySelectorAll('table.filterable').forEach(function (t) {
-      var shown = 0;
+      var shown = 0, partN = {};
       Array.prototype.forEach.call(t.tBodies, function (b) {
-        if (b.classList.contains('empty-body')) return;
+        if (b.classList.contains('empty-body') || b.classList.contains('part')) return;
         var head = b.querySelector('.group-head');
         var brand = head ? head.cells[0].textContent.toLowerCase() : '';
         var inGroup = 0;
@@ -1588,6 +1607,14 @@ SCRIPT = """
         b.hidden = inGroup === 0;
         b.classList.toggle('filter-open', !!(term || actionOnly));  // show matches inside collapsed groups
         sayOpen(b);
+        partN[b.dataset.part] = (partN[b.dataset.part] || 0) + inGroup;
+      });
+      t.classList.toggle('show-old', oldOpen || !!term);  // a search looks through the folded ones too
+      t.querySelectorAll('.part').forEach(function (h) {
+        var n = partN[h.dataset.part] || 0, btn = h.querySelector('button');
+        h.querySelector('.count').textContent = n;
+        h.hidden = !n || (h.dataset.part === 'other' && !partN.known);  // "Other brands" only below the ones you know
+        if (btn) btn.setAttribute('aria-expanded', String(oldOpen || !!term));
       });
       var empty = t.querySelector('.empty-row'); if (empty) {
         empty.hidden = shown > 0;
@@ -1605,6 +1632,9 @@ SCRIPT = """
     document.querySelectorAll('[data-n]').forEach(function (s) { s.textContent = catN[s.dataset.n] || 0; });
   }
   q.addEventListener('input', apply);
+  document.querySelectorAll('.part-btn').forEach(function (b) {
+    b.closest('tr').addEventListener('click', function () { oldOpen = !oldOpen; apply(); });
+  });
   dueChips.forEach(function (c) {
     c.addEventListener('click', function () {
       actionOnly = c.dataset.due === 'only';
@@ -1789,6 +1819,9 @@ def _stat(label: str, value: str, href: str | None = None) -> str:
 MAIN_COLS = ["brand", "type", "status", "pay", "payment", "deliverables", "due", "last"]
 DISCUSS_COLS = ["brand", "type", "status", "pay", "deliverables", "due", "last"]
 INBOX_COLS = ["brand", "type", "pay", "flag", "deliverables", "last"]
+OLD_AFTER_DAYS = 90
+# the parts of "Awaiting reply", top to bottom; the last one is folded away until it is opened
+PARTS = {"known": "Brands you have worked with", "other": "Other brands", "old": f"Older than {OLD_AFTER_DAYS} days"}
 
 
 def _norm(name: str) -> str:
@@ -1825,8 +1858,9 @@ def _money_section(m: dict, today: str, pay_data: dict | None = None) -> str:
     owed = m["waiting"] + m["to_invoice"]
     def usd(x):
         return _money(round(x, 2), "USD")
-    tiles = (f'<div class="m"><span class="m-v">{usd(m["year"])}</span><span class="m-l">Earned in {t.year}</span></div>'
-             f'<div class="m owed"><span class="m-v">{usd(owed)}</span><span class="m-l">Still owed</span></div>')
+    years = [(t.year, m["year"])] + ([(t.year - 1, m["last_year"])] if m["last_year"] else [])
+    tiles = ("".join(f'<div class="m"><span class="m-v">{usd(got)}</span><span class="m-l">Earned in {year}</span></div>' for year, got in years)
+             + f'<div class="m owed"><span class="m-v">{usd(owed)}</span><span class="m-l">Still owed</span></div>')
     rows = []
     any_inv = any(_iso(x["r"].get("invoiced_date")) for x in m["owed"])
     for x in m["owed"]:
@@ -1860,7 +1894,7 @@ def _money_section(m: dict, today: str, pay_data: dict | None = None) -> str:
              f'<script type="application/json" id="pay-data">{_safe_json(pay_data or {})}</script></div>')
     return ('<section class="money" id="money" aria-label="Money"><h2 class="sec">Money</h2>'
             '<p class="hint">From the emails, plus anything you changed or added. Tap a payment status to change it.</p>'
-            f'<div class="money-grid">{tiles}</div>{table}'
+            f'<div class="money-grid{" three" if len(years) > 1 else ""}">{tiles}</div>{table}'
             + "".join(f'<p class="hint">{_e(n)}</p>' for n in notes) + added + "</section>")
 
 
@@ -1977,6 +2011,14 @@ def build_site(records: list[dict], last_run: str | None, out_dir: Path, today: 
         for k in ("unanswered", "declined", "quiet")
     )
     inbox = groups["unanswered"] + groups["declined"] + groups["quiet"]
+    worked_with = {r["_brand"] for r in groups["accepted"] + groups["past"]}
+    oldest = (date.fromisoformat(today or _today()) - timedelta(days=OLD_AFTER_DAYS)).isoformat()
+
+    def part_of(g):  # a brand goes by its newest email
+        if g[0]["_section"] != "unanswered":
+            return ""
+        return "old" if max((r.get("last_message_date") or "")[:10] for r in g) < oldest else "known" if g[0]["_brand"] in worked_with else "other"
+    known_first = any(part_of([r]) == "known" for r in groups["unanswered"])
     # newest email first (each group already is); each filter tab in turn, so a brand's place in
     # "Awaiting reply" never comes from a declined or quiet deal
     cat_n = {k: sum(1 for r in groups["unanswered"] if pay_category(r) == k) for k, _ in PAY_CATS}
@@ -1985,10 +2027,11 @@ def build_site(records: list[dict], last_run: str | None, out_dir: Path, today: 
                            f'<span data-n="{k}">{cat_n[k]}</span></button>' for k, label in PAY_CATS))
     page2 = (f'<div class="filters"><div class="chips" role="group" aria-label="Show">{chips}</div>'
              f'<div class="chips" role="group" aria-label="Pay">{pay_chips}</div></div>'
-             + '<p class="hint">Newest email first. Tap Pay to see the biggest offers first, or any column name to sort by it.</p>'
+             + f'<p class="hint">Newest email first{", starting with brands you have worked with" if known_first else ""}. '
+             + 'Tap Pay to see the biggest offers first, or any column name to sort by it.</p>'
              + _table(inbox, INBOX_COLS, "inbox", "Nothing here.",
                       lambda r: (f' data-section="{r["_section"]}" data-pay="{pay_category(r)}"'
-                                 f' data-open="{_e(deal_id(r))}" tabindex="0"')))
+                                 f' data-open="{_e(deal_id(r))}" tabindex="0"'), part_of=part_of))
 
     out_dir.mkdir(parents=True, exist_ok=True)
     v = {"css_v": _asset_version(out_dir, "style.css"), "js_v": "0", "edit_store": edit_store}

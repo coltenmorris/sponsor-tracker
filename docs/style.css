@@ -171,6 +171,16 @@ table.deals tbody.multi tr.child .c-brand::before { content: ""; position: absol
 .deal-tag { font-size: .78rem; color: var(--stone); margin-left: 6px; }
 .g-info, .g-sub { color: var(--stone); }
 
+/* The headings over the parts of "Awaiting reply". Their text runs on over the empty cells beside it. */
+table.deals .part th, table.deals .part td { height: 44px; background: var(--canopy); vertical-align: bottom; padding-bottom: 8px; }
+table.deals .part th { overflow: visible; font-size: .82rem; font-weight: 500; color: var(--stone); }
+table.deals .part .count { margin-left: 6px; }
+.part-btn { all: unset; cursor: pointer; color: var(--mist); }
+.part-btn:focus-visible { outline: 2px solid var(--lamp); outline-offset: 3px; }
+.part-btn .chev { margin-right: 8px; }
+.part-btn[aria-expanded="true"] .chev { transform: rotate(90deg); }
+table.deals:not(.show-old) .grp[data-part="old"] { display: none; }
+
 /* Deadlines */
 .c-due { width: 140px; }
 table.deals td.c-due { overflow: visible; padding-top: 6px; padding-bottom: 6px; }
@@ -241,7 +251,8 @@ button.due.soon:hover, button.due.over:hover { filter: brightness(1.08); }
 .cal-none { display: none; }
 
 /* Deal details pop-up */
-dialog#pop { width: min(600px, calc(100vw - 24px)); max-height: min(84vh, 760px); padding: 0; border: 1px solid var(--rule);
+/* Heights in %: on phones 100vh reaches behind the browser's address bar, and % is what you really see */
+dialog#pop { width: min(600px, calc(100% - 24px)); max-width: none; max-height: min(84%, 760px); padding: 0; border: 1px solid var(--rule);
   background: var(--canopy); color: var(--mist); overflow: hidden; }
 dialog#pop[open] { display: flex; flex-direction: column; }
 dialog#pop::backdrop { background: rgba(6, 9, 7, .72); }
@@ -325,9 +336,12 @@ body > footer p { max-width: 640px; }
   table.deals .c-ind, table.deals .c-deliv, table.deals .c-dates, table.deals .c-type, table.deals .c-paid { display: none; }
   table.deals thead th { font-size: .74rem; }
   .c-brand { width: 30%; }
+  /* whole names: up to three lines, and only long descriptions still end in … */
+  table.deals .grp .c-brand { white-space: normal; }
+  .c-brand a, .grp-btn { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow-wrap: anywhere; line-height: 1.25; }
   #deals .c-status, #discussion .c-status, #finished .c-status { width: 23%; } #deals .c-pay, #discussion .c-pay, #finished .c-pay { width: 21%; }
   #deals .c-due, #discussion .c-due, #finished .c-due { width: 26%; } #deals .c-last, #discussion .c-last, #finished .c-last { display: none; }
-  #inbox .c-brand { width: 30%; } #inbox .c-pay { width: 23%; } #inbox .c-flag { width: 23%; } #inbox .c-last { width: 24%; }
+  #inbox .c-brand { width: 39%; } #inbox .c-pay { width: 20.5%; } #inbox .c-flag { width: 20%; } #inbox .c-last { width: 20.5%; }
   table.deals .c-payst { display: none; }
   .pe-form { grid-template-columns: 1fr; }
   table.deals th, table.deals td { padding: 0 8px; }
@@ -359,10 +373,11 @@ body > footer p { max-width: 640px; }
   .cal-grid.week-empty::before { content: "Nothing due this week"; padding: 14px 12px; color: var(--stone); font-size: .88rem; }
   .cal-grid.week-empty .cal-day { display: none; }
   .cal-day.is-today.is-empty .cal-none::after { content: " today"; }
-  dialog#pop { width: 100vw; max-width: 100vw; margin: auto 0 0; max-height: 86vh; }
+  dialog#pop { width: 100%; margin: auto 0 0; max-height: 88%; }
   .pop-head h3 { font-size: 1.6rem; }
   .pop-dl { grid-template-columns: 1fr; gap: 2px; } .pop-dl dd { margin-bottom: 10px; }
 }
+@media (max-width: 760px), (pointer: coarse) { .pop-x { min-width: 44px; min-height: 44px; font-size: 1.3rem; } }  /* a fingertip */
 @media (max-width: 480px) { nav.tabs a span { display: none; } }  /* the counts are on the page too */
 @media (max-width: 360px) {
   table.deals .pill { padding: 2px 3px; }
@@ -370,6 +385,7 @@ body > footer p { max-width: 640px; }
   table.deals th, table.deals td { padding: 0 6px; }
   table.deals thead th:not([aria-sort]) button::after { display: none; }
 }
+@media (max-width: 340px) { #inbox .c-brand { width: 34%; } #inbox .c-pay { width: 23%; } #inbox .c-last { width: 23%; } }
 @media (prefers-reduced-motion: reduce) { .thermal i { animation: none !important; } .chev { transition: none; } }
 
 /* Password screen (tracker/vault.py) */
@@ -389,6 +405,7 @@ body > footer p { max-width: 640px; }
 
 /* Money */
 .money-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1px; background: var(--rule); border: 1px solid var(--rule); margin: 18px 0 18px; }
+.money-grid.three { grid-template-columns: repeat(3, 1fr); }  /* last year's earnings too */
 .money-grid .m { display: flex; flex-direction: column; gap: 4px; padding: 18px 20px; background: var(--canopy); }
 .m-v { font-size: clamp(1.7rem, 3.4vw, 2.4rem); font-weight: 700; letter-spacing: -.03em; line-height: 1.05; color: var(--mist); }
 .m.owed .m-v { color: var(--lamp); }
@@ -402,7 +419,7 @@ table.money-owed th.mo-brand { white-space: normal; padding-top: 8px; padding-bo
 .banner { border: 1px solid var(--lamp); color: var(--lamp); padding: 12px 16px; margin: 2rem 0 0; }
 .table-wrap + .hint { margin-top: 12px; }
 @media (max-width: 760px) {
-  .money-grid { grid-template-columns: 1fr 1fr; }
+  .money-grid.three { grid-template-columns: 1fr 1fr; } .money-grid.three .owed { grid-column: 1 / -1; }
 }
 
 /* Payment editor in the deal pop-up */

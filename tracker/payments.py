@@ -149,10 +149,10 @@ def _day(v) -> date | None:
 
 
 def money_summary(rows: list[dict], today: str, accepted, unlinked: list[dict] | None = None) -> dict:
-    """Earned this month / this year (by the date the money came in) and what is still owed.
+    """Earned this month, this year and last year (by the date the money came in) and what is still owed.
     Payments you added count on their own dates; `unlinked` are ones not tied to a deal."""
     t = _day(today) or date.today()
-    out = {"month": 0.0, "year": 0.0, "waiting": 0.0, "to_invoice": 0.0, "owed": [], "paid": [],
+    out = {"month": 0.0, "year": 0.0, "last_year": 0.0, "waiting": 0.0, "to_invoice": 0.0, "owed": [], "paid": [],
            "other_currency": 0, "undated_paid": 0, "unpriced": 0}
 
     def earn(amount, when, r=None):
@@ -160,6 +160,8 @@ def money_summary(rows: list[dict], today: str, accepted, unlinked: list[dict] |
             out["year"] += amount
             if when.month == t.month:
                 out["month"] += amount
+        elif when and when.year == t.year - 1:
+            out["last_year"] += amount
         out["paid"].append({"r": r, "amount": amount, "when": when.isoformat() if when else ""})
 
     for x in unlinked or []:
