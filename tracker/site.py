@@ -14,7 +14,7 @@ import hashlib
 import json
 import re
 import unicodedata
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from zoneinfo import ZoneInfo
 from html import escape
 from pathlib import Path
@@ -146,8 +146,9 @@ def classify(r: dict, today: str | None = None, quiet_after_days: int = QUIET_AF
         return "declined"
     if is_accepted(r):
         end = (r.get("end_date") or "")[:10]
-        # an end date can pass while a draft or post is still due: that deal is not finished
-        ended = status == "Completed" or (len(end) == 10 and end < today and not next_deadline(r, today))
+        # an end date can pass while a draft or post is still due, or the emails say so (assume_done): that deal is not finished
+        ended = status == "Completed" or (len(end) == 10 and end < today and not next_deadline(r, today)
+                                          and not r.get("fixed") and not r.get("_going"))
         return "past" if ended else "quiet" if nothing_came_of_it(r, today, agreed_quiet_after_days) else "accepted"
     replied = r.get("i_replied")
     if replied is None:  # records saved before i_replied existed
@@ -407,27 +408,68 @@ def next_deadline(r: dict, today: str) -> tuple[str, str, str] | None:
     return nb[0] if nb else None
 
 
+# What emails and next steps say while a video is still being made or waiting to go up. The second kind is also said of paperwork
+# and of posts that are up, so it only counts in a sentence about neither.
+_NOT_OUT = re.compile(
+    r"\bdrafts?\b(?! (?:contract|agreement|invoice))|\bre-?(?:edit|shoot|film|do)\w*\b|\bfilming\b"
+    r"|(?:\b(?:before|off on|ready to|go ahead and|will)|['’]ll) (?:post|publish|upload)(?:ing)?\b"
+    r"|\b(?:post|publish|upload) (?:it|(?:the|your|this) (?:[\w-]+ )?(?:reel|video|content|clip|stor(?:y|ies)))\b"
+    r"|(?:\bnot|n['’]t) (?:been |yet )*(?:posted|published|live|up)\b", re.I)
+_BEING_CHANGED = re.compile(r"\b(?:revis\w*|approv\w*|feedback|changes?|edits?)\b", re.I)
+_OTHER_MATTER = re.compile(r"\b(?:invoic\w*|pay\w*|paid|contract|agreement|usage|rights|posted|published)\b", re.I)
+LATE_DAYS = 14  # this many days without an email, and a passed due date means done again
+
+
+def still_being_made(text: str | None) -> bool:
+    """Whether an email or a next step says that a video is not out yet."""
+    return any(_NOT_OUT.search(x) or _BEING_CHANGED.search(x) and not _OTHER_MATTER.search(x)
+               for x in re.split(r"(?<=[.;!?])\s+|\n+", text or ""))
+
+
+def _still_going(r: dict, due: str, today: str) -> bool:
+    """`due` has passed, but an email about this deal from after that day says the video is not out yet."""
+    newest = r.get("_deal_i", 0) == r.get("_deal_n", 1) - 1  # the next step is about the conversation's newest deal
+    mails = [(_iso(m.get("date")), [m.get("note"), *(m.get("more") or [])]) for m in _email_notes(r)]
+    if not mails and newest:  # read before notes were kept
+        mails = [(_iso(r.get("last_message_date")), [])]
+    since = [(day, texts) for day, texts in mails if day > due]
+    if not since or (date.fromisoformat(today) - date.fromisoformat(max(day for day, _ in since))).days > LATE_DAYS:
+        return False
+    return any(still_being_made(t) for _, texts in since for t in texts) or newest and still_being_made(r.get("next_step"))
+
+
 def assume_done(r: dict, today: str) -> None:
-    """A passed due date means the work was done: an accepted deal's draft or post counts as sent
-    or posted the day after it was due, and the deal is Completed once every deliverable is posted.
-    A status set by hand (or in config.yaml) is kept. Changes the row in place."""
+    """A passed due date means the work was done: an accepted deal's draft or post counts as sent or posted the day after it was
+    due, and the deal is Completed once every deliverable is posted. Two things keep it going, with its last post still to come:
+    you (or config.yaml) set the status, or an email from after the due date says the video is not out yet. Changes the row in place."""
     if not is_accepted(r) or norm_status(r) in ("Completed", "Declined"):
         return
     items = [it for it in (r.get("deliverable_items") or []) if isinstance(it, dict)]
-    dated = False
+    all_up = bool(items) and all(step_done(it, "Post") for it in items)  # the emails or linked reels say so
+    dated, assumed = False, []
     for it in items:
         draft, post = _iso(it.get("draft_due")), _iso(it.get("post_due"))
         dated = dated or bool(draft or post)
         if post and post < today:
+            if not step_done(it, "Post"):
+                assumed.append((post, it))
             it["post_done"] = it["draft_done"] = True
         elif draft and draft < today:
             it["draft_done"] = True
+    post, end = _iso(r.get("post_due_date")), _iso(r.get("end_date"))
     if dated:
         finished = all(step_done(it, "Post") for it in items)
     else:  # one date for the whole deal; with several deliverables it may be only the first one's
-        post = _iso(r.get("post_due_date"))
         finished = bool(post) and post < today and max(len(items), len(r.get("deliverables") or [])) <= 1
-    if finished and not r.get("fixed"):
+    if not finished and not (end and end < today and not next_deadline(r, today)):
+        return
+    due = max((day for day, _ in assumed), default=post if post and post < today else end)
+    if r.get("fixed") or not all_up and _still_going(r, due, today):
+        r["_going"] = True
+        for day, it in assumed:
+            if day == due:
+                it["post_done"] = False
+    elif finished:
         r["status"] = "Completed"
 
 
@@ -463,14 +505,16 @@ def deal_id(r: dict) -> str:
     return f"{r.get('thread_id')}-{r['deal_id'] if r.get('deal_id') is not None else r.get('_deal_i', 0)}"
 
 
+def upcoming(r: dict, today: str) -> list[tuple[str, str, str]]:
+    """Every deadline from today on. Passed ones count as done; completed or declined deals have none."""
+    return [] if norm_status(r) in ("Completed", "Declined") else [x for x in deadlines(r) if x[0] >= today]
+
+
 def next_by_kind(r: dict, today: str) -> list[tuple[str, str, str]]:
-    """The next outstanding Draft and the next outstanding Post (each at most once), earliest first.
-    Passed ones count as done; completed or declined deals have none."""
-    if norm_status(r) in ("Completed", "Declined"):
-        return []
+    """The next outstanding Draft and the next outstanding Post (each at most once), earliest first."""
     seen, out = set(), []
-    for d, kind, what in deadlines(r):
-        if kind not in seen and d >= today:
+    for d, kind, what in upcoming(r, today):
+        if kind not in seen:
             seen.add(kind)
             out.append((d, kind, what))
     return out
@@ -1668,9 +1712,7 @@ def _needs_action(accepted: list[dict], today: str) -> str:
     The browser applies the dates, so it stays right between syncs."""
     brands: dict[str, list] = {}
     for r in accepted:
-        if norm_status(r) in ("Completed", "Declined"):
-            continue
-        for d, kind, what in deadlines(r):
+        for d, kind, what in upcoming(r, today):
             brands.setdefault(r["_brand"], []).append((d, kind, what, r))
     bodies = []
     for items in sorted(brands.values(), key=lambda v: min(x[0] for x in v)):
@@ -1697,14 +1739,12 @@ def _needs_action(accepted: list[dict], today: str) -> str:
             f'{"".join(bodies)}{empty}</table></div></section>')
 
 
-def _calendar(accepted: list[dict]) -> str:
+def _calendar(accepted: list[dict], today: str) -> str:
     """Week calendar of the Needs action deliverables (accepted, unfinished deals). The browser
     draws it, starting at the current week, with buttons to move a week back or forward."""
     events = []
     for r in accepted:
-        if norm_status(r) in ("Completed", "Declined"):
-            continue
-        for d, kind, what in deadlines(r):
+        for d, kind, what in upcoming(r, today):
             events.append({"date": d, "kind": kind, "what": what,
                            "brand": r.get("brand_name") or "Unknown brand", "deal": deal_id(r)})
     events.sort(key=lambda e: (e["date"], e["kind"] != "Draft", e["brand"].lower()))
@@ -1892,7 +1932,7 @@ def build_site(records: list[dict], last_run: str | None, out_dir: Path, today: 
     reel_data["links"] = {k: v for k, v in links.items() if not v["deal"] or v["deal"] in ids}
     page1 = (warn + _reels_section(reel_data) + _needs_action(groups["accepted"], today)
              + '<h2 class="sec" id="cal-h">This week</h2>'
-             + _calendar(groups["accepted"])
+             + _calendar(groups["accepted"], today)
              + f'<h2>Active <span class="count">{n["accepted"]}</span></h2>'
              + f'<p class="hint">Accepted deals you are still working on.{_brand_note(groups["accepted"])} Tap a deal to see your reply and every detail.</p>'
              + action_chip
@@ -1945,9 +1985,7 @@ def build_site(records: list[dict], last_run: str | None, out_dir: Path, today: 
     # Homepage summary (encrypted by the caller): what is due soon
     due = []
     for r in groups["accepted"]:
-        if norm_status(r) in ("Completed", "Declined"):
-            continue
-        for d, kind, what in deadlines(r):
+        for d, kind, what in upcoming(r, today):
             due.append({"date": d, "kind": kind, "brand": r.get("brand_name") or "Unknown brand", "what": what})
     due.sort(key=lambda x: (x["date"], x["kind"] != "Draft"))
     summary = {
