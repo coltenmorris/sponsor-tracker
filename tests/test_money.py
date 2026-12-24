@@ -61,3 +61,17 @@ def test_last_years_earnings_stay_next_to_this_years(tmp_path):
 
 def test_a_year_without_earnings_before_it_has_two_tiles(tmp_path):
     assert list(tiles(tmp_path, {**DEAL, "payment_status": "Paid", "paid_date": "2027-02-01"}, today="2027-03-01")) == ["Earned in 2027", "Still owed"]
+
+
+def test_a_missing_invoice_is_not_shown_as_something_to_do(tmp_path):
+    """Someone else may send it, or it may come from another PayPal account: the emails here cannot tell."""
+    late = {**DEAL, "payment_status": "Not invoiced", "status": "Completed", "post_due_date": "2026-11-02", "last_message_date": "2026-11-03T12:00:00-08:00"}
+    build_site([late, {**DEAL, "thread_id": "T2", "brand_name": "Vans", "payment_status": "Not invoiced", "post_due_date": "2026-12-18", "last_from_me": False}],
+               None, tmp_path, today="2026-12-16")
+    page = (tmp_path / "index.html").read_text()
+    badges = re.findall(r'class="pill (\w+)">(?:<span class="full">)?Not invoiced(?:</span><span class="short">(.*?)</span>)?<', page)
+    assert len(badges) == 4 and {tone for tone, _ in badges} == {"info"}  # each deal in its own table and under Money; amber is for things to do
+    assert {short for _, short in badges} == {"", "No invoice"}
+    assert '"Not invoiced": "info"' in page  # the deal's own page
+    todo = re.search(r'<table class="deals compact" id="needs">.*?</table>', page, re.S)[0]
+    assert "Vans" in todo and "Nike" not in todo and "nvoice" not in todo  # Vans has a video due, Nike only lacks an invoice
