@@ -6,7 +6,7 @@ from datetime import date
 from pathlib import Path
 
 SALT = os.environ.get("SALT", "x")
-WHO = {"d6aa6ffef9cc7784": "D", "a1156b79bc7e20ea": "E", "b0788feae13a1ba1": "A", "03d2e223cc0090bc": "F", "6ce132089f91270a": "C", "093b558e42a22a28": "B", "865561f95acf2de4": "G", "a99874afb0594f8b": "H", "3da3e392bf119629": "I", "fe612ced8646e13b": "J", "c6465dd13206befb": "K"}  # letters for a few known conversations
+WHO = {"4ce5b0b6fe483f5e": "T", "d6aa6ffef9cc7784": "D", "a1156b79bc7e20ea": "E", "b0788feae13a1ba1": "A", "03d2e223cc0090bc": "F", "6ce132089f91270a": "C", "093b558e42a22a28": "B", "865561f95acf2de4": "G", "a99874afb0594f8b": "H", "3da3e392bf119629": "I", "fe612ced8646e13b": "J", "c6465dd13206befb": "K"}  # letters for a few known conversations
 OWN = re.compile(r"winter\s*scopex|^winter$", re.I)
 NONAME = re.compile(r"^(unknown|unnamed|not stated|unspecified|n/?a)\b|^$", re.I)
 
@@ -102,10 +102,46 @@ def look(root):
         print(f"on {day}: lists", {k: c2[k] for k in ("accepted", "past", "discussion", "unanswered", "declined", "quiet")}, "| earned in 2027 above zero:", m2["year"] > 0)
 
 
+def more(old, new):
+    """Why one older conversation moved (Gmail labels only), partners who wrote again, warnings on real deals."""
+    from tracker.google_clients import Gmail, credentials_from_env
+    a, b = (json.loads((Path(p) / "data/state.json").read_text())["partnerships"] for p in (old, new))
+    today = date.today()
+    t = next((x for x in b if code(x) == "T"), None)
+    f = lambda r: {k: r.get(k) for k in ("message_count", "last_from_me", "i_replied", "status", "creator_accepted")} | {"last email, days ago": ago(r.get("last_message_date"), today)}  # noqa: E731
+    print("T before:", f(a[t]), "\nT now:   ", f(b[t]))
+    gm = Gmail(credentials_from_env())
+    ms = gm.get_thread(t).get("messages", [])
+    print("T in Gmail:", [(sorted(set(m.get("labelIds") or []) & {"DRAFT", "SENT", "INBOX", "TRASH", "SPAM"}), (today - date.fromtimestamp(int(m["internalDate"]) / 1000)).days) for m in ms])
+    svc = next(v for v in vars(gm).values() if hasattr(v, "users"))
+    drafts, tok = [], None
+    while True:
+        r = svc.users().drafts().list(userId="me", maxResults=100, pageToken=tok).execute()
+        drafts += [d["message"]["threadId"] for d in r.get("drafts") or []]; tok = r.get("nextPageToken")
+        if not tok: break
+    state, rows, *_ = load(new)
+    sec = {}
+    for r in rows: sec.setdefault(r["thread_id"], r["_section"])
+    mine = sorted({x for x in drafts if x in b}, key=lambda x: b[x].get("last_message_date") or "", reverse=True)
+    print("unsent drafts in the inbox:", len(drafts), "| in conversations the tracker follows:", [(code(x), sec.get(x), ago(b[x].get("last_message_date"), today), "brand wrote last" if not b[x].get("last_from_me") else "you wrote last") for x in mine])
+    from tracker import site, payments as pay
+    deals = {}
+    for r in rows:
+        if r["_section"] in ("accepted", "past"): deals.setdefault(site._plain_name(r.get("brand_name")), code(r["thread_id"]))
+    print("unanswered, from brands with a deal:", [(deals[site._plain_name(r.get("brand_name"))], code(r["thread_id"]), ago(r.get("last_message_date"), today), pay.pay_category(r), (pay.scam_flag(r) or ("no warning",))[0], "replied before" if r.get("i_replied") else "never replied") for r in rows if r["_section"] == "unanswered" and site._plain_name(r.get("brand_name")) in deals])
+    print("sender warnings on real deals:", [(code(r["thread_id"]), r["_section"], pay.scam_flag(r)[0]) for r in rows if r["_section"] in ("accepted", "past", "discussion") and pay.scam_flag(r)])
+    k = next((r for r in rows if code(r["thread_id"]) == "K"), None)
+    if k: print("K:", [(sorted(i), {x: (ago(i.get(x), today)) for x in ("draft_due", "post_due", "posted_on") if i.get(x)}, "post_done", bool(i.get("post_done")), "draft_done", bool(i.get("draft_done")), i.get("platform")) for i in k.get("deliverable_items") or [] if isinstance(i, dict)], site.norm_status(k))
+    kinds = Counter()
+    for r in rows:
+        if r["_section"] == "unanswered" and r.get("i_replied"): kinds["you replied before, brand wrote last"] += 1
+    print(dict(kinds))
+
+
 try:
     if len(sys.argv) > 2:
-        moves(sys.argv[1], sys.argv[2])
-    look(sys.argv[-1])
+        pass
+    more(sys.argv[1], sys.argv[2])
 except Exception as e:  # the log is public: say where it broke, never what was in the data
     import traceback
     print("stopped:", type(e).__name__, [(Path(f.filename).name, f.lineno) for f in traceback.extract_tb(e.__traceback__)])
