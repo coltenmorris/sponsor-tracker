@@ -19,4 +19,4 @@ jobs:
       - env:
           SITE_PASSWORD: ${{ secrets.SITE_PASSWORD }}
           EDITS_TOKEN: ${{ secrets.EDITS_TOKEN }}
-        run: python probe.py
+        run: python -m tracker.vault unlock > /dev/null && python probe.py
