@@ -152,6 +152,10 @@ def _items(r: dict) -> list[dict]:
     return [it for it in (r.get("deliverable_items") or []) if isinstance(it, dict)]
 
 
+def _still_to_come(n: int, kind: str) -> dict:
+    return {"item": f"{n} more {kind}{'s' if n > 1 else ''}", "unlisted": kind}
+
+
 def add_unlisted(rows: list[dict]) -> None:
     """A deal for "3 videos" with only the one that has a date listed: the other two are still to come, so
     they get an entry of their own. Otherwise the deal would count as finished after the first. Only when a
@@ -167,7 +171,7 @@ def add_unlisted(rows: list[dict]) -> None:
         n, kind = max(asked)
         more = n - sum(max(1, _wanted(it)) for it in items)
         if more > 0:
-            r["deliverable_items"] = _items(r) + [{"item": f"{more} more {kind}{'s' if more > 1 else ''}", "unlisted": True}]
+            r["deliverable_items"] = _items(r) + [_still_to_come(more, kind)]
 
 
 def suggest(reels: list[dict] | None, links: dict, deals: list[dict], deal_id, today: str) -> list[dict]:
@@ -227,20 +231,26 @@ def apply_links(rows: list[dict], links: dict, deal_id) -> None:
         r["_reels"] = mine
         items = _items(r)
         left = {i: _wanted(it) for i, it in enumerate(items) if _wanted(it)}
-        for x in mine:
-            open_ = [i for i, n in left.items() if n > 0]
-            if not open_:
-                break
-            posted = _day(x["date"])
+        up: dict[int, list] = {}  # the days the reels of each deliverable went up
 
-            def gap(i):
-                due = _day(items[i].get("post_due"))
-                return (abs((due - posted).days) if due and posted else 999, i)
-            i = min(open_, key=gap)
+        def gap(pair):
+            x, i = pair
+            due, posted = _day(items[i].get("post_due")), _day(x["date"])
+            return abs((due - posted).days) if due and posted else 999, x["date"], i
+        waiting = list(mine)
+        while waiting and any(left.values()):  # the closest reel and due date belong together
+            x, i = min(((x, i) for x in waiting for i, n in left.items() if n), key=gap)
+            waiting.remove(x)
             left[i] -= 1
+            up.setdefault(i, []).append(x["date"])
+        for i, days in up.items():
             if left[i] == 0:
-                items[i]["post_done"] = items[i]["draft_done"] = True
-                items[i]["posted"] = x["date"]
+                items[i] |= {"post_done": True, "draft_done": True, "posted": max(days)}
+        if any(items[i].get("unlisted") for i in up):  # "2 more videos", one of them up: "Another video" and "1 more video"
+            items = [y for i, it in enumerate(items) for y in (
+                [{"item": f"Another {it['unlisted']}", "unlisted": it["unlisted"], "post_done": True, "draft_done": True, "posted": day} for day in sorted(up[i])]
+                + ([_still_to_come(left[i], it["unlisted"])] if left[i] else []) if it.get("unlisted") and i in up else [it])]
+            r["deliverable_items"] = items
         content = [it for it in items if _is_content(it)]
         if content:
             done = all(it.get("post_done") for it in content)

@@ -1968,8 +1968,13 @@ def test_a_package_goes_on_until_all_its_videos_are_done(tmp_path):
         row = page[page.index(">Packbrand<"):]
         assert ">Details<" in row[:row.index("</tr>")]  # the last video has no date yet, so none is shown as the final one
     assert '"suggest": [{"id": "10009", "deal": "P-0"' in page  # the next reel is offered for the same deal
-    assert built(pack, "2026-12-09", "2026-12-15")[0]["accepted"] == 1
-    assert built(pack, "2026-12-09", "2026-12-15", "2026-12-22")[0]["past"] == 1
+    # the reel closest to the due date is the one that was due; the count goes down with each reel
+    out, _, d = built(pack, "2026-12-09", "2026-12-23")
+    assert out["accepted"] == 1 and [(i["item"], i["post_done"], i.get("posted")) for i in d["items"]] == [
+        ("Long-term package video", True, "Dec 23"), ("Another video", True, "Dec 9"), ("1 more video", False, None)]
+    out, page, d = built(pack, "2026-12-09", "2026-12-23", "2026-12-24")
+    assert out["past"] == 1 and [(i["item"], i["post_done"]) for i in d["items"]] == [("Long-term package video", True)] + [("Another video", True)] * 2
+    assert '"suggest": [{"id": "10009", "deal": ""' in page  # an ad by its caption, but no video of this deal is left to come
     # one more
     two = {**pack, "deliverables": ["2 Reels"]}
     assert [i["item"] for i in built(two)[2]["items"]] == ["Long-term package video", "1 more reel"]
