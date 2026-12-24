@@ -2,7 +2,7 @@ name: Probe
 on:
   push:
     branches: [claude/pensive-turing-0xqbv6]
-    paths: [probe.py, .github/workflows/probe.yml]
+    paths: [probe.py, probe_pages.js, .github/workflows/probe.yml]
 permissions:
   contents: read
 jobs:
@@ -25,11 +25,22 @@ jobs:
         with:
           ref: a0af3db9ba7bbf1fc1151d85c13ee3574fd9a4a3
           path: old
+      - uses: actions/checkout@v4
+        with:
+          repository: coltenmorris/winter-ig
+          path: ig
+      - uses: actions/checkout@v4
+        with:
+          repository: coltenmorris/coltenmorris.github.io
+          path: home
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - run: pip install -q -r requirements.txt
       - run: |
-          (cd old && python -m tracker.vault unlock > /dev/null)
           (cd new && python -m tracker.vault unlock > /dev/null)
           SALT=$(openssl rand -hex 16) python probe.py old new
+      - if: always()
+        run: |
+          npm i --no-save --no-audit --no-fund --silent playwright-core@1.63.0
+          CH=chrome node probe_pages.js new/docs ig/docs home

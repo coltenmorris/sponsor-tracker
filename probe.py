@@ -6,7 +6,7 @@ from datetime import date
 from pathlib import Path
 
 SALT = os.environ.get("SALT", "x")
-WHO = {"4ce5b0b6fe483f5e": "T", "d6aa6ffef9cc7784": "D", "a1156b79bc7e20ea": "E", "b0788feae13a1ba1": "A", "03d2e223cc0090bc": "F", "6ce132089f91270a": "C", "093b558e42a22a28": "B", "865561f95acf2de4": "G", "a99874afb0594f8b": "H", "3da3e392bf119629": "I", "fe612ced8646e13b": "J", "c6465dd13206befb": "K"}  # letters for a few known conversations
+WHO = {"f328dd5b14422f0c": "p01", "eb591462e408630b": "p02", "30d947febcd11663": "p03", "a4e518ade7a06409": "p04", "d9ea89adf50bdb53": "p05", "8bf9636d0bfc2d3e": "p06", "fbf6243ee6680548": "p07", "e45a6c01426ffcf9": "p08", "24a123f716281264": "p09", "f1a15a4b165077e6": "p10", "bb5d061a2fc4e86d": "p11", "4bf8cc789734fd7b": "p12", "d76f5c5db7344a24": "p13", "25f0e3d6dd00e552": "p14", "7726f8c1b4ab2597": "p15", "e1cf14865b476d63": "p16", "ff897910fbe96c4f": "p17", "d42a452935740760": "p18", "6fd7df82750b1907": "p19", "fdcc254d33c6b245": "p20", "bba9244899523f09": "p21", "5f70af315543203c": "p22", "8485b83b060a5405": "p23", "3a345b0d9ec5ed61": "p24", "c60fcc849f8af520": "p25", "53a9ed3da75a8a17": "p26", "a9c190699a73c119": "p27", "c9a65bac369dd2f5": "p28", "ba294ee06895f5ed": "p29", "4ce5b0b6fe483f5e": "T", "d6aa6ffef9cc7784": "D", "a1156b79bc7e20ea": "E", "b0788feae13a1ba1": "A", "03d2e223cc0090bc": "F", "6ce132089f91270a": "C", "093b558e42a22a28": "B", "865561f95acf2de4": "G", "a99874afb0594f8b": "H", "3da3e392bf119629": "I", "fe612ced8646e13b": "J", "c6465dd13206befb": "K"}  # letters for a few known conversations
 OWN = re.compile(r"winter\s*scopex|^winter$", re.I)
 NONAME = re.compile(r"^(unknown|unnamed|not stated|unspecified|n/?a)\b|^$", re.I)
 
@@ -138,10 +138,56 @@ def more(old, new):
     print(dict(kinds))
 
 
+def last(old, new):
+    """Unsent replies (length only) and what kind of emails came last in two conversations (word kinds only)."""
+    from tracker.google_clients import Gmail, credentials_from_env
+    from tracker.emailparse import parse_message
+    b = json.loads((Path(new) / "data/state.json").read_text())["partnerships"]
+    today, gm = date.today(), Gmail(credentials_from_env())
+    me = gm.my_address()
+    svc = gm.svc
+    own = lambda t: re.split(r"\n[ >]*On [^\n]{5,200}(?:\n[^\n]{0,120})?wrote:|\n-{2,} ?(?:Forwarded|Original)|\n>|\nFrom: ", "\n" + (t or ""), maxsplit=1)[0].strip()  # noqa: E731
+    drafts, tok = [], None
+    while True:
+        r = svc.users().drafts().list(userId="me", maxResults=100, pageToken=tok).execute()
+        drafts += [d["message"]["threadId"] for d in r.get("drafts") or []]; tok = r.get("nextPageToken")
+        if not tok: break
+    when = lambda m: (today - date.fromtimestamp(m.epoch_ms / 1000)).days  # noqa: E731
+    print("unsent replies in followed conversations:")
+    for t in dict.fromkeys(x for x in drafts if x in b):
+        ms = [parse_message(m) for m in gm.get_thread(t).get("messages", [])]
+        for m in ms:
+            if "DRAFT" in m.label_ids:
+                w = own(m.body)
+                print("  ", code(t), "| draft from", when(m), "days ago |", len(w.split()), "words written | has a recipient", bool(m.to), "| real replies sent after or before it:", sum("SENT" in x.label_ids and "DRAFT" not in x.label_ids for x in ms), "| emails from the brand:", sum(x.from_email.lower() != me for x in ms))
+    other = [t for t in dict.fromkeys(drafts) if t not in b]
+    print("other drafts:", len(other), "| of those, answers to someone's email:", sum(any("DRAFT" not in (m.get("labelIds") or []) for m in svc.users().threads().get(userId="me", id=t, format="minimal").execute().get("messages", [])) for t in other))
+    KINDS = {"draft": r"\bdrafts?\b", "attached/link to a file": r"\battach|drive\.google|wetransfer|dropbox", "posted/live": r"\b(posted|is live|went live|now live|just posted|published|uploaded)\b", "post link": r"(instagram|tiktok)\.com/(reel|p/|@[^ ]+/video|t/)|vm\.tiktok|/reel/",
+             "approved": r"\bapprov", "changes": r"\b(revis|re-?edit|re-?shoot|re-?film|adjust)", "late/new date": r"\b(extend|extension|resched|delay|postpon|push(ed)? back|late|later|new date|after (christmas|the holidays|new year))", "invoice/pay": r"\b(invoice|payment|bank|paypal|paid)\b", "waiting for product": r"\b(package|shipment|shipping|tracking|deliver|arriv)"}
+    MON = {m: i for i, m in enumerate("jan feb mar apr may jun jul aug sep oct nov dec".split(), 1)}
+    def offs(t):
+        out = []
+        for a, d in re.findall(r"\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.? ?(\d{1,2})\b", t, re.I): out.append((MON[a.lower()], int(d)))
+        for d, a in re.findall(r"\b(\d{1,2})(?:st|nd|rd|th)? (?:of )?(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)", t, re.I): out.append((MON[a.lower()], int(d)))
+        for a, d in re.findall(r"\b(\d{1,2})/(\d{1,2})\b", t):
+            if 1 <= int(a) <= 12 and 1 <= int(d) <= 31: out.append((int(a), int(d)))
+        res = []
+        for m, d in out:
+            try: res.append((date(2027 if m < 6 else 2026, m, d) - today).days)
+            except ValueError: pass
+        return sorted(set(res))
+    for want in ("K", "J", "A"):
+        t = next((x for x in b if code(x) == want), None)
+        if not t: continue
+        ms = [m for m in (parse_message(m) for m in gm.get_thread(t).get("messages", [])) if "DRAFT" not in m.label_ids][-6:]
+        print(want, "last emails:")
+        for m in ms:
+            w = own(m.body)
+            print("   ", "you  " if m.from_email.lower() == me else "brand", when(m), "days ago |", len(w.split()), "words |", [k for k, p in KINDS.items() if re.search(p, w, re.I)], "| dates named, in days from today:", offs(w), "| files", len(m.attachments))
+
+
 try:
-    if len(sys.argv) > 2:
-        pass
-    more(sys.argv[1], sys.argv[2])
+    last(sys.argv[1], sys.argv[2])
 except Exception as e:  # the log is public: say where it broke, never what was in the data
     import traceback
     print("stopped:", type(e).__name__, [(Path(f.filename).name, f.lineno) for f in traceback.extract_tb(e.__traceback__)])
