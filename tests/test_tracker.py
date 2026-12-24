@@ -1933,6 +1933,20 @@ def test_linked_reel_marks_deal_posted(tmp_path):
     assert d["TWO-0"]["items"][0]["post_done"] and d["TWO-0"]["status"] != "Completed"  # the story is still due
 
 
+@pytest.mark.parametrize("line, pieces", [
+    ("3 videos for the package", 3), ("2 Instagram Reels", 2), ("2x Reels", 2), ("3 x 30-second Reels", 3), ("2 paid bedding product videos (ads)", 2),
+    ("3-5 Instagram Reels (count not fixed)", 3), ("2 more videos", 2), ("1 Reel", 1), ("Instagram Reel", 1), ("Video 2 of 3", 1), ("1 of 3 videos", 1),
+    # a length, a period, or a number of something else is not a number of videos
+    ("30-60 second video", 1), ("60-second Reel", 1), ("15 sec Reel", 1), ("9:16 video", 1), ("4K video", 1), ("48 hour post", 1),
+    ("3 Stories and 1 Reel", 1), ("10 photos + 1 video", 1), ("2 rounds of changes to the video", 1),
+    ("3 Stories", 0), ("2 TikTok videos", 0), ("12 months of usage rights for the Reel", 0),
+])
+def test_how_many_reels_a_deliverable_asks_for(line, pieces):
+    from tracker.reels import _wanted
+
+    assert _wanted({"item": line}) == pieces
+
+
 def test_a_package_goes_on_until_all_its_videos_are_done(tmp_path):
     """Three videos agreed, one of them listed with a date: the other two are still to come."""
     from tracker.site import build_site
@@ -1960,9 +1974,13 @@ def test_a_package_goes_on_until_all_its_videos_are_done(tmp_path):
     two = {**pack, "deliverables": ["2 Reels"]}
     assert [i["item"] for i in built(two)[2]["items"]] == ["Long-term package video", "1 more reel"]
     # nothing is added when every video is listed, when the emails say it is all done, or before you agree
-    for same in ({"deliverables": ["1 Reel", "60 days of usage rights"]}, {"deliverables": ["3 Stories"]}, {"status": "Completed"}):
+    for same in ({"deliverables": ["1 Reel", "60 days of usage rights"]}, {"deliverables": ["3 Stories"]}, {"status": "Completed"},
+                 {"deliverables": ["1 Reel", "Co-post with the brand", "Reel stays up for 12 months"]},
+                 {"deliverables": ["3-5 videos (number not fixed)"]}, {"deliverables": ["2 rounds of changes to the video"]},
+                 {"deliverable_items": [{"item": "Package videos", "post_due": "2026-12-20"}]},
+                 {"deliverable_items": [{"item": f"{x} video", "post_due": "2026-12-20"} for x in ("First", "Second", "TikTok")]}):
         out, _, d = built({**pack, **same})
-        assert out["past"] == 1 and len(d["items"]) == 1
+        assert out["past"] == 1 and not [i for i in d["items"] if "more" in i["item"]], same
     open_ = {**pack, "status": "Negotiating", "creator_accepted": "Not yet", "last_from_me": True, "last_message_date": "2026-12-20"}
     assert len(built(open_)[2]["items"]) == 1
 

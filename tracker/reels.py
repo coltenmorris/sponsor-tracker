@@ -27,6 +27,13 @@ _AD_TAG = re.compile(r"#(ad|sponsored|paidpartnership|\w+partner)\b", re.I)
 _REEL_ITEM = re.compile(r"\b(reels?|videos?|posts?|carousels?|tutorials?)\b", re.I)
 _OTHER_ITEM = re.compile(r"\b(stor(y|ies)|tiktoks?|shorts?|youtube)\b", re.I)
 _NOT_CONTENT = re.compile(r"\b(outline|script|brief|usage|rights|whitelist\w*|boost\w*|ad code|partnership code|raw (files?|footage)|invoice|link in bio)\b", re.I)
+# "3 videos", "2x 30-second Reels", "3-5 Instagram Reels": the number of pieces, whether it is a range, and
+# what they are. A number that says something else is no match: "30-60 second video", "3 Stories and 1 Reel"
+_UNIT = r"(?:s|secs?|seconds?|mins?|minutes?|h|hrs?|hours?|days?|weeks?|months?|years?)\b"
+_PIECES = re.compile(rf"\s*(\d{{1,2}})(\s*[-–]\s*\d{{1,3}})?(?:\s*x\b|(?=\s))(?![\s-]*{_UNIT})\s*"
+                     rf"(?:(?:\d+(?:\s*[-–]\s*\d+)?[\s-]*{_UNIT}|(?!(?:of|for|on|in|to|with|per|and|or|plus|the|rounds?|revisions?)\b)[a-z][\w&'’/-]*)\s+){{0,6}}"
+                     r"(reel|video|post|carousel|tutorial)s?\b", re.I)
+_SEVERAL = re.compile(r"\b(reels|videos|posts|carousels|tutorials)\b|\(s\)", re.I)
 _BRAND_FILLER = re.compile(r"(official|global|cosmetics|cosmetic|beauty|skincare|makeup|world|usa|inc|llc|ltd)$")
 
 
@@ -132,8 +139,8 @@ def _wanted(it: dict) -> int:
         return 0
     if re.search(r"\bstor(y|ies)\b", text, re.I) and not re.search(r"\b(reels?|videos?)\b", text, re.I):
         return 0
-    m = re.match(r"\s*(\d{1,2})\s*(x\b|\b(?!%))", text)
-    return max(1, int(m.group(1))) if m else 1
+    m = _PIECES.match(text)
+    return max(1, int(m[1])) if m else 1
 
 
 def _is_content(it: dict) -> bool:
@@ -147,13 +154,20 @@ def _items(r: dict) -> list[dict]:
 
 def add_unlisted(rows: list[dict]) -> None:
     """A deal for "3 videos" with only the one that has a date listed: the other two are still to come, so
-    they get an entry of their own. Otherwise the deal would count as finished after the first."""
+    they get an entry of their own. Otherwise the deal would count as finished after the first. Only when a
+    deliverable plainly counts them: a mention of the reel somewhere else is not one more reel."""
     for r in rows:
-        items, names = _items(r), [str(d) for d in r.get("deliverables") or [] if d]
-        more = sum(_wanted({"item": d}) for d in names) - sum(_wanted(it) for it in items)
-        if items and more > 0 and r.get("status") not in ("Completed", "Declined"):
-            kind = _REEL_ITEM.search(max(names, key=lambda d: _wanted({"item": d}))).group(1).lower().rstrip("s")
-            r["deliverable_items"] = items + [{"item": f"{more} more {kind}{'s' if more > 1 else ''}", "unlisted": True}]
+        items = [it for it in _items(r) if _is_content(it)]
+        asked = [(int(m[1]), m[3].lower()) for d in r.get("deliverables") or [] if _wanted({"item": d})
+                 for m in [_PIECES.match(str(d))] if m and not m[2]]
+        if not items or not asked or r.get("status") in ("Completed", "Declined"):
+            continue
+        if any(_SEVERAL.search(t) and not _PIECES.match(t) and not re.match(r"\s*\d+\s*(of|/)\s*\d", t) for t in (str(it.get("item")) for it in items)):
+            continue  # an entry for "Reels" covers them all
+        n, kind = max(asked)
+        more = n - sum(max(1, _wanted(it)) for it in items)
+        if more > 0:
+            r["deliverable_items"] = _items(r) + [{"item": f"{more} more {kind}{'s' if more > 1 else ''}", "unlisted": True}]
 
 
 def suggest(reels: list[dict] | None, links: dict, deals: list[dict], deal_id, today: str) -> list[dict]:
