@@ -1,6 +1,6 @@
 """Temporary and read-only: build the pages from the live data and note, in codes, where every deal ends up.
 probe.py save <out.json> runs with whichever tracker/ is on PYTHONPATH; probe.py compare <old> <new> prints the differences.
-Codes, statuses and counts only: never a name, pay or email text."""
+Codes, statuses and counts only: never a name, pay or email text. (Second run: the precise count.)"""
 import hashlib, json, os, re, sys, tempfile
 from datetime import date, timedelta
 from pathlib import Path
