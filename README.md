@@ -25,13 +25,15 @@ Every sync also rebuilds a two-page deal board in `docs/`, served at **https://w
 | Page | What it shows |
 |---|---|
 | **Deals** (`index.html`) | Summary numbers; **Active** and **Completed** deals (you agreed to both the pay and the deliverables; hover the status to see your reply); **In discussion** (you replied, but no final terms agreed) |
-| **Unanswered** (`unanswered.html`) | One table with filters: **Awaiting reply**, **Declined**, **Went quiet** |
+| **Unanswered** (`unanswered.html`) | One table with filters: **Awaiting reply**, **Declined**, **Went quiet**. Awaiting reply starts with brands you have worked with, then lists the others, newest email first. Brands whose newest email is more than 90 days old are folded away under the last heading; a search finds them there too |
 
 Click any column heading to sort. Hover a cell to see its full text, and click a brand for the details, with a link to the email thread. Unanswered emails that look risky carry a **Check sender** or **Possible scam** label; hover it for the reason ([how it is worked out](#sender-check)). On smaller screens, less important columns are hidden.
 
 **Accepted is strict.** A deal counts as accepted only when a message from your account explicitly agrees to both the compensation and the deliverables (or you proposed exact terms and the brand accepted them unchanged). Interest, questions, rate cards or a brand saying "we would love to work with you" do not count, and any later change to the terms you have not re-confirmed moves it back to In discussion.
 
 **Deadlines.** For every deliverable, the tracker pulls out when a draft is due to the brand and when the final post must go live (plus how long it has to stay up, if stated). The **Due** column shows the next draft date and the next posting date as two bubbles, amber within a week. **Tap a bubble** (or **Details** on deals without dates) for a pop-up with every requested deliverable and its draft and post dates, platform, how long it stays live, notes, pay, deadlines, what you agreed to, the next step and a link to the email thread. **Needs action**, at the very top of the Deals page, lists each brand with something due, then every deliverable marked **Draft** or **Post** with its date: every upcoming deadline for accepted deals. It lists drafts and posts only, never a missing invoice: someone else may send the invoice, or it may go through another account. The **Needs action** button above the tables narrows them to just those deals. Under it, a **week calendar** (Sunday to Saturday, in the style of Google Calendar) places each of those deliverables on its due day as a gold **Draft** or green **Post** chip; use **‹ ›** to move a week and **Today** to come back. Tap a chip for the details pop-up. On phones the week shows as a day-by-day list. Days are counted from when you open the page, so the labels never go stale.
+
+**Brands without a name.** When the emails do not name the brand, or Claude took your own name for it, the pages show the agency, else the sender's site or address. The words from the emails ("Unnamed fashion retailer") tell one agency's pitches apart.
 
 **Brands that go quiet.** If a deal is not accepted, your email (a reply or a counteroffer) is the newest one, and the brand has not answered for 3 weeks, the deal moves to **Went quiet** on the Unanswered tab. If the brand replies, it moves back on the next sync. Change the wait with `counteroffer_quiet_after_days` in `config.yaml`. A deal you agreed to goes there too if nothing came of it: no due date, nothing sent, posted, billed or paid, and no email from anyone for 30 days (`agreed_quiet_after_days`). A new email, or setting it to In progress in its pop-up, brings it back to **Active**.
 
@@ -81,7 +83,7 @@ Attached files are read along with the emails when they look like they matter fo
 
 ### Payments and your own changes
 
-Each accepted deal has a **Payment** status: Not invoiced, Waiting for payment (invoiced), Partly paid, Paid or No payment, with its invoice and payment history. The tracker reads these from the emails. The **Money** section on the Deals page adds up what was earned this year (by paid date) and what is still owed.
+Each accepted deal has a **Payment** status: Not invoiced, Waiting for payment (invoiced), Partly paid, Paid or No payment, with its invoice and payment history. The tracker reads these from the emails. The **Money** section on the Deals page adds up what was earned this year and last year (by paid date) and what is still owed.
 
 To change a deal yourself, tap its payment status (or open its details) and use the form at the bottom: payment status, paid date, amount received, deal status (In progress, Completed, Declined) and a note. Your change wins over what the emails say until you choose **Use automatic** again.
 
