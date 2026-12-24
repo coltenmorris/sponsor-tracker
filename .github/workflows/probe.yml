@@ -40,7 +40,3 @@ jobs:
       - run: |
           (cd new && python -m tracker.vault unlock > /dev/null)
           SALT=$(openssl rand -hex 16) python probe.py old new
-      - if: always()
-        run: |
-          npm i --no-save --no-audit --no-fund --silent playwright-core@1.63.0
-          CH=chrome node probe_pages.js new/docs ig/docs home

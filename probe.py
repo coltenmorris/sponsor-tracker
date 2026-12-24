@@ -186,8 +186,49 @@ def last(old, new):
             print("   ", "you  " if m.from_email.lower() == me else "brand", when(m), "days ago |", len(w.split()), "words |", [k for k, p in KINDS.items() if re.search(p, w, re.I)], "| dates named, in days from today:", offs(w), "| files", len(m.attachments))
 
 
+def final(new):
+    """Which finished deals are only finished by the calendar, and what kind of question the last emails ask (word kinds only)."""
+    from tracker import site
+    from tracker.google_clients import Gmail, credentials_from_env
+    from tracker.emailparse import parse_message
+    state, rows, c, money, edits, site, pay, ig, reels = load(new)
+    today = date.fromisoformat(site._today())
+    P = state["partnerships"]
+    sec = {(r["thread_id"], str(r.get("deal_id"))): r for r in rows}
+    print("agreed deals: list on the page | what the emails say | posted, by the emails | due | reel | last email after the due date | end date passed | status set by hand")
+    for t, rec in P.items():
+        for d in site.deal_rows(rec):
+            shown = sec.get((t, str(d.get("deal_id"))))
+            if not shown or not site.is_accepted(shown): continue
+            items = [i for i in d.get("deliverable_items") or [] if isinstance(i, dict)]
+            due = max([site._iso(i.get("post_due")) for i in items if site._iso(i.get("post_due"))] or [""])
+            posted = [bool(i.get("post_done")) for i in items]
+            late = bool(due and due < str(today) and (rec.get("last_message_date") or "")[:10] > due and not all(posted) and site.norm_status(d) != "Completed" and not shown.get("_reels"))
+            txt = " ".join(str(d.get(k) or "") for k in ("next_step", "summary")) + " ".join(str(i.get("notes") or "") for i in items)
+            print("  ", code(t) + f"#{d.get('deal_id')}", shown["_section"], "|", site.norm_status(d), "|", posted, "|", ago(due, today) if due else None, "days ago |", len(shown.get("_reels") or []), "|", (rec.get("last_message_date") or "")[:10] > due if due else None, "|", bool(d.get("end_date")) and d["end_date"][:10] < str(today), "|", bool((shown.get("_edit") or {}).get("status")), "| notes mention: draft", bool(re.search(r"draft|revis|feedback|approv", txt, re.I)), "| STILL BEING MADE" if late else "")
+    gm = Gmail(credentials_from_env()); me = gm.my_address()
+    own = lambda t: re.split(r"\n[ >]*On [^\n]{5,200}(?:\n[^\n]{0,120})?wrote:|\n-{2,} ?(?:Forwarded|Original)|\n>|\nFrom: ", "\n" + (t or ""), maxsplit=1)[0].strip()  # noqa: E731
+    ASK = {"asks for an invoice or payment details": r"(send|share|provide|submit|issue|forward|attach|need|require|fill)[^.?!]{0,90}\b(invoice|bank|payment (details|info|information|link)|paypal|w-?9|form)\b", "says payment will follow": r"\b(will|we'll|going to|shall|expect)\b[^.?!]{0,60}\b(pay|paid|process|transfer|arrange|receive)", "says it is paid": r"\b(has been|have been|was|were|is|just) (paid|sent|processed|transferred|completed)\b", "question mark": r"\?", "thanks": r"\bthank"}
+    for want in ("J", "K", "G"):
+        t = next((x for x in P if code(x) == want), None)
+        ms = [m for m in (parse_message(m) for m in gm.get_thread(t).get("messages", [])) if "DRAFT" not in m.label_ids][-2:]
+        for m in ms:
+            w = own(m.body); print(want, "you  " if m.from_email.lower() == me else "brand", (today - date.fromtimestamp(m.epoch_ms / 1000)).days, "days ago:", [k for k, p in ASK.items() if re.search(p, w, re.I)])
+    drafts, tok = [], None
+    while True:
+        r = gm.svc.users().drafts().list(userId="me", maxResults=100, pageToken=tok).execute()
+        drafts += [d["message"]["threadId"] for d in r.get("drafts") or []]; tok = r.get("nextPageToken")
+        if not tok: break
+    print("order of emails around each unsent answer (hours before now, oldest first):")
+    for t in dict.fromkeys(drafts):
+        ms = [parse_message(m) for m in gm.get_thread(t).get("messages", [])]
+        if len(ms) < 2: continue
+        t0 = max(m.epoch_ms for m in ms)
+        print("  ", code(t) if t in P else "not followed", [("draft " + str(len(own(m.body).split())) + " words" if "DRAFT" in m.label_ids else "you" if m.from_email.lower() == me else "them") + f" -{round((t0 - m.epoch_ms) / 3600000)}h" for m in sorted(ms, key=lambda m: m.epoch_ms)][-6:], "| newest", (today - date.fromtimestamp(t0 / 1000)).days, "days ago")
+
+
 try:
-    last(sys.argv[1], sys.argv[2])
+    final(sys.argv[2])
 except Exception as e:  # the log is public: say where it broke, never what was in the data
     import traceback
     print("stopped:", type(e).__name__, [(Path(f.filename).name, f.lineno) for f in traceback.extract_tb(e.__traceback__)])
