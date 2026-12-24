@@ -227,8 +227,26 @@ def final(new):
         print("  ", code(t) if t in P else "not followed", [("draft " + str(len(own(m.body).split())) + " words" if "DRAFT" in m.label_ids else "you" if m.from_email.lower() == me else "them") + f" -{round((t0 - m.epoch_ms) / 3600000)}h" for m in sorted(ms, key=lambda m: m.epoch_ms)][-6:], "| newest", (today - date.fromtimestamp(t0 / 1000)).days, "days ago")
 
 
+def ask(new):
+    """Does the brand's last email ask for something (word kinds only)?"""
+    from tracker import site
+    from tracker.google_clients import Gmail, credentials_from_env
+    from tracker.emailparse import parse_message
+    P = json.loads((Path(new) / "data/state.json").read_text())["partnerships"]
+    gm = Gmail(credentials_from_env()); me = gm.my_address()
+    own = lambda t: re.split(r"\n[ >]*On [^\n]{5,200}(?:\n[^\n]{0,120})?wrote:|\n-{2,} ?(?:Forwarded|Original)|\n>|\nFrom: ", "\n" + (t or ""), maxsplit=1)[0].strip()  # noqa: E731
+    A = {"please/could you ... invoice": r"\b(please|could you|can you|kindly|would you|feel free to|you can|may)\b[^.?!]{0,90}\binvoice", "please/could you ... payment details": r"\b(please|could you|can you|kindly|would you|may)\b[^.?!]{0,90}\b(bank|paypal|payment (details|info|information|method)|account)", "we will send/pay": r"\b(we|i|our (team|finance))('ll| will| shall| are going to)\b[^.?!]{0,60}\b(send|pay|process|transfer|arrange)", "word invoice": r"\binvoice", "word paypal": r"paypal", "word bank": r"\bbank\b", "word payment": r"\bpayment", "within days": r"\b(within|in) \d+( business| working)? days", "already paid": r"\b(has been|have been|was|just|already) (paid|sent|processed|transferred)"}
+    for want in ("J", "K"):
+        t = next(x for x in P if code(x) == want); d = site.deal_rows(P[t])[0]
+        ns = " ".join(str(P[t].get(k) or d.get(k) or "") for k in ("next_step",))
+        print(want, "next step on the page mentions:", [w for w in ("invoice", "paypal", "bank", "payment", "draft", "feedback", "approv", "post", "wait", "reply", "confirm", "send") if w in ns.lower()], "| payment history entries:", len(d.get("payment_history") or []))
+        ms = [m for m in (parse_message(m) for m in gm.get_thread(t).get("messages", [])) if "DRAFT" not in m.label_ids]
+        m = [x for x in ms if x.from_email.lower() != me][-1]; w = own(m.body)
+        print("   brand's last email:", m.date_iso[:16], [k for k, p in A.items() if re.search(p, w, re.I)], "| your emails after it:", sum(x.epoch_ms > m.epoch_ms and x.from_email.lower() == me for x in ms), "| you ever sent an invoice file or the word:", any(re.search(r"invoice", " ".join(str(a.get("filename")) for a in x.attachments) + own(x.body), re.I) for x in ms if x.from_email.lower() == me))
+
+
 try:
-    final(sys.argv[2])
+    ask(sys.argv[2])
 except Exception as e:  # the log is public: say where it broke, never what was in the data
     import traceback
     print("stopped:", type(e).__name__, [(Path(f.filename).name, f.lineno) for f in traceback.extract_tb(e.__traceback__)])
